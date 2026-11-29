@@ -9,6 +9,21 @@ export const Todos: CollectionConfig = {
     defaultColumns: ['title', 'completed', 'createdAt'],
   },
   defaultSort: ['-createdAt', '-id'],
+  hooks: {
+    // In the production build Payload's error formatter can fail its
+    // `instanceof ValidationError` check and drop the field messages. Restore the
+    // documented 400 shape so clients see e.g. "Title is required".
+    afterError: [
+      ({ error }) => {
+        const err = error as { name?: string; message?: string; status?: number; data?: Record<string, unknown> }
+        if (err?.name !== 'ValidationError' || !err.data) return
+        return {
+          response: { errors: [{ name: err.name, data: err.data, message: err.message ?? '' }] },
+          status: err.status ?? 400,
+        }
+      },
+    ],
+  },
   // Open access: there is no sign-in yet, so everyone shares one list (FR-009).
   // F4 replaces these with owner-only rules.
   access: {
