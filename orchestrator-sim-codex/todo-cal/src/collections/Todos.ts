@@ -10,7 +10,7 @@ export const Todos: CollectionConfig = {
       type: 'text',
       required: true,
       maxLength: TITLE_LIMIT,
-      validate(value) {
+      validate(value: unknown) {
         const validation = validateTodoTitle(value)
         return validation.ok ? true : validation.error
       },
