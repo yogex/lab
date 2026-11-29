@@ -32,7 +32,7 @@ Unchanged (F1/F2): h1 `Todo + Calendar` on `/`, h1 `Calendar` on `/calendar`, a 
 
 **Purpose**: Confirm a green baseline before any change.
 
-- [ ] T001 Run `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test:unit` and `pnpm test:e2e` in `todo-cal/` to confirm the F1/F2 baseline is green in `desktop` and `phone`. Create `todo-cal/.env` from `todo-cal/.env.example` with a random `PAYLOAD_SECRET` if it is missing, and never commit it (AC1–AC5 baseline; Constitution II/IV)
+- [X] T001 Run `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test:unit` and `pnpm test:e2e` in `todo-cal/` to confirm the F1/F2 baseline is green in `desktop` and `phone`. Create `todo-cal/.env` from `todo-cal/.env.example` with a random `PAYLOAD_SECRET` if it is missing, and never commit it (AC1–AC5 baseline; Constitution II/IV)
 
 ---
 
