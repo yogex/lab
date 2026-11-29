@@ -42,7 +42,7 @@ Unchanged (F1/F2): h1 `Todo + Calendar` on `/`, h1 `Calendar` on `/calendar`, a 
 
 **⚠️ CRITICAL**: No user story test work can begin until this phase is complete.
 
-- [ ] T002 Create `todo-cal/tests/e2e/helpers/layout.ts` (plan.md "Source Code", research.md R9–R11) exporting: `expectNoHorizontalScroll(page)`, which asserts `document.documentElement.scrollWidth <= document.documentElement.clientWidth`; `expectMinTarget(locator, min = 44)`, which asserts `boundingBox()` width and height are each ≥ `min` and reports the element and its size on failure; `isPhoneWidth(page)`, which returns `page.viewportSize()!.width < 600`; `setPhone375(page)`, which calls `page.setViewportSize({ width: 375, height: 812 })`; and `fixClock(page)`, which calls `page.clock.setFixedTime(new Date(2026, 10, 14, 12))` (local time). No test titles live here (helpers for AC2, AC3, AC4, AC5)
+- [X] T002 Create `todo-cal/tests/e2e/helpers/layout.ts` (plan.md "Source Code", research.md R9–R11) exporting: `expectNoHorizontalScroll(page)`, which asserts `document.documentElement.scrollWidth <= document.documentElement.clientWidth`; `expectMinTarget(locator, min = 44)`, which asserts `boundingBox()` width and height are each ≥ `min` and reports the element and its size on failure; `isPhoneWidth(page)`, which returns `page.viewportSize()!.width < 600`; `setPhone375(page)`, which calls `page.setViewportSize({ width: 375, height: 812 })`; and `fixClock(page)`, which calls `page.clock.setFixedTime(new Date(2026, 10, 14, 12))` (local time). No test titles live here (helpers for AC2, AC3, AC4, AC5)
 
 **Checkpoint**: The helper compiles (`pnpm typecheck`), and the existing suites are unchanged and green.
 
