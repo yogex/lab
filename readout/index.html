@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex simulation readout</title>
+<style>
+:root { color-scheme: light dark; --canvas:#f2f5f7; --paper:#fff; --ink:#14202b; --muted:#566473; --line:#d8dfe6; --accent:#0b6b6b; --soft:#dcefee; --alert:#a8231b; }
+@media (prefers-color-scheme: dark) {
+  :root { --canvas:#0d1318; --paper:#151d25; --ink:#e5ebf0; --muted:#a4b0bc; --line:#293541; --accent:#65cec8; --soft:#203c3b; --alert:#ff9689; }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--canvas); color:var(--ink); font:1rem/1.6 system-ui,sans-serif; }
+header, main, footer { max-width:58rem; padding:1rem; margin:auto; }
+header { padding-top:3rem; }
+h1 { margin:.25rem 0; font-size:clamp(2rem,7vw,3rem); line-height:1.08; }
+h2 { margin-top:0; line-height:1.2; }
+p { max-width:65ch; }
+nav { position:sticky; top:0; background:var(--canvas); border-bottom:1px solid var(--line); }
+nav div { display:flex; flex-wrap:wrap; gap:.25rem; max-width:58rem; padding:.5rem 1rem; margin:auto; }
+button { padding:.6rem .8rem; border:1px solid transparent; border-radius:.4rem; background:transparent; color:var(--ink); font:inherit; cursor:pointer; min-height:44px; }
+button[aria-selected="true"] { background:var(--soft); color:var(--accent); border-color:var(--line); font-weight:650; }
+button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+section { margin:1rem 0; padding:clamp(1rem,4vw,2rem); background:var(--paper); border:1px solid var(--line); border-radius:.65rem; }
+.status { color:var(--alert); font-weight:750; }
+a { color:var(--accent); }
+footer, .meta { color:var(--muted); }
+li + li { margin-top:.55rem; }
+</style>
+</head>
+<body>
+<header>
+  <p class="meta">yogex/lab · simulation/codex · 2026-11-29 UTC</p>
+  <h1>Codex simulation readout</h1>
+  <p class="status">NO-GO at preflight</p>
+</header>
+<nav aria-label="Readout sections">
+  <div role="tablist" aria-label="Readout">
+    <button id="tab-outcome" role="tab" aria-controls="outcome" aria-selected="true">Outcome</button>
+    <button id="tab-tradeoffs" role="tab" aria-controls="tradeoffs" aria-selected="false">Trade-offs</button>
+    <button id="tab-improvements" role="tab" aria-controls="improvements" aria-selected="false">Improvements</button>
+    <button id="tab-forward" role="tab" aria-controls="forward" aria-selected="false">Path forward</button>
+    <button id="tab-apply" role="tab" aria-controls="apply" aria-selected="false">Apply to the real startup</button>
+  </div>
+</nav>
+<main>
+  <section id="outcome" role="tabpanel" tabindex="0" aria-labelledby="tab-outcome">
+    <h2>Preflight stopped the run</h2>
+    <p>The scaffold and Payload SQLite migration completed with stdin closed and no TTY. The generated app returned HTTP 200 for its collection in production. Chromium passed. [C2]</p>
+    <p>WebKit could not launch, and the original verifier lock commit could not be recovered. Feature work, eval and independent verification did not run. [C1] [C3]</p>
+  </section>
+  <section id="tradeoffs" role="tabpanel" tabindex="0" aria-labelledby="tab-tradeoffs">
+    <h2>What the probes established</h2>
+    <p>The archived Archon bash, approval and Codex prompt probes passed. Features never reached review or eval, so the quality and cost of those phases are N/A. Orchestrating token and cost counters are also N/A. [C1] [C4] [C7]</p>
+  </section>
+  <section id="improvements" role="tabpanel" tabindex="0" aria-labelledby="tab-improvements">
+    <h2>Preflight changes</h2>
+    <ul>
+      <li><strong>Certain.</strong> Apply migrations before production startup and assert the API response. [C11]</li>
+      <li><strong>Certain.</strong> Provision WebKit dependencies in the runtime and run the local browser check. [C11]</li>
+      <li><strong>Certain.</strong> Keep the original verifier lock commit recoverable. [C11]</li>
+      <li><strong>Likely.</strong> Capture usage for each model session and exercise authenticated shipping inside Archon. [C11]</li>
+    </ul>
+  </section>
+  <section id="forward" role="tabpanel" tabindex="0" aria-labelledby="tab-forward">
+    <h2>What still needs a human</h2>
+    <p>Restore access to the original verifier lock and authenticate <code>gh</code> for publication and remote cleanup. Reserve F4 for human review if the feature run restarts. [C1] [C3] [C9]</p>
+  </section>
+  <section id="apply" role="tabpanel" tabindex="0" aria-labelledby="tab-apply">
+    <h2>Before using this on a real startup</h2>
+    <p><strong>Likely, judgement.</strong> Keep the gate strict. Run PR, CI watch and merge operations inside Archon bash steps with authenticated <code>gh</code> before relying on unattended delivery. [C10]</p>
+  </section>
+</main>
+<footer><a href="../SIMULATION-REPORT.md">Full report</a> · <a href="../EVIDENCE.md">Evidence ledger</a></footer>
+<script>
+const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+function selectTab(index, moveFocus = false) {
+  tabs.forEach((tab, tabIndex) => {
+    const active = tabIndex === index;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+  });
+  if (moveFocus) tabs[index].focus();
+}
+tabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => selectTab(index));
+  tab.addEventListener('keydown', event => {
+    let target;
+    switch (event.key) {
+      case 'ArrowRight': target = (index + 1) % tabs.length; break;
+      case 'ArrowLeft': target = (index + tabs.length - 1) % tabs.length; break;
+      case 'Home': target = 0; break;
+      case 'End': target = tabs.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    selectTab(target, true);
+  });
+});
+selectTab(0);
+</script>
+</body>
+</html>
