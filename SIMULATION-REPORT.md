@@ -9,6 +9,7 @@ Overnight, unsupervised run on 2026-11-29 (UTC) in a Claude Code cloud container
 - [C3] Of the four features, only F4 went from issue to PR in a single Archon run with no failures. F1 and F2 were each cancelled once by a bug in my workflow, and F3 needed one CI-only fix round.
 - [C4] One flaky WebKit test and one secret printed in a CI log got past the plain checks. Neither was caught by the reviewer.
 - [C5] The eval engine runs on Archon as bash and bun-script nodes that read Archon's own SQLite history. It needed workarounds for CI data and for opening issues.
+- [C49] Screenshots of the app at F1 to F4 are in the Screenshots section. They were added after the independent verification.
 - [C6] The provider's 5-hour usage limit stopped work from 04:40:18 to 08:12:55 UTC.
 
 ## Setup used
@@ -145,6 +146,50 @@ Needs a proper screen:
    - Before: the limit stopped both Archon and this session for 3h32m, with no checkpoint written [C38]. It also stopped the first verifier attempt.
    - After: CHECKPOINT.md is committed after every gate. I only partly did this: it was committed 4 times from 08:15 onwards, not after every gate. A scheduled wake-up at the reset time runs `archon workflow resume`, and a `maxBudgetUsd` cap sits on big nodes such as F4's 25-minute implement.
    - Why: a long unsupervised run will hit the limit again.
+
+## Screenshots
+
+[C49] These were taken at about 14:18 UTC on 2026-11-29, after the overnight run, by `scripts/screenshots/capture.cjs` with Playwright Chromium. They show the built app, not the moment of the run. The data is seeded sample data and throwaway users. Chromium only, so there is no WebKit or Safari shot. I added this section after the independent verifier ran, so the verifier did not check it. The setup, commits and checksums are in `evidence/screenshots/README.md` and the two manifest files.
+
+**F1 to F3** (app code identical to merged `simulation/claude` @ 2499bf1):
+
+| Desktop | Phone |
+|---|---|
+| <img src="evidence/screenshots/f1-list-desktop.png" width="430" alt="Todo list on desktop with due dates and one completed todo struck through"> | <img src="evidence/screenshots/f1-list-phone.png" width="200" alt="Todo list on a phone"> |
+| [C50] F1 and F2: the list, an add form with an optional due date, and a completed todo struck through. | [C50] The same list at phone size. |
+| <img src="evidence/screenshots/f2-calendar-desktop.png" width="430" alt="December 2026 calendar with three todos in their due-date cells"> | <img src="evidence/screenshots/f2-calendar-phone.png" width="200" alt="December 2026 calendar on a phone showing counts"> |
+| [C51] F2: December 2026, Monday first, with todos on the 1st, 3rd and 15th. | [C52] F3: the phone calendar shows a count per day instead of titles. |
+
+<img src="evidence/screenshots/f3-calendar-phone-day-panel.png" width="200" alt="Phone calendar with the day panel open for 1 December 2026">
+
+[C52] F3: tapping 1 December opens a panel below the grid that lists "Pay rent", and the URL carries `?day=2026-12-01`.
+
+**F4** (open PR #13, head a31648e):
+
+| Desktop | Phone |
+|---|---|
+| <img src="evidence/screenshots/f4-signed-out-redirect-to-sign-in-desktop.png" width="430" alt="Sign-in page shown to a signed-out visitor"> | <img src="evidence/screenshots/f4-signed-out-redirect-to-sign-in-phone.png" width="200" alt="Sign-in page on a phone"> |
+| [C53] A signed-out visit to `/` ends on the sign-in page. | [C53] The same at phone size. |
+| <img src="evidence/screenshots/f4-user-a-sees-own-todos-desktop.png" width="430" alt="User A sees three todos"> | <img src="evidence/screenshots/f4-user-b-sees-none-phone.png" width="200" alt="User B sees no todos on a phone"> |
+| [C54] User A, signed in, sees their own three todos. | [C54] A second user sees "No todos yet" (phone shown). |
+
+<img src="evidence/screenshots/f4-user-b-sees-none-of-as-todos-desktop.png" width="430" alt="User B sees no todos on desktop">
+
+[C54] The same second user on desktop.
+
+[C55] REST checks in the same run, as the second user against the first user's todo (`evidence/screenshots/f4-api-check.json`):
+
+| Request | Result |
+|---|---|
+| Second user lists `/api/todos` | 200 with 0 documents |
+| Second user reads the first user's todo by id | 404 |
+| Second user PATCHes it | 403 |
+| Second user DELETEs it | 403 |
+| Second user POSTs a todo with `owner: 1` | 201, stored owner is 2, which is the second user's own id, so the supplied owner was ignored |
+| Signed-out list | 403 |
+| First user reads their own todo afterwards | 200, title unchanged |
+
+What these do not show: WebKit, the `/admin` surface, GraphQL access, or behaviour under real data. These are the unchecked items on PR #13's checklist.
 
 ## Verification
 

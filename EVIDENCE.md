@@ -56,3 +56,10 @@ To re-run checks: `scripts/checks.sh` from the repo root (needs pnpm, gitleaks a
 | C46 | What Archon can't do without changes (judgement; forge path untested) | judgement; supported by C42, C43, C15 and `evidence/preflight/01-github.txt` (gh unauthenticated) |
 | C47 | Phone vs screen | judgement; F4 task count 50 (`specs/004-user-auth/tasks.md`); PR #13 checklist |
 | C48 | Verifier counts and corrections | `verification/FINDINGS.md` (commit 90d64b0); `evidence/verifier-attempt2.json` |
+| C49 | Screenshots taken ~14:18 UTC on 2026-11-29 after the run, by a script, with seeded data, Chromium only; added after verification | `evidence/screenshots/README.md`; `scripts/screenshots/capture.cjs`; `evidence/screenshots/manifest-base.json`, `manifest-f4.json` (file sizes and sha256) |
+| C50 | F1/F2 list screenshots: add form, due dates, completed todo struck through (desktop, phone) | `evidence/screenshots/f1-list-desktop.png`, `f1-list-phone.png`; app commit 7524a52 (`git diff 2499bf1 7524a52 -- todo-cal` is empty) |
+| C51 | F2 calendar: December 2026, Monday first, todos on 1st, 3rd, 15th | `evidence/screenshots/f2-calendar-desktop.png` |
+| C52 | F3 phone calendar: counts per day; day panel for 1 December lists "Pay rent", `?day=` in the URL | `evidence/screenshots/f2-calendar-phone.png`, `f3-calendar-phone-day-panel.png`; the capture script's URL `/calendar?month=2026-12&day=2026-12-01` |
+| C53 | F4 signed-out visit ends on the sign-in page | `evidence/screenshots/f4-signed-out-redirect-to-sign-in-desktop.png`, `...-phone.png`; app commit a31648e (PR #13 head) |
+| C54 | F4 user A sees own 3 todos; user B sees none | `evidence/screenshots/f4-user-a-sees-own-todos-desktop.png`, `f4-user-b-sees-none-of-as-todos-desktop.png`, `f4-user-b-sees-none-phone.png` |
+| C55 | F4 REST results: B list 0 docs, GET 404, PATCH 403, DELETE 403, POST owner ignored (stored owner 2 = B), signed-out 403, A's todo intact | `evidence/screenshots/f4-api-check.json` |
