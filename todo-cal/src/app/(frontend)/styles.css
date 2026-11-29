@@ -129,18 +129,46 @@ li[data-completed] .todo-title {
   opacity: 0.6;
   cursor: default;
 }
-.app-nav {
+.site-header {
   display: flex;
-  gap: 16px;
-  margin-bottom: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 8px 16px 0;
+  border-bottom: 1px solid #e5e5e5;
 }
-.app-nav a {
+.site-name {
+  font-weight: 700;
+  min-width: 0;
+}
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.site-nav a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  justify-content: center;
   min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
   color: #1d4ed8;
-  font-weight: 600;
+  text-decoration: none;
+}
+.site-nav a:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: -3px;
+}
+.site-nav a[aria-current='page'] {
+  color: #111;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
 }
 .todo-due-field {
   display: flex;

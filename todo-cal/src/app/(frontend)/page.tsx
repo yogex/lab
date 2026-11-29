@@ -1,5 +1,4 @@
 import config from '@payload-config'
-import Link from 'next/link'
 import { getPayload } from 'payload'
 import React from 'react'
 
@@ -20,9 +19,6 @@ export default async function HomePage() {
 
   return (
     <main className="app">
-      <nav aria-label="Pages" className="app-nav">
-        <Link href="/calendar">Calendar</Link>
-      </nav>
       <h1>Todo + Calendar</h1>
       <TodoList initialTodos={docs} />
     </main>

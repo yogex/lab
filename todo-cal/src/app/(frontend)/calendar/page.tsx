@@ -1,5 +1,4 @@
 import config from '@payload-config'
-import Link from 'next/link'
 import { getPayload } from 'payload'
 import React from 'react'
 
@@ -30,9 +29,6 @@ export default async function CalendarPage({ searchParams }: Props) {
 
   return (
     <main className="app">
-      <nav aria-label="Pages" className="app-nav">
-        <Link href="/">Todos</Link>
-      </nav>
       <h1>Calendar</h1>
       <CalendarView todos={todos} month={month ?? null} />
     </main>
