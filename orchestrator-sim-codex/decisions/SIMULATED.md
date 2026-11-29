@@ -12,3 +12,4 @@
 | Low | Is the F2 specification handoff complete? | Acknowledge the committed artifacts. | The exact source issue and Spec Kit files are preserved on the feature branch. | `6ec72924-8477-4bcf-9066-d7e54f29e0ff` |
 | Medium | Approve the F2 spec for implementation now? | Reject this attempt and mark blocked on the dependency. | The F1 todo collection and list is unavailable on integration. Restart after it lands. | `6ec72924-8477-4bcf-9066-d7e54f29e0ff` |
 | Low | Is the F3 specification handoff complete? | Acknowledge the committed artifacts. | The exact source issue and Spec Kit files are preserved on the feature branch. | `12c4e3b5-3a2a-45cc-b47d-586763d17323` |
+| Medium | Approve the F3 spec for implementation now? | Reject this attempt and mark blocked on the dependency. | The F1 todo list and F2 calendar is unavailable on integration. Restart after it lands. | `12c4e3b5-3a2a-45cc-b47d-586763d17323` |
