@@ -58,6 +58,7 @@ nodes:
     display: { label: "Read Archon run history" }
     bash: |
       bun scripts/eval/history.ts > "$ARTIFACTS_DIR/eval/history.json"
+      [ -f eval/ci-runs.json ] && cp eval/ci-runs.json "$ARTIFACTS_DIR/eval/ci-runs.json"
       jq -c '[.features[] | {issue, attempts: (.attempts|length)}]' "$ARTIFACTS_DIR/eval/history.json"
 
   - id: scorecard

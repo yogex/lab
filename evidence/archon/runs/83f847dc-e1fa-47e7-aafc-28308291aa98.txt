@@ -1,0 +1,21 @@
+  ID:     83f847dc-e1fa-47e7-aafc-28308291aa98
+  Name:   pf-bash
+  Path:   /home/user/lab
+  Start:  301078a4d678673fb82f3ae6ea74dd39b9eef241 (dirty: 0 staged, 0 unstaged, 3 untracked)
+  Transcript: /root/.archon/workspaces/yogex/lab/logs/83f847dc-e1fa-47e7-aafc-28308291aa98.jsonl
+  Status: completed
+  Age:    6h 36m
+  Usage (recorded totals; completeness unknown):
+    Cost: unknown
+    Input tokens: unknown
+    Output tokens: unknown
+  Terminal record:
+    Selected return: unavailable
+    Artifacts observed: 3
+    Engine-internal artifact files (not listed): 3
+  Leave-behind:
+    Worktree: /home/user/lab (live)
+    Engine-internal artifact files (not listed): 3
+  Nodes:
+    ✓ hello (26ms)
+        Output: preflight-bash-ok 2026-11-29T03:01:44Z

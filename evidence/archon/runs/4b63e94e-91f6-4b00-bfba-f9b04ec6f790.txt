@@ -1,0 +1,25 @@
+  ID:     4b63e94e-91f6-4b00-bfba-f9b04ec6f790
+  Name:   pf-gate
+  Path:   /home/user/lab
+  Start:  301078a4d678673fb82f3ae6ea74dd39b9eef241 (dirty: 0 staged, 0 unstaged, 3 untracked)
+  Transcript: /root/.archon/workspaces/yogex/lab/logs/4b63e94e-91f6-4b00-bfba-f9b04ec6f790.jsonl
+  Status: completed
+  Age:    6h 36m
+  Usage (recorded totals; completeness unknown):
+    Cost: unknown
+    Input tokens: unknown
+    Output tokens: unknown
+  Terminal record:
+    Selected return: unavailable
+    Artifacts observed: 5
+    Engine-internal artifact files (not listed): 5
+  Leave-behind:
+    Worktree: /home/user/lab (live)
+    Engine-internal artifact files (not listed): 5
+  Nodes:
+    ✓ before (32ms)
+        Output: before-gate
+    ✓ gate (5s)
+        Output: {"decision":"approve","text":"preflight approve"}
+    ✓ after (32ms)
+        Output: after-gate-approved

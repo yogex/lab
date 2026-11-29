@@ -1,0 +1,21 @@
+  ID:     a9562cdb-21c8-4a26-9c10-0cdd585a61fb
+  Name:   pf-prompt
+  Path:   /home/user/lab
+  Start:  301078a4d678673fb82f3ae6ea74dd39b9eef241 (dirty: 0 staged, 0 unstaged, 3 untracked)
+  Transcript: /root/.archon/workspaces/yogex/lab/logs/a9562cdb-21c8-4a26-9c10-0cdd585a61fb.jsonl
+  Status: completed
+  Age:    6h 36m
+  Usage (recorded totals; completeness unknown):
+    Cost: $0.1643857
+    Input tokens: 21703
+    Output tokens: 20
+  Terminal record:
+    Selected return: unavailable
+    Artifacts observed: 5
+    Engine-internal artifact files (not listed): 5
+  Leave-behind:
+    Worktree: /home/user/lab (live)
+    Engine-internal artifact files (not listed): 5
+  Nodes:
+    ✓ ask (4.3s)
+        Output: PONG

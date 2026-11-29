@@ -1,0 +1,26 @@
+ISSUE #7 TIER normal
+F3: Responsive layout; Playwright journeys for F1–F2 at desktop and phone sizes
+
+## Summary
+The app works well on a phone and on a desktop, proven by end-to-end journeys at both sizes.
+
+## Acceptance criteria
+- AC1: A shared header with navigation between the todo list (`/`) and the calendar (`/calendar`) on every page.
+- AC2: At 375px width no page scrolls horizontally; the calendar remains usable (cells may show a count or truncated titles, and tapping a day shows that day's todos).
+- AC3: Interactive controls (checkbox, delete, add, month navigation) have touch targets of at least 44×44px at phone size.
+- AC4: Playwright journey tests run in both the `desktop` and `phone` projects: (a) add a todo with a due date, see it in the list and on the calendar; (b) complete it and see it struck through in both places; (c) delete it and see it gone from both.
+- AC5: A Playwright test asserts no horizontal overflow at phone size on `/` and `/calendar`, and checks the 44px target size.
+
+## Out of scope
+Dark mode, offline support, native app, visual regression snapshots.
+
+CI LOG: (GitHub Actions run 46243633078, project phone-webkit = iPhone 13 on real WebKit; Chromium desktop/phone pass)
+  1 failed, 239 passed
+  [phone-webkit] tests/e2e/calendar.spec.ts:306 › F2 US3 month navigation › AC4: invalid month params (2026-13, abc, empty, 2026-1) show the current month "November 2026" with status 200 and no error
+    Error: expect(received).toEqual(expected)
+    - Expected  - Array []
+    + Received  + Array [ ... one entry per day link, e.g.
+    +   "/localhost:3100/calendar?month=2026-11&day=2026-11-16&_rsc=mWV8wEws7KV318sq due to access control checks.",
+    +   ... (same for day=2026-11-17 .. 2026-11-30) ]
+      > 321 |     expect(errors).toEqual([])
+Context: the same test already failed intermittently on WebKit before F3 (run 46243273806, one entry "/localhost:3100/?_rsc=... due to access control checks."), and passed in run 46243310743. F3's per-day links (?day=) made it fail every time. The errors are WebKit console messages for Next.js <Link> RSC prefetch requests that are cancelled when the page navigates.

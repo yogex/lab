@@ -1,0 +1,21 @@
+  ID:     70d1be12-8e22-4b01-962c-b8e9f8174d85
+  Name:   bengine-build
+  Path:   (none)
+  Start:  (not recorded)
+  Definitions: origin/simulation/claude at e8a02b82261b
+  Transcript: /root/.archon/workspaces/yogex/lab/logs/70d1be12-8e22-4b01-962c-b8e9f8174d85.jsonl
+  Status: failed
+  Reason: **Error:** worktree.postCreate command 1 (cd todo-cal && pnpm install --frozen-lockfile --reporter=silent > /dev/null 2>&1) failed (spawn): Setup process group termination failed; could not terminate…
+  Age:    6h 4m
+  Usage (recorded totals; completeness unknown):
+    Cost: unknown
+    Input tokens: unknown
+    Output tokens: unknown
+  Error:  **Error:** worktree.postCreate command 1 (cd todo-cal && pnpm install --frozen-lockfile --reporter=silent > /dev/null 2>&1) failed (spawn): Setup process group termination failed; could not terminate subprocess tree: Setup process group 10170 is still running
+
+ The incomplete workspace at /root/.archon/workspaces/yogex/lab/worktrees/claude/f1-todos was left behind (stdout maxBuffer length exceeded); remove it after inspecting it and preserving any changes before retrying.
+  Terminal record:
+    Selected return: unavailable
+    Artifacts observed: 0
+    Inventory limitation: root_unavailable ()
+  Leave-behind:

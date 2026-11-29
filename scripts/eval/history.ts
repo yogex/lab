@@ -10,7 +10,7 @@ const arg = (k: string, d: string) => {
   return i > -1 ? process.argv[i + 1] : d
 }
 const dbPath = arg('--db', join(homedir(), '.archon', 'archon.db'))
-const workflows = arg('--workflow', 'bengine-build,bengine-ship').split(',')
+const workflows = arg('--workflow', 'bengine-build,bengine-ship,bengine-cifix').split(',')
 const artifactsRoot = arg('--artifacts', join(homedir(), '.archon', 'workspaces', 'yogex', 'lab', 'artifacts', 'runs'))
 const db = new Database(dbPath, { readonly: true })
 
@@ -34,9 +34,9 @@ function runMetrics(r: Run) {
   let cost = 0
   const iterations: Record<string, number> = {}
   for (const e of events) {
-    if (e.event_type === 'loop_iteration_started' && e.step_name) iterations[e.step_name] = (iterations[e.step_name] || 0) + 1
+    if (e.event_type === 'loop_iteration_started' && e.step_name) { const k = e.step_name.replace(/^ship__/, ''); iterations[k] = (iterations[k] || 0) + 1 }
     const d = parse(e.data)
-    const id = e.step_name
+    const id = e.step_name ? e.step_name.replace(/^ship__/, '') : e.step_name   // include: namespacing
     if (!id) continue
     if (e.event_type === 'node_started') started[id] = e.created_at
     if (['node_completed', 'node_failed', 'node_skipped'].includes(e.event_type)) {
@@ -71,8 +71,12 @@ function runMetrics(r: Run) {
     }
   }
   // A fix round = one iteration of the `fix` loop (from Archon events); artifacts give the check results.
-  const fixRounds = iterations['fix'] || 0
   const nodeSteps = Object.entries(steps).filter(([, s]) => s.runs > 0).length
+  // cifix runs count as a fix round only if they actually ran (a refused launch has no steps)
+  const fixRounds = (iterations['fix'] || 0) + (r.workflow_name === 'bengine-cifix' && steps['ci-fix']?.runs ? 1 : 0)
+  const isGate = (k: string) => ['clarify-answer', 'spec-approval', 'pr', 'merge', 'open-issue'].includes(k)
+  const activeSeconds = Object.entries(steps).filter(([k]) => !isGate(k)).reduce((a, [, s]) => a + s.seconds, 0)
+  const gateSeconds = Object.entries(steps).filter(([k]) => isGate(k)).reduce((a, [, s]) => a + s.seconds, 0)
   return {
     runId: r.id,
     workflow: r.workflow_name,
@@ -81,6 +85,8 @@ function runMetrics(r: Run) {
     completedAt: r.completed_at,
     wallSeconds: r.completed_at ? secs(r.started_at, r.completed_at) : null,
     stepsRun: nodeSteps,
+    activeSeconds,
+    gateSeconds,
     fixRounds,
     implementIterations: iterations['implement'] || 0,
     loopIterations: iterations,
