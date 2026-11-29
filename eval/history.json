@@ -1,0 +1,1032 @@
+{
+  "db": "/root/.archon/archon.db",
+  "workflow": "bengine-build,bengine-ship",
+  "generatedAt": "2026-11-29T09:47:14.949Z",
+  "features": [
+    {
+      "issue": "#5",
+      "title": "F1: Todo collection; list, add, complete, delete",
+      "attempts": [
+        {
+          "runId": "eb22e1c0-030a-4357-83cc-d5bbd6889140",
+          "workflow": "bengine-build",
+          "status": "failed",
+          "startedAt": "2026-11-29 03:33:03",
+          "completedAt": "2026-11-29 03:33:09",
+          "wallSeconds": 6,
+          "stepsRun": 0,
+          "fixRounds": 0,
+          "implementIterations": 0,
+          "loopIterations": {},
+          "reviewRounds": 0,
+          "checkRuns": [],
+          "failedChecks": [],
+          "costUsd": 0,
+          "steps": {}
+        },
+        {
+          "runId": "70d1be12-8e22-4b01-962c-b8e9f8174d85",
+          "workflow": "bengine-build",
+          "status": "failed",
+          "startedAt": "2026-11-29 03:33:28",
+          "completedAt": "2026-11-29 03:33:34",
+          "wallSeconds": 6,
+          "stepsRun": 0,
+          "fixRounds": 0,
+          "implementIterations": 0,
+          "loopIterations": {},
+          "reviewRounds": 0,
+          "checkRuns": [],
+          "failedChecks": [],
+          "costUsd": 0,
+          "steps": {}
+        },
+        {
+          "runId": "1e299a9e-b763-4115-9414-f9c4e0385dbd",
+          "workflow": "bengine-build",
+          "status": "cancelled",
+          "startedAt": "2026-11-29 03:34:15",
+          "completedAt": "2026-11-29 03:50:53",
+          "wallSeconds": 998,
+          "stepsRun": 11,
+          "fixRounds": 0,
+          "implementIterations": 1,
+          "loopIterations": {
+            "implement": 1
+          },
+          "reviewRounds": 0,
+          "checkRuns": [],
+          "failedChecks": [],
+          "costUsd": 3.46,
+          "steps": {
+            "specify": {
+              "runs": 1,
+              "seconds": 50,
+              "costUsd": 0.29399770000000003,
+              "state": "completed"
+            },
+            "clarify-ask": {
+              "runs": 1,
+              "seconds": 20,
+              "costUsd": 0.24735630000000003,
+              "state": "completed"
+            },
+            "clarify-answer": {
+              "runs": 2,
+              "seconds": 37,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "clarify-apply": {
+              "runs": 1,
+              "seconds": 25,
+              "costUsd": 0.1606554,
+              "state": "completed"
+            },
+            "plan": {
+              "runs": 1,
+              "seconds": 97,
+              "costUsd": 0.4571281,
+              "state": "completed"
+            },
+            "tasks": {
+              "runs": 1,
+              "seconds": 102,
+              "costUsd": 0.5569657,
+              "state": "completed"
+            },
+            "spec-commit": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "spec-approval": {
+              "runs": 2,
+              "seconds": 39,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "spec-rejected": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "implement": {
+              "runs": 1,
+              "seconds": 657,
+              "costUsd": 1.7482338,
+              "state": "completed"
+            },
+            "checks": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "failed"
+            },
+            "fix": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "checks-final": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "blocked": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "review-pack": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "review": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "address": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "recheck": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "review-2": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "verdict": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "push": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            }
+          }
+        },
+        {
+          "runId": "b63f4cf5-7337-4eff-a92c-1d38cc10b8a0",
+          "workflow": "bengine-ship",
+          "status": "completed",
+          "startedAt": "2026-11-29 03:51:49",
+          "completedAt": "2026-11-29 03:59:37",
+          "wallSeconds": 468,
+          "stepsRun": 11,
+          "fixRounds": 0,
+          "implementIterations": 0,
+          "loopIterations": {},
+          "reviewRounds": 2,
+          "checkRuns": [
+            {
+              "round": "round-0",
+              "ok": true,
+              "failed": []
+            },
+            {
+              "round": "round-review",
+              "ok": true,
+              "failed": []
+            }
+          ],
+          "failedChecks": [],
+          "costUsd": 1.67,
+          "steps": {
+            "checks": {
+              "runs": 1,
+              "seconds": 23,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "fix": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "checks-final": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "blocked": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "review-pack": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "review": {
+              "runs": 1,
+              "seconds": 53,
+              "costUsd": 0.6891073,
+              "state": "completed"
+            },
+            "address": {
+              "runs": 1,
+              "seconds": 101,
+              "costUsd": 0.37538940000000004,
+              "state": "completed"
+            },
+            "recheck": {
+              "runs": 1,
+              "seconds": 24,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "review-2": {
+              "runs": 1,
+              "seconds": 42,
+              "costUsd": 0.6037453,
+              "state": "completed"
+            },
+            "verdict": {
+              "runs": 3,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "review-failed": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "push": {
+              "runs": 1,
+              "seconds": 2,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "pr": {
+              "runs": 2,
+              "seconds": 423,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "merge": {
+              "runs": 2,
+              "seconds": 11,
+              "costUsd": 0,
+              "state": "completed"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "issue": "#6",
+      "title": "F2: Due dates and a month calendar view",
+      "attempts": [
+        {
+          "runId": "2c1c1235-05e6-464f-864d-fbd30bd6e957",
+          "workflow": "bengine-build",
+          "status": "cancelled",
+          "startedAt": "2026-11-29 03:59:46",
+          "completedAt": "2026-11-29 04:25:45",
+          "wallSeconds": 1559,
+          "stepsRun": 14,
+          "fixRounds": 0,
+          "implementIterations": 1,
+          "loopIterations": {
+            "implement": 1
+          },
+          "reviewRounds": 0,
+          "checkRuns": [
+            {
+              "round": "round-0",
+              "ok": true,
+              "failed": []
+            }
+          ],
+          "failedChecks": [],
+          "costUsd": 5.18,
+          "steps": {
+            "specify": {
+              "runs": 1,
+              "seconds": 74,
+              "costUsd": 0.410598,
+              "state": "completed"
+            },
+            "clarify-ask": {
+              "runs": 1,
+              "seconds": 17,
+              "costUsd": 0.11477029999999999,
+              "state": "completed"
+            },
+            "clarify-answer": {
+              "runs": 2,
+              "seconds": 36,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "clarify-apply": {
+              "runs": 1,
+              "seconds": 22,
+              "costUsd": 0.15367949999999997,
+              "state": "completed"
+            },
+            "plan": {
+              "runs": 1,
+              "seconds": 160,
+              "costUsd": 0.7543755000000001,
+              "state": "completed"
+            },
+            "tasks": {
+              "runs": 1,
+              "seconds": 118,
+              "costUsd": 0.7105743,
+              "state": "completed"
+            },
+            "spec-commit": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "spec-approval": {
+              "runs": 2,
+              "seconds": 28,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "spec-rejected": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "implement": {
+              "runs": 1,
+              "seconds": 1043,
+              "costUsd": 2.4867524999999997,
+              "state": "completed"
+            },
+            "ship__checks": {
+              "runs": 1,
+              "seconds": 42,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__fix": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__checks-final": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__blocked": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__review-pack": {
+              "runs": 1,
+              "seconds": 1,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__review": {
+              "runs": 1,
+              "seconds": 39,
+              "costUsd": 0.54821,
+              "state": "completed"
+            },
+            "ship__address": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__recheck": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__review-2": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__verdict": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__push": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            }
+          }
+        },
+        {
+          "runId": "47c9c76c-d039-4919-a515-c0422134b6e6",
+          "workflow": "bengine-ship",
+          "status": "completed",
+          "startedAt": "2026-11-29 04:26:20",
+          "completedAt": "2026-11-29 04:33:17",
+          "wallSeconds": 417,
+          "stepsRun": 8,
+          "fixRounds": 0,
+          "implementIterations": 0,
+          "loopIterations": {},
+          "reviewRounds": 1,
+          "checkRuns": [
+            {
+              "round": "round-0",
+              "ok": true,
+              "failed": []
+            }
+          ],
+          "failedChecks": [],
+          "costUsd": 0.56,
+          "steps": {
+            "checks": {
+              "runs": 1,
+              "seconds": 41,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "fix": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "checks-final": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "blocked": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "review-pack": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "review": {
+              "runs": 1,
+              "seconds": 44,
+              "costUsd": 0.5571037,
+              "state": "completed"
+            },
+            "address": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "recheck": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "review-2": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "verdict": {
+              "runs": 3,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "review-failed": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "push": {
+              "runs": 1,
+              "seconds": 2,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "pr": {
+              "runs": 2,
+              "seconds": 645,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "merge": {
+              "runs": 2,
+              "seconds": 4,
+              "costUsd": 0,
+              "state": "completed"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "issue": "#7",
+      "title": "F3: Responsive layout; Playwright journeys for F1–F2 at desktop and phone sizes",
+      "attempts": [
+        {
+          "runId": "c14a9d76-5224-4598-902f-7888144b29af",
+          "workflow": "bengine-build",
+          "status": "completed",
+          "startedAt": "2026-11-29 04:33:20",
+          "completedAt": "2026-11-29 08:43:52",
+          "wallSeconds": 15032,
+          "stepsRun": 17,
+          "fixRounds": 0,
+          "implementIterations": 1,
+          "loopIterations": {
+            "implement": 1
+          },
+          "reviewRounds": 0,
+          "checkRuns": [
+            {
+              "round": "round-0",
+              "ok": true,
+              "failed": []
+            }
+          ],
+          "failedChecks": [],
+          "costUsd": 5.7,
+          "steps": {
+            "specify": {
+              "runs": 1,
+              "seconds": 69,
+              "costUsd": 0.40946979999999994,
+              "state": "completed"
+            },
+            "clarify-ask": {
+              "runs": 1,
+              "seconds": 19,
+              "costUsd": 0.1311368,
+              "state": "completed"
+            },
+            "clarify-answer": {
+              "runs": 2,
+              "seconds": 19,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "clarify-apply": {
+              "runs": 1,
+              "seconds": 38,
+              "costUsd": 0.21213569999999998,
+              "state": "completed"
+            },
+            "plan": {
+              "runs": 1,
+              "seconds": 262,
+              "costUsd": 1.1518972999999997,
+              "state": "completed"
+            },
+            "tasks": {
+              "runs": 2,
+              "seconds": 147,
+              "costUsd": 1.1539853,
+              "state": "completed"
+            },
+            "spec-commit": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "spec-approval": {
+              "runs": 2,
+              "seconds": 16,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "spec-rejected": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "implement": {
+              "runs": 1,
+              "seconds": 747,
+              "costUsd": 1.9253375999999995,
+              "state": "completed"
+            },
+            "ship__checks": {
+              "runs": 1,
+              "seconds": 78,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__fix": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__checks-final": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__blocked": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__review-pack": {
+              "runs": 1,
+              "seconds": 1,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__review": {
+              "runs": 1,
+              "seconds": 50,
+              "costUsd": 0.7137639,
+              "state": "completed"
+            },
+            "ship__address": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__recheck": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__review-2": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__verdict": {
+              "runs": 3,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__push": {
+              "runs": 1,
+              "seconds": 2,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__review-failed": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__pr": {
+              "runs": 2,
+              "seconds": 1656,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__merge": {
+              "runs": 2,
+              "seconds": 6,
+              "costUsd": 0,
+              "state": "completed"
+            }
+          }
+        },
+        {
+          "runId": "223590aa-f532-4bd2-b7bd-2540def8c206",
+          "workflow": "bengine-ship",
+          "status": "completed",
+          "startedAt": "2026-11-29 08:53:36",
+          "completedAt": "2026-11-29 08:56:15",
+          "wallSeconds": 159,
+          "stepsRun": 8,
+          "fixRounds": 0,
+          "implementIterations": 0,
+          "loopIterations": {},
+          "reviewRounds": 1,
+          "checkRuns": [
+            {
+              "round": "round-0",
+              "ok": true,
+              "failed": []
+            }
+          ],
+          "failedChecks": [],
+          "costUsd": 0.58,
+          "steps": {
+            "checks": {
+              "runs": 1,
+              "seconds": 79,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "fix": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "checks-final": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "blocked": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "review-pack": {
+              "runs": 1,
+              "seconds": 1,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "review": {
+              "runs": 1,
+              "seconds": 37,
+              "costUsd": 0.5771986,
+              "state": "completed"
+            },
+            "address": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "recheck": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "review-2": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "verdict": {
+              "runs": 3,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "review-failed": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "push": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "pr": {
+              "runs": 2,
+              "seconds": 59,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "merge": {
+              "runs": 2,
+              "seconds": 5,
+              "costUsd": 0,
+              "state": "completed"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "issue": "#8",
+      "title": "F4: Sign-in with Payload users; each user sees only their own todos",
+      "attempts": [
+        {
+          "runId": "c5ed186e-7d3c-4527-bb9c-1e0d098009d3",
+          "workflow": "bengine-build",
+          "status": "completed",
+          "startedAt": "2026-11-29 08:56:20",
+          "completedAt": "2026-11-29 09:44:30",
+          "wallSeconds": 2890,
+          "stepsRun": 17,
+          "fixRounds": 0,
+          "implementIterations": 1,
+          "loopIterations": {
+            "implement": 1
+          },
+          "reviewRounds": 0,
+          "checkRuns": [
+            {
+              "round": "round-0",
+              "ok": true,
+              "failed": []
+            }
+          ],
+          "failedChecks": [],
+          "costUsd": 7.79,
+          "steps": {
+            "specify": {
+              "runs": 1,
+              "seconds": 93,
+              "costUsd": 0.4583182,
+              "state": "completed"
+            },
+            "clarify-ask": {
+              "runs": 1,
+              "seconds": 42,
+              "costUsd": 0.3240965,
+              "state": "completed"
+            },
+            "clarify-answer": {
+              "runs": 2,
+              "seconds": 36,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "clarify-apply": {
+              "runs": 1,
+              "seconds": 30,
+              "costUsd": 0.18454800000000002,
+              "state": "completed"
+            },
+            "plan": {
+              "runs": 1,
+              "seconds": 278,
+              "costUsd": 1.1844455,
+              "state": "completed"
+            },
+            "tasks": {
+              "runs": 1,
+              "seconds": 184,
+              "costUsd": 0.9461797000000002,
+              "state": "completed"
+            },
+            "spec-commit": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "spec-approval": {
+              "runs": 2,
+              "seconds": 36,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "spec-rejected": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "implement": {
+              "runs": 1,
+              "seconds": 1544,
+              "costUsd": 3.863857299999999,
+              "state": "completed"
+            },
+            "ship__checks": {
+              "runs": 1,
+              "seconds": 163,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__fix": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__checks-final": {
+              "runs": 1,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__blocked": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__review-pack": {
+              "runs": 1,
+              "seconds": 1,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__review": {
+              "runs": 1,
+              "seconds": 73,
+              "costUsd": 0.8264259999999999,
+              "state": "completed"
+            },
+            "ship__address": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__recheck": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__review-2": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__verdict": {
+              "runs": 3,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__review-failed": {
+              "runs": 0,
+              "seconds": 0,
+              "costUsd": 0,
+              "state": "skipped"
+            },
+            "ship__push": {
+              "runs": 1,
+              "seconds": 2,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__pr": {
+              "runs": 2,
+              "seconds": 857,
+              "costUsd": 0,
+              "state": "completed"
+            },
+            "ship__merge": {
+              "runs": 2,
+              "seconds": 6,
+              "costUsd": 0,
+              "state": "completed"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
