@@ -5,6 +5,7 @@ Overnight, unsupervised run on 2026-11-29 (UTC) in a Claude Code cloud container
 ## Summary
 
 - [C1] F1, F2 and F3 were built, reviewed and merged into `simulation/claude` (PRs #9, #10, #11). F4, the high-tier feature, has PR #13 open with green CI and a test checklist. It was not merged.
+- [C60] After the run ended, the owner merged F4 (PR #13) into `simulation/claude` at 14:28:36 UTC (merge commit a8e73e7). Everything below that says F4 was "open" or "not merged" describes the moment the run ended. The engine never merged it. `master` is untouched. This note was added after the independent verification.
 - [C2] Archon ran every agent step itself (MODE A). The operator opened PRs, watched CI and merged, through Archon gates and GitHub MCP, so those steps were not Archon steps. The verifier ran as a new headless `claude -p` session on the second attempt; the first hit the usage limit (see Verification).
 - [C3] Of the four features, only F4 went from issue to PR in a single Archon run with no failures. F1 and F2 were each cancelled once by a bug in my workflow, and F3 needed one CI-only fix round.
 - [C4] One flaky WebKit test and one secret printed in a CI log got past the plain checks. Neither was caught by the reviewer.
