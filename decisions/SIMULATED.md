@@ -19,3 +19,4 @@ The human was asleep. Each gate, clarify question and merge decision below was m
 | D12 | 2026-11-29 04:36 | F3 #7 | Clarify Q1: phone calendar cell content: (A) count + tap for list, (B) ellipsis titles, (C) titles + "+N" | A | ~50px columns at 375px can't show readable text; AC2 allows a count; stable tests. | c14a9d76 |
 | D13 | 2026-11-29 04:36 | F3 #7 | Clarify Q2: tapping a day: (A) panel below grid, day in URL (?day=), (B) panel, no URL, (C) go to filtered list | A | Follows F2's shareable URLs; plain links; no scope creep. | c14a9d76 |
 | D14 | 2026-11-29 04:36 | F3 #7 | Clarify Q3: day panel at (A) every size, (B) phone only | A | One behaviour, less code, same journey steps on desktop and phone. | c14a9d76 |
+| D15 | 2026-11-29 08:16 | F3 #7 | Approve spec/plan/tasks (specs/003-responsive-layout @ 79c45c7, 27 tasks) | approve; manual walkthrough tasks covered by Playwright desktop+phone | Each AC1–AC5 cited by 10–18 task lines. | c14a9d76 |
