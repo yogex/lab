@@ -1,0 +1,168 @@
+name: claudex-design-{{TIER}}
+description: |
+  Spec and plan for one feature ({{TIER}} tier). brief -> specify -> clarify questions ->
+  impact rating -> clarify gate -> apply -> plan (Superpowers writing-plans) -> commit ->
+  spec approval gate -> checkpoint. Message: the brief (see harness/CONTRACTS.md).
+provider: claude
+
+nodes:
+  - id: brief
+    bash: |
+      set -e
+      mkdir -p "$ARTIFACTS_DIR"; msg=$ARGUMENTS; printf '%s\n' "$msg" > "$ARTIFACTS_DIR/brief.md"
+      head -1 "$ARTIFACTS_DIR/brief.md" | sed -E 's/^FEATURE ([^ ]+) ISSUE #([0-9]+) TIER ([a-z]+).*/{"feature":"\1","issue":\2,"tier":"\3"}/'
+
+  - id: specify
+    depends_on: [brief]
+    context: fresh
+    model: {{SPEC_MODEL}}
+    skills: [speckit-specify]
+    prompt: |
+      You are the SPEC WRITER, running headless: never ask the user anything.
+      Read AGENTS.md and .specify/memory/constitution.md first. Use the speckit-specify skill to
+      write the feature spec for the brief below. Restate every acceptance criterion verbatim
+      as AC1, AC2, ... Mark anything genuinely open with [NEEDS CLARIFICATION] (at most 3)
+      instead of guessing. Do not create git branches. When done, print the spec folder path.
+
+      BRIEF:
+      $ARGUMENTS
+
+  - id: clarify-ask
+    depends_on: [specify]
+    context: fresh
+    model: {{SPEC_MODEL}}
+    skills: [speckit-clarify]
+    output_format:
+      type: object
+      properties:
+        spec_dir: { type: string }
+        questions:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              question: { type: string }
+              options: { type: array, items: { type: string } }
+              recommended: { type: string }
+              why: { type: string }
+            required: [id, question, options, recommended, why]
+      required: [spec_dir, questions]
+    prompt: |
+      You are the SPEC WRITER, headless. Follow the speckit-clarify skill's scan of the newest
+      spec under specs/ to find at most 5 questions whose answers would change what gets built.
+      Do NOT edit files and do NOT wait for answers: a gate answers them. For each, give 2-3
+      options, your recommendation and why. Return an empty list if nothing material is open.
+
+  - id: clarify-rate
+    depends_on: [clarify-ask]
+    context: fresh
+    model: {{TRIAGE_MODEL}}
+    allowed_tools: []
+    output_format:
+      type: object
+      properties:
+        ratings:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              rating: { type: string, enum: [Low, Medium, High, uncertain] }
+            required: [id, rating]
+      required: [ratings]
+    prompt: |
+      Rate the impact of each question. High: it touches sign-in, sessions, access to someone's
+      data, secrets or personal data, or is hard to undo after merge. Medium: it changes
+      behaviour users depend on, the data model, or the engine's checks, reviews or gates.
+      Low: wording, layout, ordering, a default. If unsure, answer "uncertain".
+      Questions: $clarify-ask.output
+
+  - id: clarify-triage
+    depends_on: [clarify-rate, clarify-ask]
+    bash: |
+      set -e
+      q=$clarify-ask.output; printf '%s' "$q" > "$ARTIFACTS_DIR/questions.json"
+      r=$clarify-rate.output; printf '%s' "$r" > "$ARTIFACTS_DIR/ratings.json"
+      out='[]'
+      for id in $(jq -r '.questions[].id' "$ARTIFACTS_DIR/questions.json"); do
+        jq -r --arg id "$id" '.questions[]|select(.id==$id)|.question+" "+(.options|join(" "))' "$ARTIFACTS_DIR/questions.json" > "$ARTIFACTS_DIR/q.txt"
+        m=$(jq -r --arg id "$id" '(.ratings[]|select(.id==$id)|.rating) // "uncertain"' "$ARTIFACTS_DIR/ratings.json")
+        f=$(harness/scripts/rate.sh "$m" "$ARTIFACTS_DIR/q.txt")
+        out=$(jq -c --arg id "$id" --arg f "$f" '. + [{id:$id,rating:$f}]' <<<"$out")
+      done
+      jq -nc --argjson r "$out" '{ratings:$r, any_high:([$r[]|select(.rating=="High")]|length>0), count:($r|length)}'
+
+  - id: clarify-answer
+    depends_on: [clarify-triage]
+    wait:
+      form: message
+      attention: |
+        Clarify questions: $clarify-ask.output
+        Final impact ratings: $clarify-triage.output
+        Low: accept the recommendation. Medium: decide, with a reason. High: reply exactly
+        "PARK" (the feature waits for the owner). Otherwise reply one line per question:
+        "<id>: <answer> -- <reason> [D<n>]", or "none" if there are no questions.
+
+  - id: clarify-parked
+    depends_on: [clarify-answer]
+    when: "$clarify-answer.output.text == 'PARK'"
+    cancel: "PARKED: a High-impact clarify question waits for the owner."
+
+  - id: clarify-apply
+    depends_on: [clarify-answer, clarify-ask]
+    when: "$clarify-answer.output.text != 'PARK'"
+    context: fresh
+    model: {{SPEC_MODEL}}
+    skills: [speckit-clarify]
+    prompt: |
+      You are the SPEC WRITER, headless. Use the speckit-clarify skill's integration rules to
+      record these answers in $clarify-ask.output.spec_dir/spec.md (Clarifications section and
+      the affected requirement lines). Ask nothing. If the answer is "none", change nothing.
+      Questions: $clarify-ask.output
+      Answers: $clarify-answer.output.text
+
+  - id: plan
+    depends_on: [clarify-apply]
+    context: fresh
+    model: {{PLAN_MODEL}}
+    prompt: |
+      You are the PLAN WRITER, headless. Read harness/vendor/superpowers/skills/writing-plans/SKILL.md
+      and follow it, with these overrides:
+      - Save the plan as plan.md in the newest folder under specs/ (not docs/superpowers/plans).
+      - The executor is Codex, working through Archon, not a Superpowers subagent: drop the
+        "REQUIRED SUB-SKILL" line from the header.
+      - Every task cites the acceptance criteria it serves (AC1, ...), uses "- [ ]" checkboxes,
+        and has its tests: unit tests, plus end-to-end tests at desktop and phone sizes where
+        the app has a UI. Any schema change has a migration task.
+      - Tech, commands and paths come from AGENTS.md and the config named in AGENTS.md.
+      - Include the Global Constraints and Review Focus sections.
+      Read the spec, its Clarifications, and decisions.md if present. Ask nothing.
+
+  - id: spec-commit
+    depends_on: [plan]
+    bash: |
+      set -e
+      d=$(ls -d specs/*/ | sort | tail -1); d=${d%/}
+      test -f "$d/spec.md" && test -f "$d/plan.md"
+      git add specs .specify >/dev/null 2>&1 || true
+      git diff --cached --quiet || git commit -q -m "spec+plan: $(head -1 "$ARTIFACTS_DIR/brief.md")"
+      jq -nc --arg d "$d" --arg sha "$(git rev-parse HEAD)" --argjson open "$(grep -c '^\s*- \[ \]' "$d/plan.md" || true)" '{spec_dir:$d,sha:$sha,open_tasks:$open}'
+
+  - id: spec-approval
+    depends_on: [spec-commit]
+    wait:
+      form: approval
+      attention: |
+        Approve the spec and plan before the build: $spec-commit.output
+
+  - id: spec-rejected
+    depends_on: [spec-approval]
+    when: "$spec-approval.output.decision == 'reject'"
+    cancel: "Spec rejected at the approval gate."
+
+  - id: checkpoint
+    depends_on: [spec-approval, spec-commit]
+    when: "$spec-approval.output.decision == 'approve'"
+    bash: |
+      f=$brief.output.feature; harness/scripts/checkpoint.sh "$f" spec-approved "run claudex-build-{{TIER}}"

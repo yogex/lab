@@ -1,0 +1,249 @@
+name: claudex-ship-{{TIER}}
+description: |
+  Ship one built feature ({{TIER}} tier): checks -> up to {{FIX_ROUNDS}} Codex fix rounds ->
+  review pack -> fresh Claude review with no tools -> up to 1 Codex address round -> re-review
+  -> push -> PR (gh or forge request) -> merge gate. Message: the brief.
+provider: codex
+
+nodes:
+  - id: brief
+    bash: |
+      mkdir -p "$ARTIFACTS_DIR"; msg=$ARGUMENTS; printf '%s\n' "$msg" > "$ARTIFACTS_DIR/brief.md"
+      git rev-parse HEAD > "$ARTIFACTS_DIR/fixbase.sha"
+      head -1 "$ARTIFACTS_DIR/brief.md" | sed -E 's/^FEATURE ([^ ]+) ISSUE #([0-9]+) TIER ([a-z]+).*/{"feature":"\1","issue":\2,"tier":"\3"}/'
+
+  - id: checks
+    depends_on: [brief]
+    bash: |
+      out="$ARTIFACTS_DIR/checks/round-0"; mkdir -p "$out"
+      harness/scripts/checks.sh "$out" > "$out.txt" 2>&1
+      rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"
+      cat "$out/checks.json"
+
+  - id: triage
+    depends_on: [checks]
+    when: "$checks.output.ok == false"
+    provider: claude
+    model: {{TRIAGE_MODEL}}
+    allowed_tools: [Read]
+    context: fresh
+    output_format:
+      type: object
+      properties:
+        failures:
+          type: array
+          items:
+            type: object
+            properties:
+              check: { type: string }
+              kind: { type: string, enum: [app, test, flaky, infra] }
+              failing_tests: { type: array, items: { type: string } }
+              first_error_line: { type: string }
+            required: [check, kind, first_error_line]
+      required: [failures]
+    prompt: |
+      Triage failed checks. Results: $checks.output. Logs are in $ARTIFACTS_DIR/checks/latest/<check>.log.
+      Read only the logs of failed checks (the last 150 lines are enough). For each failure give
+      the check, its kind (app bug, test bug, flaky, infra), failing tests and the first error line.
+
+  - id: fix
+    depends_on: [triage]
+    loop:
+      fresh_context: true
+      max_iterations: {{FIX_ROUNDS}}
+      on_exhausted: complete
+      until_bash: |
+        n=$(ls -d "$ARTIFACTS_DIR"/checks/round-* | wc -l); out="$ARTIFACTS_DIR/checks/round-$n"; mkdir -p "$out"
+        git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: check failures (round $n)"
+        harness/scripts/checks.sh "$out" > "$out.txt" 2>&1; rc=$?
+        rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"; exit $rc
+      prompt: |
+        You are the BUILDER in a FIX ROUND. Checks failed. Triage: $triage.output
+        Logs: $ARTIFACTS_DIR/checks/latest/. Follow harness/vendor/superpowers/skills/systematic-debugging/SKILL.md:
+        find the root cause before changing code. Fix the code, not the test, unless the test
+        contradicts the spec; if you change a test, say why in your reply. Never skip, delete or
+        weaken a test. Don't run package installs. Re-run the failing check before you stop.
+    model: {{BUILD_MODEL}}
+
+  - id: checks-final
+    depends_on: [checks, fix]
+    trigger_rule: none_failed_min_one_success
+    bash: cat "$ARTIFACTS_DIR/checks/latest/checks.json"
+
+  - id: blocked
+    depends_on: [checks-final]
+    when: "$checks-final.output.ok == false"
+    cancel: "BLOCKED: checks still failing after {{FIX_ROUNDS}} fix rounds."
+
+  - id: review-pack
+    depends_on: [checks-final]
+    when: "$checks-final.output.ok == true"
+    bash: |
+      git fetch -q origin "$(harness/scripts/cfg.sh .base_branch)" || true
+      harness/scripts/review-pack.sh "$ARTIFACTS_DIR/review" "$ARTIFACTS_DIR/brief.md" "$ARTIFACTS_DIR/checks/latest/checks.json" "$(cat "$ARTIFACTS_DIR/fixbase.sha")" >/dev/null
+      cd "$ARTIFACTS_DIR/review"
+      for f in issue.md spec.md decisions.md plan.md checks.json fix-test-edits.txt diff.patch; do
+        [ -f "$f" ] && { echo "===== $f ====="; cat "$f"; echo; }
+      done
+
+  - id: review
+    depends_on: [review-pack]
+    context: fresh
+    provider: claude
+    model: {{REVIEW_MODEL}}
+    allowed_tools: []
+    output_format: &verdict
+      type: object
+      properties:
+        verdict: { type: string, enum: [approve, changes_requested] }
+        ac:
+          type: array
+          items:
+            type: object
+            properties:
+              ac: { type: string }
+              status: { type: string, enum: [met, partial, missing] }
+              evidence: { type: string }
+            required: [ac, status, evidence]
+        findings:
+          type: array
+          items:
+            type: object
+            properties:
+              severity: { type: string, enum: [critical, important, minor] }
+              file: { type: string }
+              issue: { type: string }
+            required: [severity, issue]
+        test_edit_rulings:
+          type: array
+          items:
+            type: object
+            properties:
+              file: { type: string }
+              ruling: { type: string, enum: [accept, reject] }
+              why: { type: string }
+            required: [file, ruling, why]
+        cannot_verify: { type: array, items: { type: string } }
+      required: [verdict, ac, findings, test_edit_rulings, cannot_verify]
+    prompt: |
+      You are the REVIEWER. You have no tools and no other context. Everything you may use is
+      below: the issue, spec, decisions, plan, check results, the list of test files changed by
+      fix rounds, and the diff. Try to break this change: inputs, sequences or users that make it
+      fail. For each acceptance criterion: met, partial or missing, with evidence (file and test
+      name). Check security and access control, secrets, scope creep, tests that don't really
+      test the criterion, missing migrations, and behaviour the spec doesn't cover (it must
+      match spec.md or decisions.md). Rule on every file in fix-test-edits.txt: accept or reject.
+      Severity: critical, important or minor. Put anything you can't confirm from the diff in
+      cannot_verify. Verdict approve only if every criterion is met and there is no critical or
+      important finding and no rejected test edit.
+
+      $review-pack.output
+
+  - id: address
+    depends_on: [review]
+    when: "$review.output.verdict == 'changes_requested'"
+    context: fresh
+    prompt: |
+      You are the BUILDER. A reviewer requested changes: $review.output
+      Follow harness/vendor/superpowers/skills/receiving-code-review/SKILL.md: verify each finding,
+      fix the real ones, and say why for any you reject. Fix critical and important findings;
+      note minor ones. Never weaken tests. Don't run package installs. Run the affected checks.
+    model: {{BUILD_MODEL}}
+    effort: {{BUILD_EFFORT}}
+
+  - id: recheck
+    depends_on: [address]
+    bash: |
+      git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: address review"
+      out="$ARTIFACTS_DIR/checks/round-review"; mkdir -p "$out"
+      harness/scripts/checks.sh "$out" > "$out.txt" 2>&1
+      rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"; cat "$out/checks.json"
+
+  - id: review-pack-2
+    depends_on: [recheck]
+    when: "$recheck.output.ok == true"
+    bash: |
+      harness/scripts/review-pack.sh "$ARTIFACTS_DIR/review2" "$ARTIFACTS_DIR/brief.md" "$ARTIFACTS_DIR/checks/latest/checks.json" "$(cat "$ARTIFACTS_DIR/fixbase.sha")" >/dev/null
+      cd "$ARTIFACTS_DIR/review2"
+      for f in issue.md spec.md decisions.md plan.md checks.json fix-test-edits.txt diff.patch; do
+        [ -f "$f" ] && { echo "===== $f ====="; cat "$f"; echo; }
+      done
+
+  - id: review-2
+    depends_on: [review-pack-2]
+    context: fresh
+    provider: claude
+    model: {{REVIEW_MODEL}}
+    allowed_tools: []
+    output_format: *verdict
+    prompt: |
+      You are the REVIEWER. You have no tools and no other context. A first review asked for
+      changes and the builder addressed them. Review the whole change below from scratch, with
+      the same rules: every acceptance criterion met with a real test, no critical or important
+      finding, and a ruling on every file in fix-test-edits.txt.
+
+      $review-pack-2.output
+
+  - id: verdict
+    depends_on: [review, review-2]
+    trigger_rule: all_done
+    bash: |
+      node -e '
+        const o = JSON.parse(require("fs").readFileSync(process.env.NODE_OUTCOMES_FILE, "utf8"));
+        const list = Array.isArray(o) ? o : (o.nodes || o.outcomes || Object.values(o));
+        const get = id => list.filter(n => n.node_id === id || String(n.node_id).endsWith("__" + id)).pop();
+        const r2 = get("review-2"), r1 = get("review");
+        const pick = r2 && r2.state === "completed" ? r2 : r1;
+        let v = pick && pick.output || {}; if (typeof v === "string") { try { v = JSON.parse(v) } catch { v = {} } }
+        const rejectedEdit = (v.test_edit_rulings || []).some(r => r.ruling === "reject");
+        console.log(JSON.stringify({ from: pick ? pick.node_id : "none", pass: v.verdict === "approve" && !rejectedEdit }));
+      '
+
+  - id: review-failed
+    depends_on: [verdict]
+    when: "$verdict.output.pass == false"
+    cancel: "Not approved: $verdict.output"
+
+  - id: push
+    depends_on: [verdict]
+    when: "$verdict.output.pass == true"
+    bash: |
+      set -e
+      f=$brief.output.feature; harness/scripts/checkpoint.sh "$f" reviewed "PR and merge gates" >/dev/null
+      b=$(git rev-parse --abbrev-ref HEAD); git push -q -u origin "$b"
+      jq -nc --arg b "$b" --arg sha "$(git rev-parse HEAD)" '{branch:$b,sha:$sha}'
+
+  - id: pr
+    depends_on: [push]
+    bash: |
+      base=$(harness/scripts/cfg.sh .base_branch)
+      title="$(sed -n 2p "$ARTIFACTS_DIR/brief.md")"
+      iss=$brief.output.issue; br=$push.output.branch
+      { echo "Closes #$iss"; echo; echo "Spec and plan: $(ls -d specs/*/ | sort | tail -1)"; } > "$ARTIFACTS_DIR/pr-body.md"
+      harness/scripts/forge.sh pr-create "$br" "$base" "$title" "$ARTIFACTS_DIR/pr-body.md"; true
+
+  - id: pr-gate
+    depends_on: [pr]
+    wait:
+      form: message
+      attention: |
+        PR step: $pr.output
+        If this is a forge request, open the PR into the base branch, add the label, wait for CI,
+        then reply "PR #<n> CI <green|red> <run url>". If CI is red, run claudex-cifix-{{TIER}}.
+
+  - id: merge-gate
+    depends_on: [pr-gate]
+    wait:
+      form: approval
+      attention: |
+        $pr-gate.output.text
+        Normal tier: merge once CI is green, then approve. High tier: reject (it stays open for the owner).
+
+  - id: checkpoint
+    depends_on: [merge-gate]
+    trigger_rule: all_done
+    bash: |
+      dec=$merge-gate.output.decision; f=$brief.output.feature
+      if [ "$dec" = approve ]; then st=merged; nx="next feature"; else st=pr-open; nx="owner reviews the PR"; fi
+      harness/scripts/checkpoint.sh "$f" "$st" "$nx"
+      git push -q || true
