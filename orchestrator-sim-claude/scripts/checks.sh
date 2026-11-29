@@ -5,7 +5,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/.checks}"
-BASE="${CHECKS_BASE:-origin/simulation/claude}"
+BASE="${CHECKS_BASE:-origin/master}"
 mkdir -p "$OUT"
 cd "$ROOT/todo-cal"
 
@@ -37,8 +37,9 @@ secret_scan() {
   # 2. gitleaks over commits on this branch plus the working tree of the app
   local range="$BASE..HEAD"
   git rev-parse -q --verify "$BASE" >/dev/null || range="HEAD"
-  gitleaks git --no-banner --redact --log-opts="$range" . || return 1
-  gitleaks dir --no-banner --redact todo-cal/src || return 1
+  # The simulation now lives in a subfolder of a larger repo: scan commits from the repo top level.
+  (cd "$(git rev-parse --show-toplevel)" && gitleaks git --no-banner --redact --log-opts="$range" .) || return 1
+  gitleaks dir --no-banner --redact "$ROOT/todo-cal/src" || return 1
 }
 
 run install    pnpm install --frozen-lockfile
