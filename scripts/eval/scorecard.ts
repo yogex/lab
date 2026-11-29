@@ -45,20 +45,30 @@ if (existsSync(lhDir) && readdirSync(lhDir).length) {
 
 // Build engine metrics
 out.push('## Build engine, per feature (from Archon run history)', '')
-out.push('| Feature | Attempts | Final run | Status | Steps run | Fix rounds | Review rounds | Failed checks (all rounds) | Wall time (min) | Agent cost (USD) |')
-out.push('|---|---|---|---|---|---|---|---|---|---|')
+out.push('One row per Archon run. A feature can need several runs: a harness failure, or `bengine-ship` re-running only the checks/review/PR tail.', '')
+out.push('| Feature | Run | Workflow | Status | Steps run | Implement iterations | Fix rounds | Review rounds | Failed checks (all rounds) | Wall time (min) | Agent cost (USD) |')
+out.push('|---|---|---|---|---|---|---|---|---|---|---|')
 for (const f of h?.features || []) {
   if (f.issue === 'other') continue
-  const last = f.attempts[f.attempts.length - 1]
-  const cost = f.attempts.reduce((a: number, x: any) => a + x.costUsd, 0)
-  out.push(`| ${f.issue} ${f.title} | ${f.attempts.length} | \`${last.runId.slice(0, 8)}\` | ${last.status} | ${last.stepsRun} | ${last.fixRounds} | ${last.reviewRounds} | ${last.failedChecks.join(', ') || 'none'} | ${last.wallSeconds == null ? 'running' : (last.wallSeconds / 60).toFixed(1)} | ${cost.toFixed(2)} |`)
+  for (const a of f.attempts) {
+    out.push(`| ${f.issue} ${f.title} | \`${a.runId.slice(0, 8)}\` | ${a.workflow} | ${a.status} | ${a.stepsRun} | ${a.implementIterations} | ${a.fixRounds} | ${a.reviewRounds} | ${a.failedChecks.join(', ') || 'none'} | ${a.wallSeconds == null ? 'running' : (a.wallSeconds / 60).toFixed(1)} | ${a.costUsd.toFixed(2)} |`)
+  }
 }
-out.push('', '### Time per step (final run of each feature, seconds; gates count human wait time)', '')
+out.push('', '### Totals per feature', '', '| Feature | Runs | Steps run | Fix rounds | Failed check runs | Agent cost (USD) |', '|---|---|---|---|---|---|')
 for (const f of h?.features || []) {
   if (f.issue === 'other') continue
-  const last = f.attempts[f.attempts.length - 1]
-  out.push(`**${f.issue} ${f.title}** (\`${last.runId}\`)`, '', '| Step | Runs | Seconds | Cost (USD) | Last state |', '|---|---|---|---|---|')
-  for (const [k, s] of Object.entries<any>(last.steps)) out.push(`| ${k} | ${s.runs} | ${s.seconds} | ${s.costUsd.toFixed(2)} | ${s.state} |`)
-  out.push('')
+  const sum = (k: string) => f.attempts.reduce((a: number, x: any) => a + (x[k] || 0), 0)
+  const failedRuns = f.attempts.reduce((a: number, x: any) => a + x.checkRuns.filter((c: any) => !c.ok).length, 0)
+  out.push(`| ${f.issue} ${f.title} | ${f.attempts.length} | ${sum('stepsRun')} | ${sum('fixRounds')} | ${failedRuns} | ${sum('costUsd').toFixed(2)} |`)
+}
+out.push('', '### Time per step (seconds; gate rows are time spent waiting for the simulated human)', '')
+for (const f of h?.features || []) {
+  if (f.issue === 'other') continue
+  for (const a of f.attempts) {
+    if (!Object.keys(a.steps).length) continue
+    out.push(`**${f.issue} ${f.title}**, run \`${a.runId}\` (${a.workflow})`, '', '| Step | Runs | Seconds | Cost (USD) | Last state |', '|---|---|---|---|---|')
+    for (const [k, s] of Object.entries<any>(a.steps)) out.push(`| ${k} | ${s.runs} | ${s.seconds} | ${s.costUsd.toFixed(2)} | ${s.state} |`)
+    out.push('')
+  }
 }
 console.log(out.join('\n'))

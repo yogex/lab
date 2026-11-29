@@ -64,7 +64,7 @@ nodes:
       printf '%s\n' "$ARGUMENTS" > "$p/issue.md"
       cp -r "$(ls -d specs/*/ | sort | tail -1)" "$p/spec"
       git fetch -q origin simulation/claude || true
-      git diff origin/simulation/claude...HEAD -- . ':(exclude)todo-cal/pnpm-lock.yaml' ':(exclude)todo-cal/src/migrations/*.json' > "$p/diff.patch"
+      git diff origin/simulation/claude...HEAD -- . ':(exclude)todo-cal/pnpm-lock.yaml' > "$p/diff.patch"
       cp "$ARTIFACTS_DIR/checks/latest/checks.json" "$p/checks.json"
       echo "{\"dir\":\"$p\",\"diff_lines\":$(wc -l < "$p/diff.patch")}"
 
@@ -129,7 +129,7 @@ nodes:
       scripts/checks.sh "$out" > "$out.txt" 2>&1
       rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"
       cp "$out/checks.json" "$ARTIFACTS_DIR/review/checks.json"
-      git diff origin/simulation/claude...HEAD -- . ':(exclude)todo-cal/pnpm-lock.yaml' ':(exclude)todo-cal/src/migrations/*.json' > "$ARTIFACTS_DIR/review/diff.patch"
+      git diff origin/simulation/claude...HEAD -- . ':(exclude)todo-cal/pnpm-lock.yaml' > "$ARTIFACTS_DIR/review/diff.patch"
       cp "$(ls -d specs/*/ | sort | tail -1)tasks.md" "$ARTIFACTS_DIR/review/spec/tasks.md"
       cat "$out/checks.json"
 

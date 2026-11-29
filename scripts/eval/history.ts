@@ -10,14 +10,14 @@ const arg = (k: string, d: string) => {
   return i > -1 ? process.argv[i + 1] : d
 }
 const dbPath = arg('--db', join(homedir(), '.archon', 'archon.db'))
-const workflow = arg('--workflow', 'bengine-build')
+const workflows = arg('--workflow', 'bengine-build,bengine-ship').split(',')
 const artifactsRoot = arg('--artifacts', join(homedir(), '.archon', 'workspaces', 'yogex', 'lab', 'artifacts', 'runs'))
 const db = new Database(dbPath, { readonly: true })
 
-type Run = { id: string; user_message: string; status: string; started_at: string; completed_at: string | null }
+type Run = { id: string; workflow_name: string; user_message: string; status: string; started_at: string; completed_at: string | null }
 const runs = db
-  .query(`select id, user_message, status, started_at, completed_at from remote_agent_workflow_runs where workflow_name = ? order by started_at`)
-  .all(workflow) as Run[]
+  .query(`select id, workflow_name, user_message, status, started_at, completed_at from remote_agent_workflow_runs where workflow_name in (${workflows.map(() => '?').join(',')}) order by started_at`)
+  .all(...workflows) as Run[]
 
 const ev = db.query(
   `select event_type, step_name, created_at, data from remote_agent_workflow_events where workflow_run_id = ? order by event_order`,
@@ -75,6 +75,7 @@ function runMetrics(r: Run) {
   const nodeSteps = Object.entries(steps).filter(([, s]) => s.runs > 0).length
   return {
     runId: r.id,
+    workflow: r.workflow_name,
     status: r.status,
     startedAt: r.started_at,
     completedAt: r.completed_at,
@@ -97,4 +98,4 @@ for (const r of runs) {
   const key = m ? `#${m[1]}` : 'other'
   ;(byFeature[key] ??= { issue: key, title: (r.user_message || '').split('\n')[1] || '', attempts: [] }).attempts.push(runMetrics(r))
 }
-console.log(JSON.stringify({ db: dbPath, workflow, generatedAt: new Date().toISOString(), features: Object.values(byFeature) }, null, 2))
+console.log(JSON.stringify({ db: dbPath, workflow: workflows.join(','), generatedAt: new Date().toISOString(), features: Object.values(byFeature) }, null, 2))
