@@ -1,0 +1,85 @@
+name: bengine-eval
+description: |
+  Eval engine. Builds the integrated app (simulation/claude) locally, runs the Playwright
+  journeys and Lighthouse against it, reads Archon's own run history for the build engine
+  (steps run, fix rounds, failed checks, time and cost per step), writes eval/SCORECARD.md,
+  and pauses for the scorecard to be opened as a GitHub issue.
+  Run with: archon workflow run bengine-eval --workflow-source <repo> --branch claude/eval-<date>
+provider: claude
+
+nodes:
+  - id: setup
+    display: { label: "Install + build" }
+    bash: |
+      set -e
+      cd todo-cal
+      pnpm install --frozen-lockfile --reporter=silent > "$ARTIFACTS_DIR/install.log" 2>&1
+      mkdir -p data "$ARTIFACTS_DIR/eval/lighthouse"
+      [ -f .env ] || printf 'PAYLOAD_SECRET=%s\nDATABASE_URL=file:./data/dev.db\n' "$(openssl rand -hex 32)" > .env
+      pnpm build > "$ARTIFACTS_DIR/build.log" 2>&1
+      echo "{\"sha\":\"$(git rev-parse HEAD)\",\"eval_dir\":\"$ARTIFACTS_DIR/eval\"}"
+
+  - id: journeys
+    depends_on: [setup]
+    display: { label: "Playwright journeys" }
+    bash: |
+      cd todo-cal
+      set -a; . ./.env; set +a
+      E2E_PORT=3400 E2E_SKIP_BUILD=1 pnpm exec playwright test --reporter=json > "$ARTIFACTS_DIR/eval/e2e.json" 2> "$ARTIFACTS_DIR/eval/e2e.stderr"; rc=$?
+      jq -c '{exit: '"$rc"', stats: .stats}' "$ARTIFACTS_DIR/eval/e2e.json"
+
+  - id: lighthouse
+    depends_on: [journeys]
+    trigger_rule: all_done
+    display: { label: "Lighthouse" }
+    bash: |
+      cd todo-cal
+      set -a; . ./.env; set +a
+      export DATABASE_URL=file:./data/lh.db; rm -f data/lh.db
+      pnpm payload migrate > /dev/null 2>&1
+      (PORT=3300 pnpm start > "$ARTIFACTS_DIR/lh-server.log" 2>&1 &) ; for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3300/ && break; sleep 1; done
+      CHROME=/opt/pw-browsers/chromium/chrome-linux/chrome; [ -x "$CHROME" ] || CHROME=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome | head -1)
+      n=0
+      for page in / /calendar; do
+        for ff in mobile desktop; do
+          name=$(echo "$page" | tr '/' '_')_$ff
+          extra=""; [ $ff = desktop ] && extra="--preset=desktop"
+          if timeout 180 npx -y lighthouse@12 "http://localhost:3300$page" $extra --chrome-path="$CHROME" \
+               --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices \
+               --output=json --output-path="$ARTIFACTS_DIR/eval/lighthouse/$name.json" --quiet > /dev/null 2>&1; then n=$((n+1)); fi
+        done
+      done
+      pkill -f 'next start' || true
+      echo "{\"reports\":$n}"
+
+  - id: history
+    depends_on: [lighthouse]
+    trigger_rule: all_done
+    display: { label: "Read Archon run history" }
+    bash: |
+      bun scripts/eval/history.ts > "$ARTIFACTS_DIR/eval/history.json"
+      jq -c '[.features[] | {issue, attempts: (.attempts|length)}]' "$ARTIFACTS_DIR/eval/history.json"
+
+  - id: scorecard
+    depends_on: [history]
+    display: { label: "Write SCORECARD.md" }
+    bash: |
+      set -e
+      mkdir -p eval
+      WORKFLOW_ID="$WORKFLOW_ID" bun scripts/eval/scorecard.ts "$ARTIFACTS_DIR/eval" > eval/SCORECARD.md
+      cp "$ARTIFACTS_DIR/eval/history.json" eval/history.json
+      cp "$ARTIFACTS_DIR/eval/e2e.json" eval/e2e.json 2>/dev/null || true
+      mkdir -p eval/lighthouse; cp "$ARTIFACTS_DIR"/eval/lighthouse/*.json eval/lighthouse/ 2>/dev/null || true
+      git add eval && git commit -q -m "eval: scorecard from run $WORKFLOW_ID" && git push -q -u origin "$(git rev-parse --abbrev-ref HEAD)"
+      echo "{\"sha\":\"$(git rev-parse HEAD)\",\"lines\":$(wc -l < eval/SCORECARD.md)}"
+
+  # Archon has no GitHub-issue node and `gh` is unauthenticated in this container,
+  # so opening the issue is handed to the operator through a gate.
+  - id: open-issue
+    depends_on: [scorecard]
+    display: { label: "Gate: open scorecard issue" }
+    wait:
+      form: message
+      attention: |
+        Scorecard committed: $scorecard.output
+        Open eval/SCORECARD.md as a GitHub issue and reply with the issue number.

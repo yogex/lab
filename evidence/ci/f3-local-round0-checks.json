@@ -1,0 +1,1 @@
+{"ok":true,"checks":[{"check":"install","status":"pass","seconds":1},{"check":"typecheck","status":"pass","seconds":3},{"check":"lint","status":"pass","seconds":3},{"check":"unit","status":"pass","seconds":1},{"check":"e2e","status":"pass","seconds":69},{"check":"secrets","status":"pass","seconds":1}]}

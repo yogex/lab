@@ -1,0 +1,17 @@
+# Friction log (UTC, measured from command timestamps)
+- 03:00-03:02 Archon release download blocked (proxy 403) -> source install. ~2 min.
+- Spec Kit: --ai flag gone; /speckit-<cmd> hyphen naming; bypassPermissions denied for my own claude -p. ~3 min.
+- create-payload-app needs TTY; hung 600s under script(1) -> template from git at tag. ~13 min (03:04-03:17 incl. main-branch template build failure).
+- npm edgesOut crash -> pnpm. ~1 min.
+- WebKit blocked locally -> CI-only. ~2 min.
+- Archon: postCreate pnpm install -> "Setup process group termination failed ... stdout maxBuffer" x2 (eb22e1c0 03:33:03, 70d1be12 03:33:28); dropped postCreate. ~2 min.
+- Archon: definitions read from origin/<base>, not launch branch -> --workflow-source. caught before 3rd launch.
+- Archon: skills: ignored on loop nodes (validate warning) -> prompt reads SKILL.md.
+- CI: PAYLOAD_SECRET printed in job log env dump (run 46220496099) -> ::add-mask::.
+- Parallel Codex sim in same repo (issue #3) -> separate base simulation/claude.
+- gh unauthenticated; no CLI GitHub for Archon bash nodes -> PR/merge/issue via gates answered by operator with MCP.
+- F1 run 1e299a9e: checks node missing mkdir -> run cancelled after 16.6 min of good work; recovered with bengine-ship split (b63f4cf5). Loss: re-run of checks only (~23s) + ~6 min harness fix.
+- F1 review-1 "major" false positive: harness excluded migrations/*.json from review diff. Cost one address round (1m41s) + recheck (23.9s) + review-2 (41.6s).
+- F2 run 2c1c1235: include: namespaces node ids (ship__review) -> verdict didn't find review -> cancelled. Recovery: bengine-ship 47c9c76c re-ran checks (40.5s) + review (43.5s).
+- archon approve/answer runs continuation inline; "Exit 1" from approve when the resumed run ends non-success (f2-cont2.log).
+- USAGE LIMIT 04:40 -> 08:10 UTC (~3.5h). Archon paused F3 run c14a9d76 at `tasks` with a typed quota error. Orchestrator (me) also stopped, so CHECKPOINT.md rule could not be followed in the moment.

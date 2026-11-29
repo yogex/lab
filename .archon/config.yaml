@@ -2,5 +2,5 @@
 worktree:
   baseBranch: simulation/claude
   initSubmodules: false   # repo has a dangling gitlink (learn-capacitor-next) with no .gitmodules
-  postCreate:
-    - "cd todo-cal && pnpm install --frozen-lockfile"
+  # No postCreate: Archon 0.17.1 fails to tear down pnpm's process group after
+  # `pnpm install` (runs eb22e1c0, 70d1be12). scripts/checks.sh installs instead.

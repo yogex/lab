@@ -48,6 +48,16 @@ run unit       pnpm test:unit
 run e2e        pnpm test:e2e
 run secrets    secret_scan
 
+# In CI the per-check logs are only in the artifact; print failing logs so the job log is enough.
+if [ "${CI:-}" = "true" ]; then
+  for r in "${results[@]}"; do
+    case "$r" in *'"status":"fail"'*)
+      n=$(echo "$r" | sed 's/.*"check":"\([^"]*\)".*/\1/')
+      echo "::group::$n log (last 150 lines)"; tail -n 150 "$OUT/$n.log"; echo "::endgroup::";;
+    esac
+  done
+fi
+
 (IFS=,; echo "{\"ok\":$([ $fail = 0 ] && echo true || echo false),\"checks\":[${results[*]}]}") > "$OUT/checks.json"
 cat "$OUT/checks.json"
 exit $fail
