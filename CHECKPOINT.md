@@ -6,10 +6,12 @@ Kept current during the run, so a usage limit that stops the session mid-turn st
 - Stage 0 preflight: GO, MODE A (PREFLIGHT.md).
 - Harness merged into `simulation/claude` (PR #4).
 - F1 #5: merged (PR #9). F2 #6: merged (PR #10). F3 #7: merged (PR #11) after 1 CI-only fix round.
-- Harness update 2 merged (PR #12).
+- Harness update 2 merged (PR #12), update 3 merged (PR #14).
+- F4 #8: PR #13 open, not merged (high tier).
+- Eval: run c70e1eeb, scorecard issue #15.
 
 ## In progress
-- F4 #8 (high tier): Archon run `c5ed186e-7d3c-4527-bb9c-1e0d098009d3` (bengine-build) on branch `claude/f4-auth`.
+- Stage 3: report drafted; verifier next.
 
 ## Next
 1. F4 #8 (high tier): run bengine-build, open the PR, do NOT merge, reject the merge gate, add a test checklist.

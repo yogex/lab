@@ -12,5 +12,7 @@ c14a9d76-5224-4598-902f-7888144b29af,bengine-build,completed,"2026-11-29 04:33:2
 2046e217-2b7e-4016-8996-2cb7c95b036a,bengine-cifix,cancelled,"2026-11-29 08:43:10","2026-11-29 08:43:13","ISSUE #7 TIER normal F3: Responsive layout; Playwright journ"
 e70cc8cf-af35-48ba-9853-bc0331458c69,bengine-cifix,completed,"2026-11-29 08:43:56","2026-11-29 08:53:32","ISSUE #7 TIER normal F3: Responsive layout; Playwright journ"
 223590aa-f532-4bd2-b7bd-2540def8c206,bengine-ship,completed,"2026-11-29 08:53:36","2026-11-29 08:56:15","ISSUE #7 TIER normal F3: Responsive layout; Playwright journ"
-c5ed186e-7d3c-4527-bb9c-1e0d098009d3,bengine-build,paused,"2026-11-29 08:56:20",,"ISSUE #8 TIER high F4: Sign-in with Payload users; each user"
+c5ed186e-7d3c-4527-bb9c-1e0d098009d3,bengine-build,completed,"2026-11-29 08:56:20","2026-11-29 09:44:30","ISSUE #8 TIER high F4: Sign-in with Payload users; each user"
 11c9a0ff-f434-41ab-868d-ca38d918423a,bengine-eval,completed,"2026-11-29 09:07:40","2026-11-29 09:11:30","eval trial"
+c804d46c-c6b4-45bc-bd8e-1ecbdfe1324b,bengine-eval,completed,"2026-11-29 09:44:41","2026-11-29 09:47:31","final eval after F1-F4"
+c70e1eeb-16fb-406b-b83b-f8ae51514b97,bengine-eval,completed,"2026-11-29 09:50:34","2026-11-29 09:53:56","final eval after F1-F4"

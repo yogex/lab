@@ -4,7 +4,7 @@
   Start:  47a1ba083846ee15f968c83df57f3707a75635f5 (clean, branch cut from 47a1ba083846ee15f968c83df57f3707a75635f5)
   Transcript: /root/.archon/workspaces/yogex/lab/logs/11c9a0ff-f434-41ab-868d-ca38d918423a.jsonl
   Status: completed
-  Age:    30m
+  Age:    46m
   Usage (recorded totals; completeness unknown):
     Cost: unknown
     Input tokens: unknown
