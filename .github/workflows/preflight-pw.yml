@@ -1,0 +1,14 @@
+name: preflight-playwright
+on: push
+jobs:
+  pw:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: preflight-pw } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22.23.5' }
+      - run: npm install
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test
+        env: { PW_BROWSERS: 'chromium,webkit' }
