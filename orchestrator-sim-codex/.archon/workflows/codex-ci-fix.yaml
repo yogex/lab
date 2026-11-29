@@ -1,0 +1,22 @@
+name: codex-ci-fix
+description: Reserve a shared fix round and hand off the exact failing local or CI evidence.
+provider: codex
+nodes:
+  - id: reserve
+    bash: python3 scripts/engine.py begin_fix
+  - id: exhausted
+    depends_on: [reserve]
+    when: "$reserve.output.status == 'blocked'"
+    cancel: The combined local and CI fix budget is exhausted.
+  - id: repair
+    depends_on: [reserve]
+    when: "$reserve.output.status == 'ready'"
+    wait:
+      form: approval
+      attention: |
+        Mode B builder handoff. Read the existing failure and fix the cause.
+        Preserve every test. Commit the fix, then confirm the worktree is ready.
+  - id: validate
+    depends_on: [repair]
+    when: "$repair.output.decision == 'approve'"
+    bash: python3 scripts/engine.py verify_fix

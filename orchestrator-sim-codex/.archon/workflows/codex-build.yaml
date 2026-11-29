@@ -1,0 +1,51 @@
+name: codex-build
+description: Gate G1, prepare the feature worktree and record Spec Kit and implementation handoffs.
+provider: codex
+nodes:
+  - id: g1
+    bash: python3 scripts/engine.py preflight
+  - id: no-go
+    depends_on: [g1]
+    when: "$g1.output.status != 'go'"
+    cancel: Strict preflight has not issued GO.
+  - id: worktree
+    depends_on: [g1]
+    when: "$g1.output.status == 'go'"
+    bash: python3 scripts/engine.py prepare
+  - id: park-high
+    depends_on: [worktree]
+    when: "$worktree.output.status == 'park'"
+    cancel: F4 is awaiting human direction before its specification gate.
+  - id: spec-handoff
+    depends_on: [worktree]
+    when: "$worktree.output.status == 'normal'"
+    wait:
+      form: approval
+      attention: |
+        Mode B Spec Kit handoff. Run specify, clarify, plan and tasks in order
+        in the prepared worktree. Commit the artifacts and acknowledge completion.
+  - id: spec
+    depends_on: [spec-handoff]
+    when: "$spec-handoff.output.decision == 'approve'"
+    bash: python3 scripts/engine.py verify_spec
+  - id: spec-approval
+    depends_on: [spec]
+    wait:
+      form: approval
+      attention: Review the issue, spec, plan and tasks before implementation.
+  - id: rejected
+    depends_on: [spec-approval]
+    when: "$spec-approval.output.decision == 'reject'"
+    cancel: Specification was rejected.
+  - id: implement
+    depends_on: [spec-approval]
+    when: "$spec-approval.output.decision == 'approve'"
+    wait:
+      form: approval
+      attention: |
+        Mode B implementation handoff. Use the Spec Kit implement skill in the
+        prepared worktree. Commit the result, then confirm the tasks are complete.
+  - id: ready
+    depends_on: [implement]
+    when: "$implement.output.decision == 'approve'"
+    bash: python3 scripts/engine.py verify_tasks
