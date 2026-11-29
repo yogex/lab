@@ -101,7 +101,9 @@ Exit: report, findings and author's response committed; PR into `master` opened,
 
 Exit: F0 passes on the laptop at the same commit with no workflow edits.
 
-## Phase 5: reuse in another repo
+## Phase 5: reuse in another repo (after the sim)
+
+Not part of the first run. The owner decided (2026-11-29) to do this after the sim completes, using its lessons: either in a second sim or when adopting the harness into another repo.
 
 1. Create an empty scratch repository (or a scratch branch with an empty folder, if a new repository isn't allowed).
 2. Run `harness/install.sh` into it. Write only its `claudex.yaml`.

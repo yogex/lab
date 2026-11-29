@@ -63,9 +63,9 @@ GO or NO-GO goes in `PREFLIGHT.md`. On NO-GO, open an issue "Preflight: NO-GO" w
 
 Run PLAN.md Phase 1: scripts, workflows, prompts, models per node, the F0 smoke feature through all four paths (clean, forced check failure, forced review rejection, forced gap), and a resume from `CHECKPOINT.md`. Reuse what works from the earlier runs' scripts, credited in a comment, but don't import their bugs (DESIGN.md section 6).
 
-Build it reusable (DESIGN.md section 3a): reusable parts in `harness/`, this repo's settings in `project/claudex.yaml` and `project/hooks/`. No product names, paths or commands inside `harness/`. The F0 smoke runs against `harness/fixture/`. Then run PLAN.md Phase 5: install the harness into an empty scratch repo or branch and pass F0 there with only its config written.
+Build it reusable (DESIGN.md section 3a): reusable parts in `harness/`, this repo's settings in `project/claudex.yaml` and `project/hooks/`. No product names, paths or commands inside `harness/`. The F0 smoke runs against `harness/fixture/`. The second-repo install (PLAN.md Phase 5) is not part of this run: it comes after the sim, using what the run teaches.
 
-Open a harness PR into `simulation/claudex` with green CI, the F0 evidence on the fixture and on the scratch repo, and `evidence/reuse.md`. **Stop.** The owner reviews and merges it. Write `CHECKPOINT.md` with the exact command to start Part B.
+Open a harness PR into `simulation/claudex` with green CI, and the F0 evidence on the fixture. **Stop.** The owner reviews and merges it. Write `CHECKPOINT.md` with the exact command to start Part B.
 
 ## Part B: unattended (overnight)
 
@@ -98,6 +98,8 @@ Follow G5 of `orchestrator-sim-codex/INSTRUCTIONS.md` (evidence rules, claim led
 - Remove scratch folders, `node_modules`, build output, local databases, and the test labels, branches and issues you created. List what you couldn't remove.
 
 ## Finish
+
+Push only to `simulation/claudex` and branches named `simulation/claudex-*` (harness, features, the final PR branch).
 
 Open a PR into `master` from a branch of your choice. It adds only files under `orchestrator-sim-claudex/` and the path-filtered workflow. **Do not merge it.** Reply in at most 15 lines: commit SHAs, PR and issue links, what is finalised, what is blocked or parked, what you couldn't clean up, and the decisions the owner still has to make.
 
