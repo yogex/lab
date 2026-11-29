@@ -63,3 +63,7 @@ To re-run checks: `scripts/checks.sh` from the repo root (needs pnpm, gitleaks a
 | C53 | F4 signed-out visit ends on the sign-in page | `evidence/screenshots/f4-signed-out-redirect-to-sign-in-desktop.png`, `...-phone.png`; app commit a31648e (PR #13 head) |
 | C54 | F4 user A sees own 3 todos; user B sees none | `evidence/screenshots/f4-user-a-sees-own-todos-desktop.png`, `f4-user-b-sees-none-of-as-todos-desktop.png`, `f4-user-b-sees-none-phone.png` |
 | C55 | F4 REST results: B list 0 docs, GET 404, PATCH 403, DELETE 403, POST owner ignored (stored owner 2 = B), signed-out 403, A's todo intact | `evidence/screenshots/f4-api-check.json` |
+| C56 | Impact definition (three questions, rate up when unsure); written after the run, not used during it | `SIMULATION-REPORT.md` "Decision impact"; `decisions/IMPACT.md` (rules); judgement |
+| C57 | 29 rows rated: 7 High, 16 Medium, 6 Low; all 7 High are F4 rows; D25 set by rule | `decisions/IMPACT.md`; `decisions/SIMULATED.md` D0 to D28 |
+| C58 | My ad hoc list (D21, D20, D17, D0) missed D19, D22, D23; D17 and D0 rate Medium | `decisions/IMPACT.md`; the earlier list in `SIMULATION-REPORT.md` "Simulated decisions and approvals" |
+| C59 | Proposed rule by impact; clarify and spec-approval gate waits of 10.4 to 21.1 s were my answers, not human response time | judgement; gate durations in `evidence/archon/runs/1e299a9e-*.txt`, `2c1c1235-*.txt`, `c14a9d76-*.txt`, `c5ed186e-*.txt` (clarify-answer 20.1, 19.2, 11.5, 19.9 s; spec-approval 21.1, 15.4, 10.4, 20.1 s) |

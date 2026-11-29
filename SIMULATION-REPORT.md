@@ -58,6 +58,34 @@ Times are UTC. Durations come from Archon node records (`evidence/archon/runs/`)
 - **D17:** the F3 fix round edited a test so it ignores Next's route-announcer alert. Reasonable, but the re-review didn't comment on it.
 - **D0:** my choice of `simulation/claude` as the base branch.
 
+### Decision impact
+
+[C56] The run had no definition of low, medium or high impact. I flagged rows by feel, and the first list above is that ad hoc list. The owner asked for a definition, so this one was written afterwards (**judgement**). It is three questions, asked in order:
+
+| Rating | Test |
+|---|---|
+| **High** | Question 1: it touches sign-in, sessions, access to someone's data, secrets or personal data. Question 2: it is hard to undo after merge, or it approves or merges high-tier work. |
+| **Medium** | Question 3: it changes behaviour users depend on, the data model, or the engine's checks, reviews or gates. A revert PR or a follow-up PR undoes it. |
+| **Low** | Anything else: wording, layout, ordering, a default. One small PR undoes it. |
+
+When unsure, rate one level up. The rating depends on the question the choice touches, not on which option was picked.
+
+[C57] Applied to all 29 rows (D0 to D28), with each reason in `decisions/IMPACT.md`: **7 High, 16 Medium, 6 Low.**
+- **High:** D19 lockout, D20 session length, D21 `/admin` access, D22 deleted users' data, D23 password rules, D24 F4 spec approval, D25 F4 merge. All seven are on F4, the high-tier feature. D25's answer was set by rule, so five of the seven (D19 to D23) were real judgement calls I made alone.
+- **Medium:** the three normal-tier spec approvals and merges, the phone calendar design, the fix-round and test-edit calls, and the engine changes I merged mid-run.
+- **Low:** the tie-break order, adjacent-month cells, long-title layout, date format, the day panel at every size, and the mechanical gate replies.
+
+[C58] **Finding.** My ad hoc list named four rows: D21, D20, D17 and D0. By the definition, D20 and D21 are High, but D17 and D0 are only Medium. It missed D19, D22 and D23, which are High. So 3 of the 5 high-impact judgement calls were not on my list. They were also answered without you. I recommend keeping D19 and D23 (lockout with one generic message, and server-side password rules), and deciding D22 yourself: today a deleted user's todos stay in the database, invisible to everyone (**judgement**, [Likely]).
+
+[C59] **Proposed rule** (**judgement**), which is the middle path from the trade-off on who answers gates:
+- **Low:** the simulated human answers and logs it.
+- **Medium:** the simulated human answers with a reason. A person reviews the log at the next check-in, and a revert PR undoes anything overturned.
+- **High:** the run pauses at that gate until a person answers. Other features may keep going. No simulated answer.
+
+Tonight tier and impact lined up, since every High row was on the high-tier feature. For other products a normal-tier feature could carry a High decision, such as a data-model change. I did not test that, so rate by the questions, not by tier alone. [Guessing]
+
+The cost: F4's five clarify answers and its spec approval would have waited for you. I can't say how long, because I have no measure of your response time. Tonight's clarify and spec-approval gates waited 10.4 to 21.1 seconds only because I answered them. The new definition was added after the independent verification, so the verifier did not check it.
+
 ## Checks: failures, fix rounds, what slipped through
 
 - [C29] Local plain checks passed in round 0 for every feature, so the engine's own fix loop never ran. The only fix round was F3's CI-only failure (e70cc8cf).
