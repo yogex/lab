@@ -104,3 +104,19 @@ li[data-completed] .todo-title {
   text-decoration: line-through;
   color: #666;
 }
+.todo-delete {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  border: 1px solid #b91c1c;
+  border-radius: 6px;
+  background: #fff;
+  color: #b91c1c;
+  cursor: pointer;
+}
+.todo-delete:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

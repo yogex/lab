@@ -134,7 +134,7 @@ description: "Task list for 001-todo-list (GitHub issue #5)"
 
 ### Tests for User Story 4 (write first, must FAIL before implementation)
 
-- [ ] T020 [P] [US4] In `todo-cal/tests/e2e/todos.spec.ts`, add `test.describe('US4 delete')` (with `clearTodos` plus `createTodo` "A" and "B" in `beforeEach`) and these tests, which run on `desktop` and `phone`:
+- [X] T020 [P] [US4] In `todo-cal/tests/e2e/todos.spec.ts`, add `test.describe('US4 delete')` (with `clearTodos` plus `createTodo` "A" and "B" in `beforeEach`) and these tests, which run on `desktop` and `phone`:
   - `AC5: deleting a todo removes it from the list and others remain`: click `Delete "A"`. "A" is not visible and "B" is visible.
   - `AC5: a deleted todo stays gone after reload`.
   - `AC5: deleting the last todo shows the empty-state message`: delete both. `No todos yet.` is visible (AC2 + AC5).
@@ -142,8 +142,8 @@ description: "Task list for 001-todo-list (GitHub issue #5)"
 
 ### Implementation for User Story 4
 
-- [ ] T021 [US4] In `todo-cal/src/app/(frontend)/TodoList.tsx`, add `<button aria-label={`Delete "${title}"`}>` per item. On click, mark the id as pending (button disabled) and send `DELETE /api/todos/:id`. On 2xx, remove the item from state, which shows the empty state when the list becomes empty. On failure, show the `Could not save. Please try again.` alert and keep the item. Follow contracts/todos-rest-api.md "Delete" (AC5; FR-008, FR-012)
-- [ ] T022 [US4] In `todo-cal/src/app/(frontend)/styles.css`, make the delete button at least 44×44px and keep the item row from overflowing at 375px with long titles (AC5; FR-010)
+- [X] T021 [US4] In `todo-cal/src/app/(frontend)/TodoList.tsx`, add `<button aria-label={`Delete "${title}"`}>` per item. On click, mark the id as pending (button disabled) and send `DELETE /api/todos/:id`. On 2xx, remove the item from state, which shows the empty state when the list becomes empty. On failure, show the `Could not save. Please try again.` alert and keep the item. Follow contracts/todos-rest-api.md "Delete" (AC5; FR-008, FR-012)
+- [X] T022 [US4] In `todo-cal/src/app/(frontend)/styles.css`, make the delete button at least 44×44px and keep the item row from overflowing at 375px with long titles (AC5; FR-010)
 
 **Checkpoint**: All stories pass on `desktop` and `phone`.
 

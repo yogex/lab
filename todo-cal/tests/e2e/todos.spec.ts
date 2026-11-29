@@ -253,3 +253,55 @@ test.describe('US3 complete', () => {
     expect((await listTodos(request)).docs[0].completed).toBe(false)
   })
 })
+
+test.describe('US4 delete', () => {
+  const deleteButton = (page: Page, title: string) =>
+    page.getByRole('button', { name: `Delete "${title}"` })
+  const item = (page: Page, title: string) =>
+    todoItems(page).filter({ has: page.locator('.todo-title', { hasText: new RegExp(`^${title}$`) }) })
+
+  test.beforeEach(async ({ request }) => {
+    await clearTodos(request)
+    await createTodo(request, 'A')
+    await createTodo(request, 'B')
+  })
+
+  test('AC5: deleting a todo removes it from the list and others remain', async ({ page }) => {
+    await page.goto('/')
+    await deleteButton(page, 'A').click()
+    await expect(item(page, 'A')).toHaveCount(0)
+    await expect(item(page, 'B')).toBeVisible()
+    await expect(todoItems(page)).toHaveCount(1)
+  })
+
+  test('AC5: a deleted todo stays gone after reload', async ({ page, request }) => {
+    await page.goto('/')
+    await deleteButton(page, 'A').click()
+    await expect(item(page, 'A')).toHaveCount(0)
+    await page.reload()
+    await expect(item(page, 'A')).toHaveCount(0)
+    await expect(item(page, 'B')).toBeVisible()
+    expect((await listTodos(request)).docs.map((d) => d.title)).toEqual(['B'])
+  })
+
+  test('AC5: deleting the last todo shows the empty-state message', async ({ page }) => {
+    await page.goto('/')
+    await deleteButton(page, 'A').click()
+    await expect(item(page, 'A')).toHaveCount(0)
+    await deleteButton(page, 'B').click()
+    await expect(todoItems(page)).toHaveCount(0)
+    await expect(page.getByText('No todos yet.')).toBeVisible()
+  })
+
+  test('AC5: a failed delete shows an error and keeps the todo', async ({ page, request }) => {
+    await page.goto('/')
+    await page.route('**/api/todos/*', (route) =>
+      route.request().method() === 'DELETE' ? route.fulfill({ status: 500 }) : route.fallback(),
+    )
+    await deleteButton(page, 'A').click()
+    await expect(appAlert(page)).toHaveText('Could not save. Please try again.')
+    await expect(item(page, 'A')).toBeVisible()
+    await expect(todoItems(page)).toHaveCount(2)
+    expect((await listTodos(request)).totalDocs).toBe(2)
+  })
+})

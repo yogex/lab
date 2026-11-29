@@ -105,6 +105,21 @@ export function TodoList({ initialTodos }: Props) {
     }
   }
 
+  async function handleDelete(todo: Todo) {
+    if (pendingRef.current.has(todo.id)) return
+    setItemPending(todo.id, true)
+    try {
+      const res = await fetch(`/api/todos/${todo.id}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error(`DELETE failed: ${res.status}`)
+      setTodos((current) => current.filter((t) => t.id !== todo.id))
+      setError(null)
+    } catch {
+      setError(SAVE_FAILED)
+    } finally {
+      setItemPending(todo.id, false)
+    }
+  }
+
   return (
     <section className="todos">
       <form aria-label="Add todo" className="todo-form" onSubmit={handleAdd} noValidate>
@@ -150,6 +165,15 @@ export function TodoList({ initialTodos }: Props) {
               />
             </label>
             <span className="todo-title">{todo.title}</span>
+            <button
+              type="button"
+              className="todo-delete"
+              aria-label={`Delete "${todo.title}"`}
+              disabled={pending.has(todo.id)}
+              onClick={() => handleDelete(todo)}
+            >
+              Delete
+            </button>
           </li>
         ))}
       </ul>
