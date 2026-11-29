@@ -2,6 +2,8 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
 
+import { requireUser } from '@/lib/session'
+
 import { CalendarView, type CalendarTodo } from './CalendarView'
 
 // Always read the database so the calendar shows the current todos.
@@ -15,6 +17,13 @@ export default async function CalendarPage({ searchParams }: Props) {
   const { month: rawMonth, day: rawDay } = await searchParams
   const month = Array.isArray(rawMonth) ? rawMonth[0] : rawMonth
   const day = Array.isArray(rawDay) ? rawDay[0] : rawDay
+
+  // Signed-out visitors go to sign-in (and come back here) before any todo is read (FR-007).
+  const query = new URLSearchParams()
+  if (month !== undefined) query.set('month', month)
+  if (day !== undefined) query.set('day', day)
+  const nextPath = query.size > 0 ? `/calendar?${query.toString()}` : '/calendar'
+  const user = await requireUser(nextPath)
 
   const payload = await getPayload({ config })
   const { docs } = await payload.find({

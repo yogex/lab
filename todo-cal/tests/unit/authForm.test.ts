@@ -54,3 +54,30 @@ describe('F4 auth form rules', () => {
     expect(validateSignIn('a@example.test', '1234567')).toBeNull()
   })
 })
+
+describe('F4 safe redirect-back', () => {
+  test('AC2: safeNextPath keeps same-site paths such as "/" and "/calendar?month=2026-12&day=2026-12-03"', () => {
+    expect(safeNextPath('/')).toBe('/')
+    expect(safeNextPath('/calendar')).toBe('/calendar')
+    expect(safeNextPath('/calendar?month=2026-12&day=2026-12-03')).toBe('/calendar?month=2026-12&day=2026-12-03')
+  })
+
+  test('AC2: safeNextPath rejects "//evil.test", "https://evil.test", "/\\\\evil", backslashes and control characters', () => {
+    for (const raw of ['//evil.test', 'https://evil.test', '/\\evil', '/a\\b', 'evil.test', '/\n//evil.test', '/a\tb', '/\u0000']) {
+      expect(safeNextPath(raw), JSON.stringify(raw)).toBe('/')
+    }
+  })
+
+  test('AC2: safeNextPath rejects /sign-in, /sign-up and /api targets', () => {
+    for (const raw of ['/sign-in', '/sign-in?next=/', '/sign-up', '/sign-up/x', '/api', '/api/users/logout']) {
+      expect(safeNextPath(raw), raw).toBe('/')
+    }
+    expect(safeNextPath('/sign-instructions')).toBe('/sign-instructions')
+  })
+
+  test('AC2: safeNextPath falls back to "/" for non-strings and empty values', () => {
+    for (const raw of [undefined, null, '', 42, ['/calendar'], {}]) {
+      expect(safeNextPath(raw)).toBe('/')
+    }
+  })
+})

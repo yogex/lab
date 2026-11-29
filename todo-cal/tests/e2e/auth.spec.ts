@@ -227,3 +227,62 @@ test.describe('F4 sign-out and header', () => {
     await old.dispose()
   })
 })
+
+test.describe('F4 page gating', () => {
+  test.describe('signed out', () => {
+    test.use({ signedIn: false })
+
+    test('AC2: signed-out visitors to / are redirected to sign-in with no todo data', async ({ page, request }) => {
+      const raw = await request.get('/', { maxRedirects: 0 })
+      expect(raw.status()).toBeGreaterThanOrEqual(300)
+      expect(raw.status()).toBeLessThan(400)
+      expect(raw.headers()['location']).toMatch(/\/sign-in\?next=%2F$/)
+      expect(await raw.text()).not.toContain('todo-list')
+
+      await page.goto('/')
+      await expect(page).toHaveURL(/\/sign-in\?next=%2F$/)
+      await expect(page.locator('.todo-list')).toHaveCount(0)
+    })
+
+    test('AC2: signed-out visitors to /calendar and /calendar?month=2026-12 are redirected to sign-in', async ({ page, request }) => {
+      for (const path of ['/calendar', '/calendar?month=2026-12', '/calendar?month=2026-12&day=2026-12-03']) {
+        const raw = await request.get(path, { maxRedirects: 0 })
+        expect(raw.status(), path).toBeGreaterThanOrEqual(300)
+        expect(raw.status(), path).toBeLessThan(400)
+        expect(raw.headers()['location'], path).toContain('/sign-in?next=' + encodeURIComponent(path))
+        await page.goto(path)
+        await expect(page).toHaveURL(new RegExp('/sign-in\\?next=' + encodeURIComponent(path).replace(/[.?*+^$()[\]{}|\\]/g, '\\$&') + '$'))
+        await expect(page.locator('.calendar-grid')).toHaveCount(0)
+      }
+    })
+
+    test('AC2: after sign-in the visitor returns to /calendar?month=2026-12', async ({ page, playwright, baseURL }, testInfo) => {
+      const creds = newCredentials(testInfo)
+      await createAccount(playwright, baseURL!, creds)
+      await page.goto('/calendar?month=2026-12')
+      await expect(page).toHaveURL(/\/sign-in\?next=/)
+      await fillSignIn(page, creds.email, creds.password)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page).toHaveURL(/\/calendar\?month=2026-12$/)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calendar')
+    })
+
+    test('AC2: an unsafe next such as //evil.test lands on / after sign-in', async ({ page, playwright, baseURL }, testInfo) => {
+      const creds = newCredentials(testInfo)
+      await createAccount(playwright, baseURL!, creds)
+      await page.goto('/sign-in?next=' + encodeURIComponent('//evil.test'))
+      await expect(page.locator('input[name="next"]')).toHaveValue('/')
+      await fillSignIn(page, creds.email, creds.password)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page).toHaveURL(new RegExp('^' + baseURL!.replace(/[.]/g, '\\.') + '/$'))
+    })
+  })
+
+  test('AC2: signed-in visitors to /sign-in and /sign-up are sent to /', async ({ page }) => {
+    for (const path of ['/sign-in', '/sign-up', '/sign-in?next=%2Fcalendar']) {
+      await page.goto(path)
+      await expect(page, path).toHaveURL(/\/$/)
+      await expect(page.getByRole('form', { name: 'Add todo' })).toBeVisible()
+    }
+  })
+})
