@@ -76,3 +76,31 @@ Run the complete G1 matrix in [PREFLIGHT.md](PREFLIGHT.md) with fresh disposable
 - G3 retained the F1 candidate and F2 and F3 specs on their remote branches. F1–F4 have no PR. G4 now runs against the integrated baseline. Next command `SIM_STATE=/workspace/scratch/codex-g1-rerun scripts/archon.sh run codex-eval --json`.
 - Archon eval `06ee09b2-b483-4967-a5aa-87f3326dc009` completed against `451cdea47d8bd884368d83c181cbf96e627c3771`. Scorecard issue [#32](https://github.com/yogex/lab/issues/32). Baseline checks and four Chromium smoke repetitions passed. No integrated product journeys were present.
 - G5 artifacts assembled. Before external reporting, verify the prompt lock again, attempt the scoped verifier, scan the resulting tree and history, and verify the final diff path allowlist.
+- G5 exact locked prompt passed `git diff` and SHA-256. Scoped standalone session `01a22937-825a-7811-a18b-e3af29707949` failed token refresh. Verification is pending. Next command after authentication is `scripts/run-verifier.sh` from a clean checkout of the recorded review head.
+
+### Restore the F1 review handoff
+
+Restore valid Codex authentication and install the pinned tools. From a clean checkout of this integration branch, set a persistent state location and reattach the verified F1 candidate.
+
+```bash
+git fetch origin refs/heads/simulation/codex-f1-28:refs/remotes/origin/simulation/codex-f1-28
+git rev-parse --verify 75dcead66b8590f5dcd71c8582a5d210dfff76c4
+cd orchestrator-sim-codex
+export SIM_STATE=/tmp/codex-f1-28-state
+mkdir -p "$SIM_STATE/attempts/"{1,2,3}
+git show-ref --verify --quiet refs/heads/simulation/codex-f1-28 ||
+  git branch simulation/codex-f1-28 origin/simulation/codex-f1-28
+git worktree add "$SIM_STATE/worktree" simulation/codex-f1-28
+test "$(git -C "$SIM_STATE/worktree" rev-parse HEAD)" = 75dcead66b8590f5dcd71c8582a5d210dfff76c4
+cp evidence/f1/feature.json "$SIM_STATE/feature.json"
+cp evidence/f1/local-verdict.json "$SIM_STATE/local.json"
+cp evidence/f1/fix-rounds.json "$SIM_STATE/fixes.json"
+for round in 1 2 3; do
+  cp "evidence/f1/check-$round.json" "$SIM_STATE/attempts/$round/checks.json"
+  cp "evidence/f1/verdict-$round.json" "$SIM_STATE/attempts/$round/verdict.json"
+done
+scripts/feature-issue.sh F1 "$SIM_STATE"
+scripts/archon.sh run codex-ship --json
+```
+
+The ship route may reuse the recorded green checks only at the exact clean F1 head. It still requires fresh review, a PR into `simulation/codex` and required green CI at that head before any normal-tier merge. Keep F4 parked for the owner.

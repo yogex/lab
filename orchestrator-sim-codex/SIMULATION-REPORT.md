@@ -72,7 +72,7 @@ Captured after G3 with headless Chromium using fresh sample data. The integrated
 
 ## Verification
 
-**Pending.** The verifier prompt was checked against its lock commit and its expected SHA-256. A fresh readiness subagent ran in G1. The final verifier requires a fresh authenticated session or a subagent with the prescribed access scope. Verified, overstated, contradicted, unverified and omission counts are all N/A. [C11]
+**Pending.** The verifier prompt was checked against its lock commit and its expected SHA-256. A fresh readiness subagent ran in G1. The final standalone verifier received the exact locked prompt through a scoped tool configuration and failed during provider token refresh. Verified, overstated, contradicted, unverified and omission counts are all N/A. [C11]
 
 ## Author's response
 

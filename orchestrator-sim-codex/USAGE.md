@@ -44,3 +44,5 @@ Archon elapsed intervals come from the read-only [run records](evidence/prefligh
 | codex-eval | `06ee09b2-b483-4967-a5aa-87f3326dc009` | 1.783 | N/A, Archon totals unavailable |
 
 The rehearsal routes are stubbed and have no agent usage. The live local fixture is included above. The F1 restricted reviewer failed before a completed model turn.
+
+The G5 interactive verification attempt ran in fresh Codex session `01a22937-825a-7811-a18b-e3af29707949`. The turn failed at authentication. Tokens and cost are N/A.
