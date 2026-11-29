@@ -1,0 +1,35 @@
+# Checkpoint
+
+- 2026-11-29 UTC, fresh G1 launch. Remote baseline `301078a4d678673fb82f3ae6ea74dd39b9eef241` matched; brief and Claude reference read from `99ed0f2a5edc9867b9b210d3e6fdf2dd57e5360e`.
+- Integration branch `simulation/codex`. Master merge `ecded0a1677d4d3e412507c7aaad2506652f32b8`. Verifier lock pushed and verified in a fresh checkout at `16ac6745a9da0d5d5ca89b21a146d1c1652d02d8`.
+- Required headless smoke failed twice. G1 GO is blocked. Additional G1 diagnostic probes in progress. G2 dispatch is gated on a strict GO.
+- No feature issue, PR, Archon run ID or decision yet. Disposable GitHub probe prefix `codex-g1-16ac6745`.
+- Resume preflight after restoring fresh Cloud Codex authentication with `timeout -k 5s 90s codex exec --json --sandbox read-only 'Reply with exactly CODEX_SMOKE_OK. Do not use tools.' </dev/null`. Recheck the remote and preserve the lock.
+
+- Archon Bash passed repository access from the scratch folder project. The isolated echo-only gate is paused at run `297a5d16-d6f1-4691-beb4-3fc76a17a972`. Next action is approving that disposable echo gate before the actual provider probe. NO-GO remains in force. Reporting issue [#24](https://github.com/yogex/lab/issues/24).
+- Echo-only gate completed on run `297a5d16-d6f1-4691-beb4-3fc76a17a972` and printed `after-gate-approved`. Authenticated repository access was reported in Bash run `11c046b2-6b30-4d3c-b8ea-e5ff01665e11`. Doctor passed after setting the native Codex binary path. Next diagnostic is the actual Codex provider prompt in the same scratch checkout.
+- Archon's live Codex provider failed authentication in run `a77e8a34-a090-462f-a4e1-d89d3e843369`. Standalone session `01a228b1-bf0f-71b3-a3e5-ea225fa32f74` failed with the same error. Mode A and verifier startup remain blocked.
+- Disposable GitHub branch creation stopped after two failures. The independent label and issue endpoints are next. Actions dispatch requires the disposable branch.
+
+## G1 stopped at 2026-11-29T19:08:50Z
+
+- Integration branch `simulation/codex`. Preflight parent and last confirmed remote head `16ac6745a9da0d5d5ca89b21a146d1c1652d02d8`; this checkpoint is in its preflight child commit.
+- Decision **NO-GO**. No execution mode qualified and no feature issue, PR, decision or evaluation was dispatched. F4 never reached a gate. The echo-only diagnostic approval had no feature effect.
+- Disposable label `codex-g1-16ac6745` and issue #25 deleted with API verification. The connector lookup found no matching probe branch after both creation attempts failed. No workflow was dispatched. Reporting issue [#24](https://github.com/yogex/lab/issues/24) remains open.
+- The generated app, browser downloads, native libraries staged for WebKit, Archon and Spec Kit scratch paths, fresh and local scratch clones, SQLite files and raw probe logs were removed with the run's scratch directory. The production server was stopped by the probe's exit trap. The repo keeps only trimmed evidence. The scanner-backed worktree and history checks are still outstanding.
+
+## Resume strict G1
+
+Restore Cloud Codex authentication without overwriting the verifier lock. Use the existing branch and reporting issue. Fetch and inspect both refs before proceeding.
+
+```bash
+timeout -k 5s 55s git fetch origin master:refs/remotes/origin/master simulation/codex:refs/remotes/origin/simulation/codex
+git log -4 --format='%H %P %s' origin/simulation/codex
+git switch simulation/codex
+git merge-base --is-ancestor 16ac6745a9da0d5d5ca89b21a146d1c1652d02d8 origin/simulation/codex
+git diff --exit-code 16ac6745a9da0d5d5ca89b21a146d1c1652d02d8 origin/simulation/codex -- orchestrator-sim-codex/verification/VERIFIER_PROMPT.md
+printf '%s  %s\n' 073efdc81edc6bca733825c3512c0eefbc402bd212ae62446136c3addf8a85aa orchestrator-sim-codex/verification/VERIFIER_PROMPT.md | sha256sum --check
+timeout -k 5s 90s codex exec --json --sandbox read-only 'Reply with exactly CODEX_SMOKE_OK. Do not use tools.' </dev/null
+```
+
+Run the complete G1 matrix in [PREFLIGHT.md](PREFLIGHT.md) with fresh disposable resources after the smoke succeeds. Reopen feature dispatch only after Mode A, a fresh standalone verifier and all other required live checks pass. If the remote moved beyond this checkpoint, inspect whether the new commits clearly belong to this run before resuming.

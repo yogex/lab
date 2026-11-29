@@ -1,0 +1,10 @@
+Git fetch required access to the effective Cloud proxy. Fetched origin/master and simulation/codex.
+Remote baseline: 301078a4d678673fb82f3ae6ea74dd39b9eef241
+Master revision: 99ed0f2a5edc9867b9b210d3e6fdf2dd57e5360e
+Branch probe 1: git: could not read Username for 'https://github.com': No such device or address.
+Branch probe 2: gh REST create ref: Bad credentials (HTTP 401).
+Connector branch search for codex-g1-16ac6745 returned zero matches. This was a read-only diagnostic.
+GitHub Actions workflow listing returned hello.yml active. The disposable dispatch and terminal poll were blocked by branch creation.
+Disposable label codex-g1-16ac6745: created, deleted, GET returned HTTP 404.
+Disposable issue #25: created, deleteIssue returned success, GET returned HTTP 410 This issue was deleted.
+Preflight: NO-GO issue #24 was opened via the GitHub connector for reporting.
