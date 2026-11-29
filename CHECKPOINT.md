@@ -5,14 +5,14 @@ Kept current during the run, so a usage limit that stops the session mid-turn st
 ## Done
 - Stage 0 preflight: GO, MODE A (PREFLIGHT.md).
 - Harness merged into `simulation/claude` (PR #4).
-- F1 #5: merged (PR #9). F2 #6: merged (PR #10).
+- F1 #5: merged (PR #9). F2 #6: merged (PR #10). F3 #7: merged (PR #11) after 1 CI-only fix round.
+- Harness update 2 merged (PR #12).
 
 ## In progress
-- F3 #7: Archon run `c14a9d76-5224-4598-902f-7888144b29af` (bengine-build) on branch `claude/f3-responsive`.
+- F4 #8 (high tier): Archon run `c5ed186e-7d3c-4527-bb9c-1e0d098009d3` (bengine-build) on branch `claude/f4-auth`.
 
 ## Next
-1. F3: PR gate → open PR into `simulation/claude`, wait for CI, merge, approve the merge gate.
-2. F4 #8 (high tier): run bengine-build, open the PR, do NOT merge, reject the merge gate, add a test checklist.
+1. F4 #8 (high tier): run bengine-build, open the PR, do NOT merge, reject the merge gate, add a test checklist.
 3. Stage 2: run bengine-eval, open eval/SCORECARD.md as an issue.
 4. Stage 3: SIMULATION-REPORT.md + EVIDENCE.md, verifier (`claude -p "$(cat verification/VERIFIER_PROMPT.md)"`), author's response, "Simulation report" issue.
 
