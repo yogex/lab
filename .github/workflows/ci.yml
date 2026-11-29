@@ -30,7 +30,10 @@ jobs:
         working-directory: todo-cal
         run: pnpm exec playwright install --with-deps chromium webkit
       - name: Generate PAYLOAD_SECRET (never stored)
-        run: echo "PAYLOAD_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+        run: |
+          s=$(openssl rand -hex 32)
+          echo "::add-mask::$s"
+          echo "PAYLOAD_SECRET=$s" >> "$GITHUB_ENV"
       - name: Checks (typecheck, lint, unit, e2e desktop+phone incl. WebKit, secret scan)
         env:
           PW_WEBKIT: '1'
