@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { clearTodos, createTodo, listTodos } from './helpers/todos'
 
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 const todoList = (page: Page) => page.getByRole('list', { name: 'Todos' })
 const todoItems = (page: Page) => todoList(page).getByRole('listitem')
 
@@ -150,10 +152,19 @@ test.describe('US2 add', () => {
 
   test('AC3: rapid repeated Enter creates only one todo', async ({ page, request }) => {
     await page.goto('/')
+    let posts = 0
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && new URL(req.url()).pathname === '/api/todos') posts++
+    })
     await newTodoInput(page).fill('Only once')
-    await newTodoInput(page).press('Enter')
-    await newTodoInput(page).press('Enter', { timeout: 1000 }).catch(() => {})
+    // Two submits in the same tick, before React can render the disabled
+    // state, so only the re-entry guard can stop the second one.
+    await page.locator('form[aria-label="Add todo"]').evaluate((form: HTMLFormElement) => {
+      form.requestSubmit()
+      form.requestSubmit()
+    })
     await expect(todoItems(page)).toHaveCount(1)
+    expect(posts).toBe(1)
     await expect(newTodoInput(page)).toBeEnabled()
     expect((await listTodos(request)).totalDocs).toBe(1)
   })
@@ -258,7 +269,7 @@ test.describe('US4 delete', () => {
   const deleteButton = (page: Page, title: string) =>
     page.getByRole('button', { name: `Delete "${title}"` })
   const item = (page: Page, title: string) =>
-    todoItems(page).filter({ has: page.locator('.todo-title', { hasText: new RegExp(`^${title}$`) }) })
+    todoItems(page).filter({ has: page.locator('.todo-title', { hasText: new RegExp(`^${escapeRegExp(title)}$`) }) })
 
   test.beforeEach(async ({ request }) => {
     await clearTodos(request)

@@ -52,3 +52,11 @@ No `NEEDS CLARIFICATION` items remained in the Technical Context: the stack is f
 
 - **Decision**: After adding the collection, run `pnpm payload migrate:create todos` (with a scratch `DATABASE_URL` that has run the init migration) and commit the generated `.ts`, `.json` and updated `index.ts`; then `pnpm generate:types`.
 - **Rationale**: Constitution III / AGENTS.md: `next start` does not create tables; `scripts/e2e-server.sh` runs `payload migrate` on a fresh DB, so the migration is exercised by every e2e run.
+
+## R10. `afterError` hook that restores ValidationError details (workaround)
+
+- **Symptom**: In the production build (`next build` + `next start`), a REST create or update whose title is invalid returns 400 without the field-level `data.errors` (e.g. "Title is required"). In `next dev` and the Local API, the full shape is returned.
+- **Cause (suspected, not confirmed)**: `payload/dist/utilities/formatErrors.js` recognises Payload errors with `incoming instanceof ValidationError`. In the production server bundle, the `ValidationError` thrown by field validation and the one `formatErrors` imports appear to come from different module instances, which happens when Next bundles parts of `payload` into separate chunks. The `instanceof` check then fails, the error falls through to the generic `{ errors: [{ message }] }` branch, and `data` is lost.
+- **Decision**: A collection-level `hooks.afterError` in `src/collections/Todos.ts` acts only when `error.name === 'ValidationError'` and `error.data` is present. It returns the documented response `{ errors: [{ name, data, message }] }` with the error's status (400). It exposes nothing beyond what Payload itself would return, and leaves every other error alone.
+- **Rationale**: AC1/AC3 require the server to reject bad titles with a visible message, and the contract (`contracts/`) documents the field-error shape. The e2e tests run against the production build, so they need it.
+- **Follow-up**: Find the root cause (e.g. check whether `payload` should be in `serverExternalPackages`, or whether `withPayload` already handles this in a newer version). Then remove the hook and confirm that the AC1 server-validation e2e tests still pass without it. Track this before or during F2.

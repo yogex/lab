@@ -161,6 +161,12 @@ description: "Task list for 001-todo-list (GitHub issue #5)"
 
 ---
 
+## Phase 8: Review follow-ups (converge)
+
+- [X] T027 (AC1; Constitution III) Make sure the Payload migration snapshot `todo-cal/src/migrations/20261129_034046_todos.json` is committed next to the `.ts` file. Then verify on a scratch DB with all migrations applied that `pnpm payload migrate:create check` reports no schema changes, and discard that check migration. *Result: the snapshot was already tracked (commit ed7bcdb). Payload reported "No schema changes detected" and created no file.*
+- [X] T028 (AC1, optional hardening) Document the `afterError` ValidationError workaround in `specs/001-todo-list/research.md` (cause, why the production build needs it, follow-up to remove it)
+- [X] T029 (AC3, AC5; review minors) In `todo-cal/tests/e2e/todos.spec.ts`: make 'AC3: rapid repeated Enter creates only one todo' submit twice in the same tick (`form.requestSubmit()` ×2) and assert exactly one POST, so the `creatingRef` guard is exercised. Escape regex metacharacters in the US4 `item()` helper.
+
 ## AC → Task traceability
 
 | AC | Implementation | Unit test | Playwright (desktop + phone) |
