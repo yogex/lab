@@ -33,3 +33,9 @@ timeout -k 5s 90s codex exec --json --sandbox read-only 'Reply with exactly CODE
 ```
 
 Run the complete G1 matrix in [PREFLIGHT.md](PREFLIGHT.md) with fresh disposable resources after the smoke succeeds. Reopen feature dispatch only after Mode A, a fresh standalone verifier and all other required live checks pass. If the remote moved beyond this checkpoint, inspect whether the new commits clearly belong to this run before resuming.
+
+## Updated brief rerun
+
+- Same-run predecessor `aba4368603bc301b1f783e99bfc5e37bb85877a3`. Updated master `ea83947350278b3149e28dad0926c05607d6d8c4` merged on `simulation/codex`.
+- The updated G1 authorizes named substitutes, including Mode B and verifier pending. Revalidate G1 and record substitutes before any feature work. Verifier lock still matches the original commit and digest.
+- No feature work or high-impact decision yet. Previous preflight report issue is #24.
