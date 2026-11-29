@@ -1,30 +1,10 @@
 # Checkpoint
 
-Kept current during the run, so a usage limit that stops the session mid-turn still leaves resume steps on disk. The first limit hit at 04:40 UTC and lifted at 08:10 UTC (evidence/archon/f3-usage-limit.txt).
+**Status: complete.** All stages done as of 2026-11-29 ~12:15 UTC.
 
-## Done
-- Stage 0 preflight: GO, MODE A (PREFLIGHT.md).
-- Harness merged into `simulation/claude` (PR #4).
-- F1 #5: merged (PR #9). F2 #6: merged (PR #10). F3 #7: merged (PR #11) after 1 CI-only fix round.
-- Harness update 2 merged (PR #12).
+- Stage 0: `PREFLIGHT.md` (GO, MODE A).
+- Stage 1: F1–F3 merged (PRs #9, #10, #11). F4 PR #13 open for a human (high tier).
+- Stage 2: eval run c70e1eeb; scorecard issue #15.
+- Stage 3: `SIMULATION-REPORT.md`, `EVIDENCE.md`, `verification/FINDINGS.md` (90d64b0); final issue #16.
 
-## In progress
-- F4 #8 (high tier): Archon run `c5ed186e-7d3c-4527-bb9c-1e0d098009d3` (bengine-build) on branch `claude/f4-auth`.
-
-## Next
-1. F4 #8 (high tier): run bengine-build, open the PR, do NOT merge, reject the merge gate, add a test checklist.
-3. Stage 2: run bengine-eval, open eval/SCORECARD.md as an issue.
-4. Stage 3: SIMULATION-REPORT.md + EVIDENCE.md, verifier (`claude -p "$(cat verification/VERIFIER_PROMPT.md)"`), author's response, "Simulation report" issue.
-
-## Resume commands
-```bash
-export PATH=/root/.local/bin:$PATH ARCHON_TELEMETRY_DISABLED=1   # archon wrapper (source install, v0.17.1)
-cd /home/user/lab
-archon workflow status --all                       # find paused / waiting runs
-archon workflow resume <run-id>                     # after a quota pause
-archon workflow wait <run-id> --json                # see which gate it needs
-archon workflow answer <run-id> --occurrence <occ> --as simulated-human --text "..."   # message gates
-archon workflow approve <run-id> "..."              # approval gates
-archon workflow run bengine-build --workflow-source /home/user/lab --branch claude/f4-auth --detach --json "$(cat evidence/runs/f4.txt)"
-```
-Each issue's run message is its body with first line `ISSUE #<n> TIER <normal|high>`.
+Left for the human: review and merge or close PR #13; confirm or overturn D0–D28 in `decisions/SIMULATED.md`; optionally delete the logs of CI runs 46220448595, 46220494107 and 46220496099 (each printed a throwaway PAYLOAD_SECRET).
