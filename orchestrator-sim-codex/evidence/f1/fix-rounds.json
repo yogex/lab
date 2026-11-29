@@ -1,0 +1,18 @@
+[
+  {
+    "head": "c6935e17bb76aefa08583dd4a49ea7cb47383915",
+    "failure": {
+      "status": "red",
+      "head": "c6935e17bb76aefa08583dd4a49ea7cb47383915",
+      "attempt": 1
+    }
+  },
+  {
+    "head": "52e2ee97a872a30d46e81a663234e4a8f1e05ceb",
+    "failure": {
+      "status": "red",
+      "head": "52e2ee97a872a30d46e81a663234e4a8f1e05ceb",
+      "attempt": 2
+    }
+  }
+]

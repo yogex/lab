@@ -25,3 +25,4 @@ Date 2026-11-29. The first smoke failed before session assignment. The other hea
 | Archon provider | `c8a69d70-891a-43bc-9b85-19fd55f2ec7e` | 4 s | N/A, provider authentication failed |
 
 Archon elapsed intervals come from the read-only [run records](evidence/preflight-rerun/archon-runs.jsonl).
+| F1 restricted reviewer | `01a2292e-c28a-7f10-8385-e40a6067f181` | 1.5 s including review node setup | N/A, token refresh failed before a completed turn |

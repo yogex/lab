@@ -142,6 +142,14 @@ def check():
     cwd = data["worktree"]
     attempts = STATE / "attempts"
     attempts.mkdir(exist_ok=True)
+    local = STATE / "local.json"
+    if local.exists():
+        prior = read(local)
+        summary = attempts / str(prior["attempt"]) / "checks.json"
+        if (prior["head"] == head and prior["status"] == "green" and summary.is_file()
+                and read(summary).get("ok") is True):
+            print(json.dumps(prior))
+            return
     attempt = len(list(attempts.glob("*/verdict.json"))) + 1
     if attempt > 3:
         result("blocked", head=head, reason="shared fix budget exhausted")

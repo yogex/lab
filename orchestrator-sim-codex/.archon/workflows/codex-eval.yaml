@@ -12,8 +12,11 @@ nodes:
     depends_on: [g1]
     when: "$g1.output.status == 'go'"
     bash: python3 scripts/eval.py journeys
-  - id: scorecard
+  - id: lighthouse
     depends_on: [journeys]
+    bash: python3 scripts/eval.py lighthouse
+  - id: scorecard
+    depends_on: [lighthouse]
     bash: python3 scripts/eval.py scorecard
   - id: publish
     depends_on: [scorecard]

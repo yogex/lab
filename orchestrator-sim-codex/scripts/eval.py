@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+from datetime import datetime
 import os
 from pathlib import Path
 import re
@@ -34,13 +35,62 @@ def history():
         """)]
 
 
+def lighthouse():
+    path = STATE / "lighthouse.json"
+    with (STATE / "lighthouse.log").open("w") as log:
+        command = invoke("bash", str(ROOT / "scripts/lighthouse.sh"), str(path),
+                         cwd=ROOT, limit=125, log=log, check=False)
+    result("complete" if command.returncode == 0 and path.exists() else "unavailable",
+           exit=command.returncode)
+
+
+def feature_metrics(feature, workflows):
+    run_records = [run for run in workflows if run["id"] in feature["runs"]]
+    if len(run_records) != len(feature["runs"]):
+        raise ValueError("feature run registry differs from Archon history")
+    feature_state = STATE / feature["id"].lower()
+    transcripts = Path(os.environ["ARCHON_HOME"]) / "workspaces"
+    events = []
+    for run in run_records:
+        transcript, = transcripts.glob(f"*/*/logs/{run['id']}.jsonl")
+        events.extend(json.loads(line) for line in transcript.read_text().splitlines())
+    steps = [event for event in events if event["type"] == "node_start"]
+    wall = 0
+    if run_records and all(run["completed_at"] for run in run_records):
+        start = datetime.fromisoformat(run_records[0]["started_at"])
+        finish = max(datetime.fromisoformat(run["completed_at"]) for run in run_records)
+        wall = round((finish - start).total_seconds() / 60, 3)
+    attempts = sorted(feature_state.glob("attempts/*/verdict.json"))
+    last_report = attempts[-1].with_name("playwright.json") if attempts else None
+    last_stats = read(last_report)["stats"] if last_report and last_report.exists() else {}
+    rounds = feature_state / "fixes.json"
+    return {
+        **feature,
+        "archon_runs": len(run_records),
+        "steps_run": len(steps),
+        "fix_rounds": len(read(rounds)) if rounds.exists() else 0,
+        "review_rounds": sum(event.get("step") == "review" for event in steps),
+        "failed_local_check_runs": sum(read(path)["status"] in {"red", "blocked"} for path in attempts),
+        "failed_ci_runs": feature.get("failed_ci_runs", 0),
+        "active_min": round(sum(event.get("duration_ms") or 0 for event in events
+                                if event["type"] in {"node_complete", "node_error"}
+                                and event.get("execution", {}).get("node", {}).get("kind") != "wait") / 60000, 3),
+        "wall_min": wall,
+        "cost_usd": None,
+        "first_run_clean": False,
+        "tests_passed": last_stats.get("expected"),
+    }
+
+
 def scorecard():
     evidence = ROOT / "eval"
     evidence.mkdir(exist_ok=True)
     check_data = read(STATE / "eval-journeys.json")
-    features = read(STATE / "features.json")
-    stats = check_data["stats"]
     workflows = history()
+    features = [feature_metrics(feature, workflows) for feature in read(STATE / "features.json")]
+    stats = check_data["stats"]
+    lighthouse_path = STATE / "lighthouse.json"
+    lighthouse_scores = [read(lighthouse_path)] if lighthouse_path.exists() else []
     decisions = ROOT / "decisions" / "SIMULATED.md"
     recorded = decisions.read_text() if decisions.exists() else ""
     metrics = {
@@ -49,8 +99,8 @@ def scorecard():
         "features": features,
         "eval": {
             "journeys_passed": 0,
-            "journeys_total": sum(feature["journeys_total"] for feature in features),
-            "lighthouse": [],
+            "journeys_total": 0,
+            "lighthouse": lighthouse_scores,
         },
         "run": {
             "usage_limit_minutes_lost": None,
@@ -80,7 +130,9 @@ def scorecard():
         lines.append("| " + " | ".join(str(feature.get(key) if feature.get(key) is not None else "N/A")
                      for key in ("id", "issue", "pr", "merged", "archon_runs", "failed_local_check_runs",
                                  "failed_ci_runs", "disposition")) + " |")
-    lines += ["", "Unavailable measurements are N/A in the scorecard and null in METRICS.json."]
+    lines += ["", f"Lighthouse at the integrated homepage: {lighthouse_scores or 'N/A'}.",
+              "Archon active minutes exclude wait nodes. End-to-end feature wall minutes include gaps.",
+              "Unavailable measurements are N/A in the scorecard and null in METRICS.json."]
     (evidence / "SCORECARD.md").write_text("\n".join(lines) + "\n")
     result("written", workflows=len(workflows))
 
@@ -104,4 +156,4 @@ def publish():
 
 
 if __name__ == "__main__":
-    {"journeys": journeys, "scorecard": scorecard, "publish": publish}[sys.argv[1]]()
+    {"journeys": journeys, "lighthouse": lighthouse, "scorecard": scorecard, "publish": publish}[sys.argv[1]]()
