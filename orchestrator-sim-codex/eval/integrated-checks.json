@@ -1,0 +1,50 @@
+{
+  "exit": 0,
+  "stats": {
+    "startTime": "2026-11-29T21:25:34.239Z",
+    "duration": 5155.75,
+    "expected": 4,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "checks": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "install",
+        "status": "pass",
+        "seconds": 26
+      },
+      {
+        "name": "typecheck",
+        "status": "pass",
+        "seconds": 4
+      },
+      {
+        "name": "lint",
+        "status": "pass",
+        "seconds": 3
+      },
+      {
+        "name": "unit",
+        "status": "pass",
+        "seconds": 6
+      },
+      {
+        "name": "e2e",
+        "status": "pass",
+        "seconds": 22
+      },
+      {
+        "name": "secrets",
+        "status": "pass",
+        "seconds": 1
+      }
+    ]
+  },
+  "product_journeys": {
+    "total": 0,
+    "passed": 0
+  }
+}

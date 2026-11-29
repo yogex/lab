@@ -1,0 +1,114 @@
+[
+  {
+    "id": "6fe26c2b-dc1f-4789-b89d-ba49fc5aab76",
+    "workflow_name": "pf-bash",
+    "status": "completed",
+    "started_at": "2026-11-29 20:56:57",
+    "completed_at": "2026-11-29 20:56:59",
+    "wall_min": 0.033
+  },
+  {
+    "id": "7a289787-78bb-4441-9ba8-0614261fb101",
+    "workflow_name": "pf-gate",
+    "status": "completed",
+    "started_at": "2026-11-29 20:57:01",
+    "completed_at": "2026-11-29 20:57:36",
+    "wall_min": 0.583
+  },
+  {
+    "id": "c8a69d70-891a-43bc-9b85-19fd55f2ec7e",
+    "workflow_name": "pf-prompt",
+    "status": "failed",
+    "started_at": "2026-11-29 20:57:37",
+    "completed_at": "2026-11-29 20:57:41",
+    "wall_min": 0.067
+  },
+  {
+    "id": "10fea9cc-31c3-4d08-8da0-f95a757666d4",
+    "workflow_name": "codex-build",
+    "status": "cancelled",
+    "started_at": "2026-11-29 21:09:56",
+    "completed_at": "2026-11-29 21:11:34",
+    "wall_min": 1.633
+  },
+  {
+    "id": "72faa438-785a-466a-9074-8ce65cf5047c",
+    "workflow_name": "codex-build",
+    "status": "completed",
+    "started_at": "2026-11-29 21:11:41",
+    "completed_at": "2026-11-29 21:15:09",
+    "wall_min": 3.467
+  },
+  {
+    "id": "b157fb26-80fa-4605-8494-bd14437e7e0a",
+    "workflow_name": "codex-ship",
+    "status": "cancelled",
+    "started_at": "2026-11-29 21:15:11",
+    "completed_at": "2026-11-29 21:16:36",
+    "wall_min": 1.417
+  },
+  {
+    "id": "33be6832-9264-47e7-9037-41b6cb2df4c8",
+    "workflow_name": "codex-ci-fix",
+    "status": "completed",
+    "started_at": "2026-11-29 21:17:05",
+    "completed_at": "2026-11-29 21:17:41",
+    "wall_min": 0.6
+  },
+  {
+    "id": "c96ea79c-e059-4990-bd4b-d9bbbaf30429",
+    "workflow_name": "codex-ship",
+    "status": "cancelled",
+    "started_at": "2026-11-29 21:17:42",
+    "completed_at": "2026-11-29 21:18:50",
+    "wall_min": 1.133
+  },
+  {
+    "id": "7b8fb542-98ec-4d6b-816a-76496ad413f7",
+    "workflow_name": "codex-ci-fix",
+    "status": "completed",
+    "started_at": "2026-11-29 21:19:20",
+    "completed_at": "2026-11-29 21:19:52",
+    "wall_min": 0.533
+  },
+  {
+    "id": "d392e9cd-6719-4a4e-a819-f2b6b95fbab6",
+    "workflow_name": "codex-ship",
+    "status": "cancelled",
+    "started_at": "2026-11-29 21:19:53",
+    "completed_at": "2026-11-29 21:21:01",
+    "wall_min": 1.133
+  },
+  {
+    "id": "6ec72924-8477-4bcf-9066-d7e54f29e0ff",
+    "workflow_name": "codex-build",
+    "status": "cancelled",
+    "started_at": "2026-11-29 21:22:48",
+    "completed_at": "2026-11-29 21:22:52",
+    "wall_min": 0.067
+  },
+  {
+    "id": "12c4e3b5-3a2a-45cc-b47d-586763d17323",
+    "workflow_name": "codex-build",
+    "status": "cancelled",
+    "started_at": "2026-11-29 21:23:00",
+    "completed_at": "2026-11-29 21:23:04",
+    "wall_min": 0.067
+  },
+  {
+    "id": "797c2f20-33cd-46c2-ba07-6e9c1fdb76c2",
+    "workflow_name": "codex-build",
+    "status": "cancelled",
+    "started_at": "2026-11-29 21:23:32",
+    "completed_at": "2026-11-29 21:23:32",
+    "wall_min": 0.0
+  },
+  {
+    "id": "06ee09b2-b483-4967-a5aa-87f3326dc009",
+    "workflow_name": "codex-eval",
+    "status": "completed",
+    "started_at": "2026-11-29 21:24:37",
+    "completed_at": "2026-11-29 21:26:24",
+    "wall_min": 1.783
+  }
+]

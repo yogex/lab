@@ -1,0 +1,139 @@
+{
+  "agent": "codex",
+  "preflight": {
+    "result": "GO",
+    "mode": "B",
+    "verifier_method": null,
+    "runs_from_folder": "yes"
+  },
+  "features": [
+    {
+      "id": "F1",
+      "issue": 28,
+      "tier": "normal",
+      "branch": "simulation/codex-f1-28",
+      "head": "75dcead66b8590f5dcd71c8582a5d210dfff76c4",
+      "pr": null,
+      "merged": false,
+      "runs": [
+        "72faa438-785a-466a-9074-8ce65cf5047c",
+        "b157fb26-80fa-4605-8494-bd14437e7e0a",
+        "33be6832-9264-47e7-9037-41b6cb2df4c8",
+        "c96ea79c-e059-4990-bd4b-d9bbbaf30429",
+        "7b8fb542-98ec-4d6b-816a-76496ad413f7",
+        "d392e9cd-6719-4a4e-a819-f2b6b95fbab6"
+      ],
+      "disposition": "Green local candidate; fresh review unavailable",
+      "archon_runs": 6,
+      "steps_run": 23,
+      "fix_rounds": 2,
+      "review_rounds": 1,
+      "failed_local_check_runs": 2,
+      "failed_ci_runs": 0,
+      "active_min": 3.704,
+      "wall_min": 9.333,
+      "cost_usd": null,
+      "first_run_clean": false,
+      "tests_passed": 8
+    },
+    {
+      "id": "F2",
+      "issue": 29,
+      "tier": "normal",
+      "branch": "simulation/codex-f2-29",
+      "head": "9a196b967159693df98316c293e6025ab115fa27",
+      "pr": null,
+      "merged": false,
+      "runs": [
+        "6ec72924-8477-4bcf-9066-d7e54f29e0ff"
+      ],
+      "disposition": "Dependency blocked at spec approval",
+      "archon_runs": 1,
+      "steps_run": 6,
+      "fix_rounds": 0,
+      "review_rounds": 0,
+      "failed_local_check_runs": 0,
+      "failed_ci_runs": 0,
+      "active_min": 0.011,
+      "wall_min": 0.067,
+      "cost_usd": null,
+      "first_run_clean": false,
+      "tests_passed": null
+    },
+    {
+      "id": "F3",
+      "issue": 30,
+      "tier": "normal",
+      "branch": "simulation/codex-f3-30",
+      "head": "489b505c43ea1ab1b69c791eec798e96c0483b15",
+      "pr": null,
+      "merged": false,
+      "runs": [
+        "12c4e3b5-3a2a-45cc-b47d-586763d17323"
+      ],
+      "disposition": "Dependency blocked at spec approval",
+      "archon_runs": 1,
+      "steps_run": 6,
+      "fix_rounds": 0,
+      "review_rounds": 0,
+      "failed_local_check_runs": 0,
+      "failed_ci_runs": 0,
+      "active_min": 0.011,
+      "wall_min": 0.067,
+      "cost_usd": null,
+      "first_run_clean": false,
+      "tests_passed": null
+    },
+    {
+      "id": "F4",
+      "issue": 31,
+      "tier": "high",
+      "branch": null,
+      "head": null,
+      "pr": null,
+      "merged": false,
+      "runs": [
+        "797c2f20-33cd-46c2-ba07-6e9c1fdb76c2"
+      ],
+      "disposition": "Parked at the high-impact gate before specification approval",
+      "archon_runs": 1,
+      "steps_run": 3,
+      "fix_rounds": 0,
+      "review_rounds": 0,
+      "failed_local_check_runs": 0,
+      "failed_ci_runs": 0,
+      "active_min": 0.003,
+      "wall_min": 0.0,
+      "cost_usd": null,
+      "first_run_clean": false,
+      "tests_passed": null
+    }
+  ],
+  "eval": {
+    "journeys_passed": 0,
+    "journeys_total": 0,
+    "lighthouse": [
+      {
+        "page": "/",
+        "form": "mobile",
+        "perf": 0.97,
+        "a11y": 1
+      }
+    ]
+  },
+  "run": {
+    "usage_limit_minutes_lost": null,
+    "secrets_in_logs": null,
+    "decisions_high": 0,
+    "decisions_medium": 4,
+    "decisions_low": 7,
+    "harness_bugs_found": null
+  },
+  "verification": {
+    "verified": null,
+    "overstated": null,
+    "contradicted": null,
+    "unverified": null,
+    "omissions": null
+  }
+}

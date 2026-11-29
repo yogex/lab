@@ -1,0 +1,3 @@
+Verifier prompt lock commit: 16ac6745a9da0d5d5ca89b21a146d1c1652d02d8.
+Expected digest: 073efdc81edc6bca733825c3512c0eefbc402bd212ae62446136c3addf8a85aa.
+Independent verification is pending at report assembly.

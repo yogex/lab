@@ -37,4 +37,4 @@ Use the recorded issue and worktree on resume. The ship workflow creates a restr
 
 ## Re-run verification
 
-Resolve lock commit `16ac6745a9da0d5d5ca89b21a146d1c1652d02d8`. Check `git diff --exit-code` from that commit to the review head for `verification/VERIFIER_PROMPT.md` and confirm SHA-256 `073efdc81edc6bca733825c3512c0eefbc402bd212ae62446136c3addf8a85aa`. Start a fresh, independently scoped verifier in this folder using the exact prompt bytes as its sole input. It needs read access to the repo and GitHub evidence and scoped write access for its findings. Preserve its findings verbatim.
+Resolve lock commit `16ac6745a9da0d5d5ca89b21a146d1c1652d02d8`. Check `git diff --exit-code` from that commit to the review head for `verification/VERIFIER_PROMPT.md` and confirm SHA-256 `073efdc81edc6bca733825c3512c0eefbc402bd212ae62446136c3addf8a85aa`. Run `scripts/run-verifier.sh` from a clean checkout to start a fresh, independently scoped verifier in this folder using the exact prompt bytes as its sole input. It needs read access to the repo and GitHub evidence and scoped write access for its findings. Preserve its findings verbatim.

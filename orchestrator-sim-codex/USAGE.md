@@ -26,3 +26,21 @@ Date 2026-11-29. The first smoke failed before session assignment. The other hea
 
 Archon elapsed intervals come from the read-only [run records](evidence/preflight-rerun/archon-runs.jsonl).
 | F1 restricted reviewer | `01a2292e-c28a-7f10-8385-e40a6067f181` | 1.5 s including review node setup | N/A, token refresh failed before a completed turn |
+
+## Harness, feature and eval workflows
+
+| Workflow | Run ID | Elapsed minutes | Tokens and cost |
+|---|---|---:|---|
+| codex-build | `10fea9cc-31c3-4d08-8da0-f95a757666d4` | 1.633 | N/A, Archon totals unavailable |
+| codex-build | `72faa438-785a-466a-9074-8ce65cf5047c` | 3.467 | N/A, Archon totals unavailable |
+| codex-ship | `b157fb26-80fa-4605-8494-bd14437e7e0a` | 1.417 | N/A, Archon totals unavailable |
+| codex-ci-fix | `33be6832-9264-47e7-9037-41b6cb2df4c8` | 0.6 | N/A, Archon totals unavailable |
+| codex-ship | `c96ea79c-e059-4990-bd4b-d9bbbaf30429` | 1.133 | N/A, Archon totals unavailable |
+| codex-ci-fix | `7b8fb542-98ec-4d6b-816a-76496ad413f7` | 0.533 | N/A, Archon totals unavailable |
+| codex-ship | `d392e9cd-6719-4a4e-a819-f2b6b95fbab6` | 1.133 | N/A, Archon totals unavailable |
+| codex-build | `6ec72924-8477-4bcf-9066-d7e54f29e0ff` | 0.067 | N/A, Archon totals unavailable |
+| codex-build | `12c4e3b5-3a2a-45cc-b47d-586763d17323` | 0.067 | N/A, Archon totals unavailable |
+| codex-build | `797c2f20-33cd-46c2-ba07-6e9c1fdb76c2` | 0.0 | N/A, Archon totals unavailable |
+| codex-eval | `06ee09b2-b483-4967-a5aa-87f3326dc009` | 1.783 | N/A, Archon totals unavailable |
+
+The rehearsal routes are stubbed and have no agent usage. The live local fixture is included above. The F1 restricted reviewer failed before a completed model turn.
