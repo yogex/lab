@@ -4,4 +4,22 @@
   font-family: system-ui, sans-serif;
 }
 body { margin: 0; }
-main { width: min(100% - 2rem, 42rem); margin: 4rem auto; }
+main { width: min(100% - 2rem, 42rem); margin: clamp(2rem, 8vh, 5rem) auto; }
+h1 { margin: 0 0 2rem; font-size: clamp(2.5rem, 10vw, 4.5rem); line-height: 1; letter-spacing: -.06em; }
+form label { display: inline-block; margin-bottom: .5rem; font-weight: 620; }
+.composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+input, button { color: inherit; font: inherit; }
+.composer input { width: 100%; min-width: 0; box-sizing: border-box; padding: .7rem .8rem; border: 1px solid #758074; border-radius: .5rem; background: #fff; }
+button { min-height: 44px; padding: .55rem .9rem; border: 1px solid transparent; border-radius: .5rem; background: #1d543f; color: #fff; cursor: pointer; }
+button:disabled { opacity: .65; cursor: progress; }
+:focus-visible { outline: 2px solid #00689b; outline-offset: 3px; }
+[role='alert'] { color: #9c211a; }
+.empty, .todos { margin-top: 1.2rem; border: 1px solid #bdc7b9; border-radius: .65rem; background: #fff; }
+.empty { padding: 1.1rem; }
+.todos { padding: 0; list-style: none; }
+.todos li { display: flex; align-items: center; gap: .5rem; padding: .4rem .65rem; }
+.todos li + li { border-top: 1px solid #dce0d7; }
+.todo-label { display: flex; flex: 1; align-items: center; gap: .65rem; min-height: 44px; min-width: 0; overflow-wrap: anywhere; }
+.todo-label input { width: 1.15rem; height: 1.15rem; flex-shrink: 0; accent-color: #1d543f; }
+.completed { text-decoration: line-through; }
+.delete { background: transparent; color: #7b2d24; }
