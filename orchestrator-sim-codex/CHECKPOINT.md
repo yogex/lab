@@ -39,3 +39,5 @@ Run the complete G1 matrix in [PREFLIGHT.md](PREFLIGHT.md) with fresh disposable
 - Same-run predecessor `aba4368603bc301b1f783e99bfc5e37bb85877a3`. Updated master `ea83947350278b3149e28dad0926c05607d6d8c4` merged on `simulation/codex`.
 - The updated G1 authorizes named substitutes, including Mode B and verifier pending. Revalidate G1 and record substitutes before any feature work. Verifier lock still matches the original commit and digest.
 - No feature work or high-impact decision yet. Previous preflight report issue is #24.
+- Disposable branch `codex-g1-rerun-7e34a27` created. CI head `5b1d9ae97cd5f409f9e2b71b7cfff774d67b3f8e` is running at [Actions 46309292767](https://github.com/yogex/lab/actions/runs/46309292767). Disposable label and issue #27 deletion verified.
+- Archon Doctor and GitHub Bash succeeded. Echo-only gate is paused in run `7a289787-78bb-4441-9ba8-0614261fb101`. Resume this disposable gate with `archon workflow approve 7a289787-78bb-4441-9ba8-0614261fb101 'Disposable echo probe only'` from the scratch checkout with the same `ARCHON_HOME`. Then run the actual provider probe.
