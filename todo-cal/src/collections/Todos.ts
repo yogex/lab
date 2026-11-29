@@ -1,12 +1,13 @@
 import type { CollectionConfig } from 'payload'
 
+import { normalizeDueDate, validateDueDate } from '../lib/dueDate'
 import { normalizeTodoTitle, TODO_TITLE_MAX, validateTodoTitle } from '../lib/todoTitle'
 
 export const Todos: CollectionConfig = {
   slug: 'todos',
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'completed', 'createdAt'],
+    defaultColumns: ['title', 'completed', 'dueDate', 'createdAt'],
   },
   defaultSort: ['-createdAt', '-id'],
   hooks: {
@@ -47,6 +48,17 @@ export const Todos: CollectionConfig = {
       name: 'completed',
       type: 'checkbox',
       defaultValue: false,
+    },
+    {
+      // Calendar date `YYYY-MM-DD` (no time, no zone) or null = no due date.
+      // Stored as text so it never shifts a day (research.md R1).
+      name: 'dueDate',
+      type: 'text',
+      admin: { description: 'YYYY-MM-DD' },
+      hooks: {
+        beforeValidate: [({ value }) => normalizeDueDate(value)],
+      },
+      validate: (value: unknown) => validateDueDate(value),
     },
   ],
 }

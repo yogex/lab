@@ -8,12 +8,24 @@ export async function clearTodos(request: APIRequestContext): Promise<void> {
   expect(res.ok(), `clearTodos failed: ${res.status()}`).toBeTruthy()
 }
 
-/** Create a todo through the REST API and return the created doc. */
-export async function createTodo(request: APIRequestContext, title: string): Promise<Todo> {
-  const res = await request.post('/api/todos', { data: { title } })
+/**
+ * Create a todo through the REST API and return the created doc. `extra` can set
+ * a `dueDate` and/or `completed` (F2 seeding); omit it for an F1-style todo.
+ */
+export async function createTodo(
+  request: APIRequestContext,
+  title: string,
+  extra: { dueDate?: string | null; completed?: boolean } = {},
+): Promise<Todo> {
+  const res = await request.post('/api/todos', { data: { title, ...extra } })
   expect(res.status(), `createTodo failed for "${title}"`).toBe(201)
-  const json = (await res.json()) as { doc: Todo }
-  return json.doc
+  let doc = ((await res.json()) as { doc: Todo }).doc
+  if (extra.completed !== undefined && Boolean(doc.completed) !== extra.completed) {
+    const patch = await request.patch(`/api/todos/${doc.id}`, { data: { completed: extra.completed } })
+    expect(patch.ok(), `createTodo could not set completed for "${title}"`).toBeTruthy()
+    doc = ((await patch.json()) as { doc: Todo }).doc
+  }
+  return doc
 }
 
 /** List todos through the REST API (newest first). */
