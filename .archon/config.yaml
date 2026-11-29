@@ -1,0 +1,6 @@
+# Archon project config for the build engine.
+worktree:
+  baseBranch: simulation/claude
+  initSubmodules: false   # repo has a dangling gitlink (learn-capacitor-next) with no .gitmodules
+  postCreate:
+    - "cd todo-cal && pnpm install --frozen-lockfile"

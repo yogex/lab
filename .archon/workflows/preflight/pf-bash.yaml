@@ -1,0 +1,5 @@
+name: pf-bash
+description: Preflight - one bash node
+nodes:
+  - id: hello
+    bash: echo "preflight-bash-ok $(date -u +%FT%TZ)"

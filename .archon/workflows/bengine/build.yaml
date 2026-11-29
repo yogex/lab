@@ -1,0 +1,339 @@
+name: bengine-build
+description: |
+  Build engine for one feature issue. spec (Spec Kit specify, clarify, plan, tasks)
+  -> spec approval gate -> implement loop (Spec Kit implement until tasks done)
+  -> plain checks with up to 2 fix rounds -> fresh-context review (Spec Kit converge)
+  -> push -> PR gate -> merge gate.
+  Run with --branch <feature-branch>; the message is the full issue text, first line
+  "ISSUE #<n> TIER <normal|high>".
+provider: claude
+
+nodes:
+  # ───────────── SPEC WRITER (fresh sessions) ─────────────
+  - id: specify
+    context: fresh
+    skills: [speckit-specify]
+    display: { label: "Spec: specify" }
+    prompt: |
+      You are the SPEC WRITER. Use the speckit-specify skill to write the feature spec for
+      the GitHub issue below. Rules: read .specify/memory/constitution.md and AGENTS.md first;
+      restate every acceptance criterion (AC1, AC2, ...) verbatim in the spec; mark anything
+      genuinely ambiguous with [NEEDS CLARIFICATION] (at most 3) instead of guessing; do not
+      create git branches (you are already on the feature branch); do not ask the user
+      anything, this run is headless. When done, print the path of the spec folder.
+
+      ISSUE:
+      $ARGUMENTS
+
+  - id: clarify-ask
+    depends_on: [specify]
+    context: fresh
+    skills: [speckit-clarify]
+    display: { label: "Spec: clarify (questions)" }
+    output_format:
+      type: object
+      properties:
+        spec_dir: { type: string }
+        questions:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              question: { type: string }
+              options: { type: array, items: { type: string } }
+              recommended: { type: string }
+              why: { type: string }
+            required: [id, question, recommended, why]
+      required: [spec_dir, questions]
+    prompt: |
+      You are the SPEC WRITER. Follow the speckit-clarify skill's scan of the newest spec
+      under specs/ to find the up-to-5 most important open questions, but DO NOT edit any
+      file and DO NOT wait for answers: this run is headless and a human answers through
+      a gate. For each question give options, your recommended answer, and why.
+      Return an empty list if nothing material is ambiguous.
+
+  - id: clarify-answer
+    depends_on: [clarify-ask]
+    display: { label: "Gate: clarify answers" }
+    wait:
+      form: message
+      attention: |
+        Clarify questions for $clarify-ask.output.spec_dir:
+        $clarify-ask.output
+        Reply with one line per question: "<id>: <answer> -- <reason>", or "none".
+
+  - id: clarify-apply
+    depends_on: [clarify-answer, clarify-ask]
+    context: fresh
+    skills: [speckit-clarify]
+    display: { label: "Spec: clarify (apply)" }
+    prompt: |
+      You are the SPEC WRITER. Use the speckit-clarify skill's integration rules to record
+      these answers in the spec at $clarify-ask.output.spec_dir/spec.md (Clarifications
+      section plus the affected requirement lines). Do not ask further questions.
+      If the answer is "none", make no change.
+
+      Questions: $clarify-ask.output
+      Answers: $clarify-answer.output.text
+
+  - id: plan
+    depends_on: [clarify-apply]
+    context: fresh
+    skills: [speckit-plan]
+    display: { label: "Spec: plan" }
+    prompt: |
+      You are the SPEC WRITER. Use the speckit-plan skill on the newest spec under specs/.
+      Tech is fixed by the constitution and AGENTS.md (Next.js + Payload v3 + SQLite in
+      todo-cal/, pnpm, Vitest, Playwright desktop+phone). Headless: do not ask questions.
+
+  - id: tasks
+    depends_on: [plan]
+    context: fresh
+    skills: [speckit-tasks]
+    display: { label: "Spec: tasks" }
+    prompt: |
+      You are the SPEC WRITER. Use the speckit-tasks skill on the newest spec under specs/.
+      Every task must cite the AC it serves. Include test tasks (unit and Playwright at
+      desktop and phone) for every AC, and a migration task for any schema change.
+      Headless: do not ask questions.
+
+  - id: spec-commit
+    depends_on: [tasks]
+    display: { label: "Commit spec" }
+    bash: |
+      set -e
+      git add specs .specify 2>/dev/null || true
+      git diff --cached --quiet || git commit -q -m "spec: $(head -1 <<<"$ARGUMENTS")"
+      d=$(ls -d specs/*/ | sort | tail -1)
+      echo "{\"spec_dir\":\"${d%/}\",\"sha\":\"$(git rev-parse HEAD)\",\"open_tasks\":$(grep -c '^- \[ \]' ${d}tasks.md || true)}"
+
+  - id: spec-approval
+    depends_on: [spec-commit]
+    display: { label: "Gate: approve spec" }
+    wait:
+      form: approval
+      attention: |
+        Approve the spec, plan and tasks before implementation: $spec-commit.output
+
+  - id: spec-rejected
+    depends_on: [spec-approval]
+    when: "$spec-approval.output.decision == 'reject'"
+    cancel: Spec rejected at the approval gate.
+
+  # ───────────── BUILDER ─────────────
+  - id: implement
+    depends_on: [spec-approval, spec-commit]
+    when: "$spec-approval.output.decision == 'approve'"
+    display: { label: "Build: implement loop" }
+    loop:
+      fresh_context: true
+      max_iterations: 4
+      until_bash: |
+        d=$(ls -d specs/*/ | sort | tail -1)
+        ! grep -q '^- \[ \]' "${d}tasks.md"
+      prompt: |
+        You are the BUILDER. Read .claude/skills/speckit-implement/SKILL.md and follow it
+        (Archon cannot attach skills to loop nodes) for $spec-commit.output.spec_dir.
+        Work through unchecked tasks in tasks.md in order, mark each [X] when done, and
+        commit after each phase with a clear message. Run commands from todo-cal/ with pnpm.
+        Before you stop, run `scripts/checks.sh` from the repo root and fix what you broke.
+        Never commit .env or *.db. Approval notes from the human: $spec-approval.output.text
+        Previous iteration said: $LOOP_PREV_OUTPUT
+
+  # ───────────── PLAIN CHECKS + FIX ROUNDS ─────────────
+  - id: checks
+    depends_on: [implement]
+    display: { label: "Checks (round 0)" }
+    bash: |
+      git add -A todo-cal specs >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "chore: commit leftover builder changes"
+      out="$ARTIFACTS_DIR/checks/round-0"
+      scripts/checks.sh "$out" > "$out.txt" 2>&1
+      mkdir -p "$ARTIFACTS_DIR/checks"; rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"
+      cat "$out/checks.json"
+
+  - id: fix
+    depends_on: [checks]
+    when: "$checks.output.ok == false"
+    display: { label: "Fix rounds (max 2)" }
+    loop:
+      fresh_context: true
+      max_iterations: 2
+      on_exhausted: complete
+      until_bash: |
+        n=$(ls -d "$ARTIFACTS_DIR"/checks/round-* | wc -l)
+        out="$ARTIFACTS_DIR/checks/round-$n"
+        git add -A todo-cal specs >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: check failures (round $n)"
+        scripts/checks.sh "$out" > "$out.txt" 2>&1; rc=$?
+        rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"
+        exit $rc
+      prompt: |
+        You are the BUILDER in a FIX ROUND. The plain checks failed. Results:
+        $ARTIFACTS_DIR/checks/latest/checks.json and one log per check in
+        $ARTIFACTS_DIR/checks/latest/. Read the failing logs, find the root cause, and fix
+        the code (not the tests, unless the test contradicts the spec). Never skip, delete or
+        weaken a test. Re-run the failing check locally, then commit. Spec: $spec-commit.output.spec_dir
+
+  - id: checks-final
+    depends_on: [checks, fix]
+    trigger_rule: none_failed_min_one_success
+    display: { label: "Checks verdict" }
+    bash: |
+      cat "$ARTIFACTS_DIR/checks/latest/checks.json"
+
+  - id: blocked
+    depends_on: [checks-final]
+    when: "$checks-final.output.ok == false"
+    cancel: "BLOCKED: checks still failing after 2 fix rounds."
+
+  # ───────────── REVIEWER (fresh context, restricted inputs) ─────────────
+  - id: review-pack
+    depends_on: [checks-final, spec-commit]
+    when: "$checks-final.output.ok == true"
+    display: { label: "Build review pack" }
+    bash: |
+      set -e
+      p="$ARTIFACTS_DIR/review"; rm -rf "$p"; mkdir -p "$p"
+      printf '%s\n' "$ARGUMENTS" > "$p/issue.md"
+      cp -r "$(ls -d specs/*/ | sort | tail -1)" "$p/spec"
+      git fetch -q origin simulation/claude || true
+      git diff origin/simulation/claude...HEAD -- . ':(exclude)todo-cal/pnpm-lock.yaml' ':(exclude)todo-cal/src/migrations/*.json' > "$p/diff.patch"
+      cp "$ARTIFACTS_DIR/checks/latest/checks.json" "$p/checks.json"
+      echo "{\"dir\":\"$p\",\"diff_lines\":$(wc -l < "$p/diff.patch")}"
+
+  - id: review
+    depends_on: [review-pack]
+    context: fresh
+    skills: [speckit-converge]
+    allowed_tools: [Read, Glob, Grep]
+    display: { label: "Review: converge (fresh)" }
+    output_format:
+      type: object
+      properties:
+        verdict: { type: string, enum: [approve, changes_requested] }
+        ac_coverage:
+          type: array
+          items:
+            type: object
+            properties:
+              ac: { type: string }
+              status: { type: string, enum: [met, partial, missing] }
+              evidence: { type: string }
+            required: [ac, status, evidence]
+        findings:
+          type: array
+          items:
+            type: object
+            properties:
+              severity: { type: string, enum: [blocker, major, minor] }
+              file: { type: string }
+              issue: { type: string }
+            required: [severity, issue]
+        remaining_tasks: { type: array, items: { type: string } }
+      required: [verdict, ac_coverage, findings, remaining_tasks]
+    prompt: |
+      You are the REVIEWER. You have no other context. Your ONLY inputs are the files in
+      $review-pack.output.dir : issue.md, spec/ (spec.md, plan.md, tasks.md), diff.patch,
+      checks.json. Do not read any other path. Apply the speckit-converge assessment to
+      these inputs: for each acceptance criterion decide met / partial / missing with
+      evidence from the diff (cite file and test names). Also check: security and access
+      control, secrets, scope creep, tests that do not really test the AC, missing
+      migrations. Put unbuilt work in remaining_tasks (the converge output). Verdict is
+      approve only if every AC is met and there is no blocker or major finding.
+
+  - id: address
+    depends_on: [review, spec-commit]
+    when: "$review.output.verdict == 'changes_requested'"
+    context: fresh
+    skills: [speckit-implement]
+    display: { label: "Build: address review" }
+    prompt: |
+      You are the BUILDER. A reviewer requested changes. Append the remaining tasks below
+      to $spec-commit.output.spec_dir/tasks.md (as the converge step would), implement them
+      and fix the findings, run scripts/checks.sh from the repo root, and commit.
+      Review: $review.output
+
+  - id: recheck
+    depends_on: [address]
+    display: { label: "Checks (after review)" }
+    bash: |
+      git add -A todo-cal specs >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: address review"
+      out="$ARTIFACTS_DIR/checks/round-review"
+      scripts/checks.sh "$out" > "$out.txt" 2>&1
+      rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"
+      cp "$out/checks.json" "$ARTIFACTS_DIR/review/checks.json"
+      git diff origin/simulation/claude...HEAD -- . ':(exclude)todo-cal/pnpm-lock.yaml' ':(exclude)todo-cal/src/migrations/*.json' > "$ARTIFACTS_DIR/review/diff.patch"
+      cp "$(ls -d specs/*/ | sort | tail -1)tasks.md" "$ARTIFACTS_DIR/review/spec/tasks.md"
+      cat "$out/checks.json"
+
+  - id: review-2
+    depends_on: [recheck, review-pack]
+    when: "$recheck.output.ok == true"
+    context: fresh
+    skills: [speckit-converge]
+    allowed_tools: [Read, Glob, Grep]
+    display: { label: "Review 2: converge (fresh)" }
+    output_format:
+      type: object
+      properties:
+        verdict: { type: string, enum: [approve, changes_requested] }
+        findings: { type: array, items: { type: object, properties: { severity: { type: string }, issue: { type: string } }, required: [severity, issue] } }
+      required: [verdict, findings]
+    prompt: |
+      You are the REVIEWER. You have no other context. Your ONLY inputs are the files in
+      $review-pack.output.dir (issue.md, spec/, diff.patch, checks.json). Do not read any
+      other path. Apply the speckit-converge assessment. Verdict approve only if every
+      acceptance criterion is met with a real test and there is no blocker or major finding.
+
+  - id: verdict
+    depends_on: [review, review-2]
+    trigger_rule: all_done
+    display: { label: "Review verdict" }
+    always_run: true
+    bash: |
+      node -e '
+        const o = JSON.parse(require("fs").readFileSync(process.env.NODE_OUTCOMES_FILE, "utf8"));
+        const list = Array.isArray(o) ? o : (o.nodes || o.outcomes || Object.values(o));
+        const get = id => list.filter(n => n.node_id === id).pop();
+        const r2 = get("review-2"), r1 = get("review");
+        const pick = r2 && r2.state === "completed" ? r2 : r1;
+        const out = pick && pick.output || {};
+        const v = typeof out === "string" ? JSON.parse(out) : out;
+        console.log(JSON.stringify({ from: pick && pick.node_id, pass: v.verdict === "approve" }));
+      '
+
+  # ───────────── PR ─────────────
+  - id: push
+    depends_on: [verdict]
+    when: "$verdict.output.pass == true"
+    display: { label: "Push branch" }
+    bash: |
+      set -e
+      b=$(git rev-parse --abbrev-ref HEAD)
+      git push -q -u origin "$b"
+      echo "{\"branch\":\"$b\",\"sha\":\"$(git rev-parse HEAD)\"}"
+
+  - id: review-failed
+    depends_on: [verdict]
+    when: "$verdict.output.pass == false"
+    cancel: "Review did not approve after one round of changes."
+
+  - id: pr
+    depends_on: [push]
+    display: { label: "Gate: PR opened" }
+    wait:
+      form: message
+      attention: |
+        Branch pushed: $push.output
+        Open a PR into simulation/claude (issue text is the run message), wait for CI, then reply
+        "PR #<n> CI <green|red> <run url>".
+
+  - id: merge
+    depends_on: [pr]
+    display: { label: "Gate: merge decision" }
+    wait:
+      form: approval
+      attention: |
+        $pr.output.text
+        Normal tier: approve once CI is green and you have merged.
+        High tier: reject (leave open for a human).

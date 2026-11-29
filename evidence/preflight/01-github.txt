@@ -1,0 +1,10 @@
+$ gh auth status
+github.com
+  X Failed to log in to github.com using token (GH_TOKEN)
+  - The token in GH_TOKEN is invalid.
+# Substitute: GitHub MCP server (authenticated as yogex)
+issue create (label preflight-test applied) -> https://github.com/yogex/lab/issues/1
+issue #1 closed state_reason=not_planned, labels cleared
+branch create preflight/test-branch -> refs/heads/preflight/test-branch @ 301078a
+branch deleted: git push origin --delete preflight/test-branch
+Label "preflight-test" NOT deleted: no label-delete tool in GitHub MCP; issues cannot be deleted via REST API.

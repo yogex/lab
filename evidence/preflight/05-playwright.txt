@@ -1,0 +1,10 @@
+Local (@playwright/test 1.63.0, preinstalled chromium-1243):
+  ✓ 1 [chromium] › trivial.spec.ts:2:5 › trivial page renders (151ms)   1 passed
+Local webkit install FAILED (2 attempts): "Failed to download WebKit 26.6 (playwright webkit v2359)"
+  [agent-proxy] cdn.playwright.dev:443 / playwright.download.prss.microsoft.com:443 HTTP 403
+CI (run 46219771580, job 141211657079, commit 94c42ecb):
+  WebKit 26.6 (playwright webkit v2359) downloaded
+  ✓ 1 [chromium] trivial page renders (116ms)
+  ✓ 2 [webkit] trivial page renders (726ms)
+  2 passed (1.9s)
+https://github.com/yogex/lab/actions/runs/46219771580
