@@ -73,6 +73,7 @@ export function CalendarView({ todos, month, day: rawDay }: Props) {
   }
 
   const weeks = buildMonthGrid(shown)
+  const selectedItems = selected ? (byDate.get(selected) ?? []) : []
   const monthHref = (delta: number) => `/calendar?month=${formatMonth(addMonths(shown, delta))}`
 
   return (
@@ -154,9 +155,9 @@ export function CalendarView({ todos, month, day: rawDay }: Props) {
       {selected ? (
         <section ref={panelRef} className="day-panel" aria-labelledby="day-panel-heading">
           <h3 id="day-panel-heading">Todos on {dayLabel(selected)}</h3>
-          {(byDate.get(selected) ?? []).length > 0 ? (
+          {selectedItems.length > 0 ? (
             <ul className="day-panel-list">
-              {(byDate.get(selected) ?? []).map((todo) => (
+              {selectedItems.map((todo) => (
                 <li key={todo.id} data-completed={todo.completed ? '' : undefined}>
                   {todo.title}
                   {todo.completed ? <span className="visually-hidden"> (completed)</span> : null}
