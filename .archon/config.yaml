@@ -3,4 +3,4 @@ worktree:
   baseBranch: simulation/claude
   initSubmodules: false   # repo has a dangling gitlink (learn-capacitor-next) with no .gitmodules
   postCreate:
-    - "cd todo-cal && pnpm install --frozen-lockfile"
+    - "cd todo-cal && pnpm install --frozen-lockfile --reporter=silent > /dev/null 2>&1"
