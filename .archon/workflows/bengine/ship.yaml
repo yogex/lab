@@ -161,7 +161,8 @@ nodes:
       node -e '
         const o = JSON.parse(require("fs").readFileSync(process.env.NODE_OUTCOMES_FILE, "utf8"));
         const list = Array.isArray(o) ? o : (o.nodes || o.outcomes || Object.values(o));
-        const get = id => list.filter(n => n.node_id === id).pop();
+        // node ids are namespaced (e.g. ship__review) when this workflow is include:d
+        const get = id => list.filter(n => n.node_id === id || n.node_id.endsWith("__" + id)).pop();
         const r2 = get("review-2"), r1 = get("review");
         const pick = r2 && r2.state === "completed" ? r2 : r1;
         const out = pick && pick.output || {};
