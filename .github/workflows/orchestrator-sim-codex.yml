@@ -16,11 +16,19 @@ jobs:
       SIM_WEBKIT: '1'
       CHECKS_BASE: origin/master
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-          persist-credentials: false
+      - name: Fetch and verify the exact PR head
+        env:
+          SIM_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          [[ "$SIM_PR_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          git init --quiet .
+          git remote add origin https://github.com/yogex/lab.git
+          timeout -k 5s 90s git fetch --no-recurse-submodules origin \
+            refs/heads/master:refs/remotes/origin/master \
+            "$SIM_PR_HEAD:refs/remotes/origin/simulation-ci-head"
+          git -c core.hooksPath=/dev/null -c submodule.recurse=false checkout --detach refs/remotes/origin/simulation-ci-head
+          test "$(git rev-parse HEAD)" = "$SIM_PR_HEAD"
       - uses: actions/setup-node@v4
         with:
           node-version: 24.22.3

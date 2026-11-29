@@ -1,0 +1,6 @@
+Review PR #34, initial exact head 0c729f6e03b467da6afd47b4a5c8e5635ab4d659.
+Actions run 46312886475 completed with failure during actions/checkout@v4.
+The action invoked git submodule foreach even with submodules set to false.
+Exact error: fatal: No url found for submodule path 'learn-capacitor-next' in .gitmodules.
+Retry replaces the checkout action with an unauthenticated Git fetch of the exact PR head and master, with submodule recursion disabled.
+The shared check command and test inventory are unchanged. This is final review CI, not F1 feature CI.
