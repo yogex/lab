@@ -63,13 +63,15 @@ GO or NO-GO goes in `PREFLIGHT.md`. On NO-GO, open an issue "Preflight: NO-GO" w
 
 Run PLAN.md Phase 1: scripts, workflows, prompts, models per node, the F0 smoke feature through all four paths (clean, forced check failure, forced review rejection, forced gap), and a resume from `CHECKPOINT.md`. Reuse what works from the earlier runs' scripts, credited in a comment, but don't import their bugs (DESIGN.md section 6).
 
-Open a harness PR into `simulation/claudex` with green CI and the F0 evidence. **Stop.** The owner reviews and merges it. Write `CHECKPOINT.md` with the exact command to start Part B.
+Build it reusable (DESIGN.md section 3a): reusable parts in `harness/`, this repo's settings in `project/claudex.yaml` and `project/hooks/`. No product names, paths or commands inside `harness/`. The F0 smoke runs against `harness/fixture/`. Then run PLAN.md Phase 5: install the harness into an empty scratch repo or branch and pass F0 there with only its config written.
+
+Open a harness PR into `simulation/claudex` with green CI, the F0 evidence on the fixture and on the scratch repo, and `evidence/reuse.md`. **Stop.** The owner reviews and merges it. Write `CHECKPOINT.md` with the exact command to start Part B.
 
 ## Part B: unattended (overnight)
 
 ### B1. Features F1 to F4
 
-Run PLAN.md Phase 2 in order, one branch and one worktree per feature:
+Run PLAN.md Phase 2 in order, one branch and one worktree per feature. If a feature needs a harness change, make it in `harness/` without product names, and re-run the fixture smoke before continuing:
 
 - Gates by impact (DESIGN.md section 8). Log every answer in `decisions/SIMULATED.md`: question, choice, reason, Archon run ID, impact rating. High goes to `decisions/PENDING.md`.
 - Gaps during build (DESIGN.md section 8a): gap files, triage, `decisions.md` per feature, `gap` issues for big gaps, counts and the one brief-quality message.

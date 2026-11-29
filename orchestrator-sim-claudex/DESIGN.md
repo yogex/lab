@@ -64,6 +64,53 @@ Why four workflows instead of one: in the Claude run, a single bug late in the b
 
 **Per-node provider.** If Archon lets each node pick its provider, `claudex-ship` stays one workflow. If not, it splits into `ship-fix` (codex) and `ship-review` (claude) and the orchestrator chains them. Preflight decides which [Guessing: I have not confirmed per-node `provider:` in Archon v0.17.1].
 
+## 3a. A harness you can lift into another repo
+
+The harness is built as a product-agnostic kit from day one. The todo app is only its first user.
+
+**Layout:**
+
+```
+orchestrator-sim-claudex/
+  harness/                  # reusable: knows nothing about the todo app
+    archon/workflows/       # claudex-design, -build, -ship, -cifix, -eval
+    scripts/                # checks runner, review pack, forge, checkpoint, gap, impact, triage, brief, secret guard
+    prompts/                # one file per node, with {placeholders} filled from config
+    templates/              # claudex.yaml, AGENTS.md, constitution, issue template, CI workflow
+    vendor/                 # Spec Kit and Superpowers at pinned versions, with licences
+    adapters/               # forge (gh | request file), scheduler (session wake-up | systemd timer)
+    fixture/                # a tiny Node project with one unit test and one Playwright test
+    bootstrap.sh            # installs the tools the harness needs, pinned
+    install.sh              # copies the harness into a target repo and writes starter config
+    CONTRACTS.md            # the file formats below, versioned
+    VERSION
+  project/                  # this repo's use of the harness
+    claudex.yaml            # everything project-specific
+    hooks/                  # project steps the harness calls (e.g. generate PAYLOAD_SECRET)
+  todo-cal/                 # the app
+```
+
+**One config file.** Everything that differs between projects lives in `project/claudex.yaml`, and the harness reads it:
+
+- app folder, package manager, Node version
+- check commands: install, typecheck, lint, unit, e2e; browsers and the repeat count for changed specs
+- base branch, labels, deliverable folder, CI provider
+- risk tiers, High-impact keywords, model and effort per step, gap thresholds, fix-round limits
+- secrets the project generates (names only), so the secret guard knows what to mask
+- hooks: `pre-checks`, `post-build`, `eval-journeys`
+
+**Contracts.** These file formats are the harness's interface, documented in `CONTRACTS.md` with a version number: `checks.json`, the review verdict, the gap file, `decisions.md`, `CHECKPOINT.md`, `METRICS.json`, the brief. A project can replace a hook as long as it writes the same format.
+
+**Rules that keep it reusable:**
+
+1. No product names, paths or commands inside `harness/`. A CI check greps `harness/` for the app's names (`todo`, `payload`, `todo-cal`, `calendar`) and fails if it finds any.
+2. The harness's own CI runs the F0 smoke against `harness/fixture/`, not against the todo app. If the smoke passes on the fixture, the harness is not secretly depending on this product.
+3. Stack-specific steps (Payload secrets, Playwright projects, migrations) are project hooks, not harness code.
+4. Install is a copy with a version stamp: `install.sh <target-repo>` copies `harness/` in, writes a starter `claudex.yaml`, `AGENTS.md`, constitution, issue template and CI workflow, and records `VERSION`. Upgrading is re-running it. Later, once it settles, the harness moves to its own repository and the copy becomes a pinned release. [Judgement: a copy is simpler to start with than a submodule or package.]
+5. Environment setup splits the same way: `harness/bootstrap.sh` installs Archon, Codex, Spec Kit, Superpowers, Gitleaks and bubblewrap; the project's config names its Node version and browsers, which a project hook installs.
+
+**What stays project-specific:** the app, its features and issues, the eval journeys, the report and readout. The eval engine's generic part (reading Archon history, computing metrics, writing the scorecard) is harness; the journeys it runs are a project hook.
+
 ## 4. Spec Kit, Superpowers or both
 
 The full evaluation is in [SKILLS-EVAL.md](SKILLS-EVAL.md). The decision:
@@ -258,6 +305,7 @@ The implement prompt, the review pack and the restart input all include it.
 | Resume after a forced interruption | works from `CHECKPOINT.md` alone |
 | Metered cost per feature, Claude + Codex | reported side by side with the Claude run's, not claimed as a saving until measured |
 | Laptop replay | the same commit runs F0 on WSL with only the adapters changed |
+| Reuse | `install.sh` puts the harness into a second, empty repo and F0 passes there with only `claudex.yaml` written; the product-name grep finds nothing in `harness/` |
 | Gaps Codex guessed past instead of asking | 0 (checked by the reviewer against `spec.md` and `decisions.md`) |
 | `gaps_mid_build` per feature | reported; no target yet. A falling count across runs means briefs are getting clearer. |
 
