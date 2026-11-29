@@ -168,6 +168,7 @@ I don't know which model the Claude run used: its records don't name one. So the
 | Review, high tier | Opus 5.5 | high | It approves work that can't be merged by the engine anyway, but the human relies on it. |
 | Report, claim ledger, readout | Sonnet 5.5 | medium | Writing from evidence files. |
 | **Triage and classification** | Haiku 5.5 | low | See below. |
+| Implement, fix rounds, address review (Codex) | `gpt-6.2-sol` | medium; high for high-tier features | Codex's default model. Archon passes `model` and `effort` per node (dry run, `evidence/dry-run-2026-11-29.md`). |
 
 **Haiku jobs.** Each takes a small input, returns a fixed JSON shape, and runs often:
 
