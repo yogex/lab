@@ -3,17 +3,37 @@
   Path:   /root/.archon/workspaces/yogex/lab/worktrees/claude/f4-auth
   Start:  47a1ba083846ee15f968c83df57f3707a75635f5 (clean, branch cut from 47a1ba083846ee15f968c83df57f3707a75635f5)
   Transcript: /root/.archon/workspaces/yogex/lab/logs/c5ed186e-7d3c-4527-bb9c-1e0d098009d3.jsonl
-  Status: paused
-  Age:    41m
+  Status: completed
+  Age:    48m
   Usage (recorded totals; completeness unknown):
     Cost: $7.7878712
     Input tokens: 9756856
     Output tokens: 131269
-  Wait:   needs attention — Branch pushed: {"branch":"claude/f4-auth","sha":"a31648eb6baa6e1449440f1b720048d40bb95585"}
-Open a PR into simulation/claude (issue text is the run message), wait for CI, then reply
-"PR #<n> CI <green|red> <run url>". (occurrence 74f936b5-962e-4440-bed7-f7205abaec49)
-    Answer: `archon workflow approve c5ed186e-7d3c-4527-bb9c-1e0d098009d3 <your answer>`
-  Terminal record: (unavailable)
+  Terminal record:
+    Selected return: unavailable
+    Artifacts observed: 79
+      - checks/latest/checks.json
+      - checks/latest/e2e.log
+      - checks/latest/install.log
+      - checks/latest/lint.log
+      - checks/latest/secrets.log
+      - checks/latest/typecheck.log
+      - checks/latest/unit.log
+      - checks/round-0/checks.json
+      - checks/round-0/e2e.log
+      - checks/round-0/install.log
+      - checks/round-0/lint.log
+      - checks/round-0/secrets.log
+      - checks/round-0/typecheck.log
+      - checks/round-0/unit.log
+      - checks/round-0.txt
+      - review/checks.json
+      - review/diff.patch
+      - review/issue.md
+      - review/spec/checklists/requirements.md
+      - review/spec/contracts/auth-pages-ui.md
+    Engine-internal artifact files (not listed): 51
+    Artifact list truncated at the display cap
   Leave-behind:
     Branch: claude/f4-auth
     Worktree: /root/.archon/workspaces/yogex/lab/worktrees/claude/f4-auth (live)
@@ -39,7 +59,7 @@ Open a PR into simulation/claude (issue text is the run message), wait for CI, t
       - review/spec/data-model.md
       - review/spec/plan.md
       …
-    Engine-internal artifact files (not listed): 47
+    Engine-internal artifact files (not listed): 51
   Nodes:
     ✓ specify (1m33s)
         Output: I've written the spec for issue #8, with all six acceptance criteria copied word for word. I didn't commit it, create a branch or ask anything. There is no `.specify/extensions.yml`, so no hooks ran.
@@ -74,9 +94,12 @@ Open a PR into simulation/claude (issue text is the run message), wait for CI, t
     - ship__address (condition: $ship__review.output.verdict == 'changes_requested')
     - ship__recheck (upstream skipped: ship__address)
     - ship__review-2 (upstream skipped: ship__address)
-    ✓ ship__verdict (67ms)
+    ✓ ship__verdict (107ms)
         Output: {"from":"ship__review","pass":true}
     - ship__review-failed (condition: $ship__verdict.output.pass == false)
     ✓ ship__push (1.8s)
         Output: {"branch":"claude/f4-auth","sha":"a31648eb6baa6e1449440f1b720048d40bb95585"}
-    ◌ ship__pr (running)
+    ✓ ship__pr (7m11s)
+        Output: {"text":"PR #13 CI green https://github.com/yogex/lab/actions/runs/46248355236"}
+    ✓ ship__merge (4.7s)
+        Output: {"decision":"reject","text":"High tier: not merged by the engine. PR #13 left open with a test checklist for the human owner."}

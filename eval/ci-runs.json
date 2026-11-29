@@ -1,11 +1,82 @@
 [
-  {"feature": "harness", "pr": 4, "run": 46220496099, "head": "0e48f29", "conclusion": "success", "note": "PAYLOAD_SECRET visible in log; masked in next commit"},
-  {"feature": "harness", "pr": 4, "run": 46220674571, "head": "ffa923e", "conclusion": "success", "note": "merged"},
-  {"feature": "F1 #5", "pr": 9, "run": 46222576791, "head": "b29d594", "conclusion": "success", "note": "merged"},
-  {"feature": "F2 #6", "pr": 10, "run": 46224921621, "head": "ca6ed87", "conclusion": "success", "note": "merged; contained a flaky WebKit test"},
-  {"feature": "F3 #7", "pr": 11, "run": 46242936835, "head": "140d4df", "conclusion": "failure", "note": "e2e phone-webkit only; detail not in log"},
-  {"feature": "harness", "pr": 12, "run": 46243273806, "head": "9879524", "conclusion": "failure", "note": "flaky F2 WebKit test (1 failed / 185 passed)"},
-  {"feature": "harness", "pr": 12, "run": 46243310743, "head": "bcb630c", "conclusion": "success", "note": "same app code as the failure above; merged"},
-  {"feature": "F3 #7", "pr": 11, "run": 46243633078, "head": "22408da", "conclusion": "failure", "note": "calendar.spec.ts:306 phone-webkit, aborted prefetch errors"},
-  {"feature": "F3 #7", "pr": 11, "run": 46244414747, "head": "147beac", "conclusion": "success", "note": "after CI fix round 1; merged"}
+  {
+    "feature": "harness",
+    "pr": 4,
+    "run": 46220496099,
+    "head": "0e48f29",
+    "conclusion": "success",
+    "note": "PAYLOAD_SECRET visible in log; masked in next commit"
+  },
+  {
+    "feature": "harness",
+    "pr": 4,
+    "run": 46220674571,
+    "head": "ffa923e",
+    "conclusion": "success",
+    "note": "merged"
+  },
+  {
+    "feature": "F1 #5",
+    "pr": 9,
+    "run": 46222576791,
+    "head": "b29d594",
+    "conclusion": "success",
+    "note": "merged"
+  },
+  {
+    "feature": "F2 #6",
+    "pr": 10,
+    "run": 46224921621,
+    "head": "ca6ed87",
+    "conclusion": "success",
+    "note": "merged; contained a flaky WebKit test"
+  },
+  {
+    "feature": "F3 #7",
+    "pr": 11,
+    "run": 46242936835,
+    "head": "140d4df",
+    "conclusion": "failure",
+    "note": "e2e phone-webkit only; detail not in log"
+  },
+  {
+    "feature": "harness",
+    "pr": 12,
+    "run": 46243273806,
+    "head": "9879524",
+    "conclusion": "failure",
+    "note": "flaky F2 WebKit test (1 failed / 185 passed)"
+  },
+  {
+    "feature": "harness",
+    "pr": 12,
+    "run": 46243310743,
+    "head": "bcb630c",
+    "conclusion": "success",
+    "note": "same app code as the failure above; merged"
+  },
+  {
+    "feature": "F3 #7",
+    "pr": 11,
+    "run": 46243633078,
+    "head": "22408da",
+    "conclusion": "failure",
+    "note": "calendar.spec.ts:306 phone-webkit, aborted prefetch errors"
+  },
+  {
+    "feature": "F3 #7",
+    "pr": 11,
+    "run": 46244414747,
+    "head": "147beac",
+    "conclusion": "success",
+    "note": "after CI fix round 1; merged"
+  },
+  {
+    "feature": "F4 #8",
+    "pr": 13,
+    "run": 46248355236,
+    "head": "a31648e",
+    "conclusion": "success",
+    "note": "high tier; left open, not merged"
+  }
 ]
