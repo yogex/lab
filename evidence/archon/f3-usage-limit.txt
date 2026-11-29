@@ -1,0 +1,5 @@
+F3 build run c14a9d76-5224-4598-902f-7888144b29af, node 'tasks' failed 2026-11-29 04:40:18 UTC:
+  "the provider's usage or credit limit is used up until 2026-11-29T08:10:00.000Z: You've hit your 5-hour limit · resets 8:10am (UTC)"
+Archon set run status = paused (not failed). The orchestrating session was also stopped by the same limit,
+so no CHECKPOINT.md was written at the time. Resumed 08:12 UTC with: archon workflow resume c14a9d76-5224-4598-902f-7888144b29af
+Time lost to the limit: 04:40 -> 08:12 = ~3h32m (measured from the event timestamp and `date -u`).

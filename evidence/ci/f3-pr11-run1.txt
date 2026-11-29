@@ -1,0 +1,1 @@
+F3 PR #11 head 140d4df; CI run 46242936835 conclusion=failure: e2e fail (129s); local round-0 checks all pass (Chromium only). Artifact download blocked by proxy (productionresultssa31.blob.core.windows.net 403); job log had only the summary line.
