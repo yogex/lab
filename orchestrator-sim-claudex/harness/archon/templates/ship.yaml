@@ -10,7 +10,7 @@ nodes:
     bash: |
       mkdir -p "$ARTIFACTS_DIR"; msg=$ARGUMENTS; printf '%s\n' "$msg" > "$ARTIFACTS_DIR/brief.md"
       git rev-parse HEAD > "$ARTIFACTS_DIR/fixbase.sha"
-      head -1 "$ARTIFACTS_DIR/brief.md" | sed -E 's/^FEATURE ([^ ]+) ISSUE #([0-9]+) TIER ([a-z]+).*/{"feature":"\1","issue":\2,"tier":"\3"}/'
+      harness/scripts/brief.sh < "$ARTIFACTS_DIR/brief.md"
 
   - id: checks
     depends_on: [brief]
@@ -58,7 +58,8 @@ nodes:
         harness/scripts/checks.sh "$out" > "$out.txt" 2>&1; rc=$?
         rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"; exit $rc
       prompt: |
-        You are the BUILDER in a FIX ROUND. Checks failed. Triage: $triage.output
+        You are the BUILDER in a FIX ROUND. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
+        Checks failed. Triage: $triage.output
         Logs: $ARTIFACTS_DIR/checks/latest/. Follow harness/vendor/superpowers/skills/systematic-debugging/SKILL.md:
         find the root cause before changing code. Fix the code, not the test, unless the test
         contradicts the spec; if you change a test, say why in your reply. Never skip, delete or
@@ -144,7 +145,8 @@ nodes:
     when: "$review.output.verdict == 'changes_requested'"
     context: fresh
     prompt: |
-      You are the BUILDER. A reviewer requested changes: $review.output
+      You are the BUILDER. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
+      A reviewer requested changes: $review.output
       Follow harness/vendor/superpowers/skills/receiving-code-review/SKILL.md: verify each finding,
       fix the real ones, and say why for any you reject. Fix critical and important findings;
       note minor ones. Never weaken tests. Don't run package installs. Run the affected checks.

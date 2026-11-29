@@ -10,7 +10,7 @@ nodes:
     bash: |
       mkdir -p "$ARTIFACTS_DIR"; msg=$ARGUMENTS; printf '%s\n' "$msg" > "$ARTIFACTS_DIR/msg.txt"
       sed -n '/^CI-LOG:/,$p' "$ARTIFACTS_DIR/msg.txt" | tail -n +2 > "$ARTIFACTS_DIR/ci.log"
-      head -1 "$ARTIFACTS_DIR/msg.txt" | sed -E 's/^FEATURE ([^ ]+) ISSUE #([0-9]+) TIER ([a-z]+).*/{"feature":"\1","issue":\2,"tier":"\3"}/'
+      harness/scripts/brief.sh < "$ARTIFACTS_DIR/msg.txt"
 
   - id: triage
     depends_on: [brief]
@@ -34,7 +34,8 @@ nodes:
   - id: fix
     depends_on: [triage]
     prompt: |
-      You are the BUILDER fixing a failure CI saw but local checks didn't. Triage: $triage.output
+      You are the BUILDER. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
+      You are fixing a failure CI saw but local checks didn't. Triage: $triage.output
       CI log: $ARTIFACTS_DIR/ci.log. Follow harness/vendor/superpowers/skills/systematic-debugging/SKILL.md.
       Reproduce locally first if you can. Fix the root cause. Never skip, delete or weaken a test,
       and if you change a test, say why. Don't run package installs.

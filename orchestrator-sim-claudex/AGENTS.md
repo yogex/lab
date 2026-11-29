@@ -4,7 +4,7 @@ You are working in `orchestrator-sim-claudex/` of the yogex/lab monorepo. Stay i
 
 ## What is where
 
-- `todo-cal/`: the app. Next.js (TypeScript), Payload CMS v3 inside Next, SQLite, pnpm.
+- `todo-cal/`: the app (unless the run says otherwise: the workflow prompt names the app folder for each feature, from `app_dir` in the config). Next.js (TypeScript), Payload CMS v3 inside Next, SQLite, pnpm.
 - `specs/<NNN-feature>/`: `spec.md` (Spec Kit), `plan.md` (the task list you work through), `decisions.md` (decisions made after spec approval; it wins where it conflicts with `spec.md`), `gaps/`.
 - `project/claudex.json`: every command and setting for this project. Checks run with `harness/scripts/checks.sh <out-dir>` from this folder.
 - `harness/`: the reusable engine. Don't change it while building a feature.

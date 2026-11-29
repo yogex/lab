@@ -9,7 +9,7 @@ provider: codex
 nodes:
   - id: brief
     bash: |
-      msg=$ARGUMENTS; head -1 <<<"$msg" | sed -E 's/^FEATURE ([^ ]+) ISSUE #([0-9]+) TIER ([a-z]+).*/{"feature":"\1","issue":\2,"tier":"\3"}/'
+      msg=$ARGUMENTS; harness/scripts/brief.sh <<<"$msg"
 
   - id: setup
     depends_on: [brief]
@@ -33,7 +33,8 @@ nodes:
         [ -n "$new" ] && exit 0
         ! grep -q '^\s*- \[ \]' "$d/plan.md"
       prompt: |
-        You are the BUILDER. Read AGENTS.md, then in $setup.output.spec_dir: spec.md, plan.md and
+        You are the BUILDER. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
+        Read AGENTS.md, then in $setup.output.spec_dir: spec.md, plan.md and
         decisions.md if present (decisions.md wins where it conflicts with spec.md).
         Follow harness/vendor/superpowers/skills/test-driven-development/SKILL.md and
         harness/vendor/superpowers/skills/verification-before-completion/SKILL.md.
