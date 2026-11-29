@@ -10,6 +10,7 @@ Claude Code designs, decides and orchestrates. Codex CLI does the work that burn
 
 | Step | Who | Why |
 |---|---|---|
+| Shape the feature (daytime, with you) | Claude Code + Superpowers `brainstorming`, interactive | You are there to answer. Output is a GitHub issue or a markdown spec. See section 4. |
 | Spec (what to build) and clarify questions | Claude | High leverage and small. Spec writing plus clarify cost 12% of the Claude run's metered agent cost. The clarify questions were the most useful human touchpoint (F4 got 5 security questions). |
 | Implementation plan | Claude | It is the design. A precise plan makes the cheaper executor reliable. See section 4 for the option to move it to Codex. |
 | Implement (task loop) | Codex | The largest single cost: 40% of metered cost and 53–69% of active minutes per feature. |
@@ -67,15 +68,18 @@ Why four workflows instead of one: in the Claude run, a single bug late in the b
 
 The full evaluation is in [SKILLS-EVAL.md](SKILLS-EVAL.md). The decision:
 
+- **Shaping (daytime, before the engine):** Superpowers `brainstorming` in an interactive Claude Code session with you. It reads the code first, asks why, lays out options and ends with acceptance criteria. You save the result as either a GitHub issue or a markdown spec at `specs/briefs/<slug>.md`. The engine takes either: its first node reads the issue body or the file into `brief.md`. It never runs unattended, because it waits for a person.
 - **Spec (what):** Spec Kit `specify` and `clarify`, run by Claude. Proven in the Claude run, including the three-node clarify (ask → gate → apply) needed because a headless node can't ask questions.
 - **Plan (how):** Superpowers `writing-plans`, run by Claude. It replaces Spec Kit `plan` + `tasks` (27% of metered cost in the Claude run). Its plans name exact files, interfaces and tests, and include a "Review Focus" list of likely failure modes. That suits a separate executor with no context better than Spec Kit's task list (F4's `tasks.md` had 50 tasks, too long to approve on a phone).
 - **Execution discipline:** Superpowers `test-driven-development` and `verification-before-completion` in Codex's implement prompt; `systematic-debugging` in fix rounds; the reviewer template from `requesting-code-review` merged into the review prompt.
-- **Not used:** Superpowers `subagent-driven-development`, `executing-plans`, `using-git-worktrees`, `finishing-a-development-branch` and `brainstorming`. They orchestrate inside one agent session, which is Archon's job here. Running both would double the orchestration and the token spend.
+- **Not used:** Superpowers `subagent-driven-development`, `executing-plans`, `using-git-worktrees`, `finishing-a-development-branch`, and `brainstorming` inside the engine. The first four orchestrate inside one agent session, which is Archon's job here. Running both would double the orchestration and the token spend.
 - **Constitution:** keep Spec Kit's constitution as the one place for project rules; `AGENTS.md` points to it.
 
 Both are vendored into the repo at a pinned commit, and every node reads skills by path. That avoids per-tool plugin installs (Spec Kit's install failed in the Codex run because Git could not clone `github/spec-kit`) and keeps Claude and Codex reading the same text.
 
-Decision point after F2: if the Spec Kit spec plus the Superpowers plan duplicate each other, drop Spec Kit and use a headless version of `brainstorming`. Measure it, don't guess.
+Decision point after F2: if the Spec Kit spec plus the Superpowers plan duplicate each other, consider dropping Spec Kit `specify`. Keep clarify as the engine's safety net for anything the brief left open. Measure it, don't guess.
+
+**Later, not in the first version:** an adversarial review and hardening stage before anything reaches `master` (two blind reviewers from different model families, a failing test required per finding, mutation testing, a stability gate). Kept out to start simple.
 
 **Next cost lever, not on by default:** Codex writes the plan and Claude reviews it at the spec gate. Up to 27% of metered cost moves to Codex, at the risk that the design leaves Claude's hands. Try it on one normal-tier feature after F2.
 

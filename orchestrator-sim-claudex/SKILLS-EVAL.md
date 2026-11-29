@@ -11,7 +11,7 @@ Sources checked: Superpowers v7.0.2, read from the copy installed in this Claude
 
 | Superpowers skill | What it does | Fit with Archon | Use? |
 |---|---|---|---|
-| brainstorming | Asks the human one question at a time, then writes a design | Interactive by design. Would need the same ask → gate → apply split as Spec Kit clarify. | Not now. Candidate replacement for Spec Kit specify + clarify after F2. |
+| brainstorming | Asks the human one question at a time, then writes a design | Interactive by design, so not inside the engine. Fits upstream: you shape the feature with it in the daytime and save the result as a GitHub issue or markdown spec. | **Yes, daytime and interactive only** |
 | writing-plans | Plan with exact files, interfaces, failing test first, "Global Constraints" and "Review Focus" sections, checkbox steps | Good. One headless node. The checkboxes make a natural `until` condition for Archon's implement loop. | **Yes**, replaces Spec Kit plan + tasks |
 | test-driven-development | Red → green → refactor discipline | Prompt material for the Codex implement node | **Yes** |
 | verification-before-completion | Don't claim done without running the check | Prompt material for implement and fix nodes | **Yes** |
@@ -46,7 +46,7 @@ Hybrid for the first run [Likely]:
 3. Superpowers TDD, verification, debugging and review text as prompt material in the Codex and review nodes.
 4. Do not load Superpowers as a plugin inside Archon nodes. Its session-start hook and its orchestration skills would compete with Archon. Read the chosen `SKILL.md` files by path from a vendored, pinned copy.
 
-At the F2 decision point, measure: did the Spec Kit spec and the Superpowers plan repeat each other? Were plan tokens lower or higher than Spec Kit's plan + tasks? If repetition is high, try a headless `brainstorming` (ask → gate → apply) and drop Spec Kit. [Guessing which way it goes]
+At the F2 decision point, measure: did the Spec Kit spec and the Superpowers plan repeat each other? Were plan tokens lower or higher than Spec Kit's plan + tasks? If repetition is high, consider dropping Spec Kit `specify` and starting from the brainstormed brief. [Guessing which way it goes]
 
 ## Licence
 

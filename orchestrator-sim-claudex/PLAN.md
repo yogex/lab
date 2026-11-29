@@ -45,6 +45,7 @@ Goal: the workflows are correct before any real feature touches them.
    - `review-pack.sh`: issue, spec, plan, full diff including migrations, `checks.json`, and the list of test files changed by fix rounds.
    - `forge.sh`: `pr-create`, `pr-checks`, `merge`, `issue-create`, with the `gh` and request-file backends.
    - `checkpoint.sh`: writes and commits `CHECKPOINT.md`.
+   - `brief.sh`: reads the input (an issue number or a `specs/briefs/*.md` path) into `brief.md`, so every later node has one format.
    - `secret-guard.sh`: masks generated secrets and fails CI if one shows in its own output.
    - `impact.sh`: keyword rule, then a Haiku node, returns Low/Medium/High per question. It can raise a rating, never lower one.
    - `triage.sh`: Haiku node that turns a failing log tail into `{check, failing_tests, kind, first_error_line}`.
@@ -58,7 +59,9 @@ Exit: F0 passes all three paths and the resume, locally and in CI. Harness merge
 
 ## Phase 2: features F1 to F4
 
-Use the issue text from `../orchestrator-sim-claude/evidence/runs/f1.txt` to `f4.txt`. Label `sim:claudex`. In order, one branch and worktree each.
+Use the issue text from `../orchestrator-sim-claude/evidence/runs/f1.txt` to `f4.txt`, so the run can sit beside the Claude run. Label `sim:claudex`. In order, one branch and worktree each. No brainstorming here: the issues already exist and no one is awake.
+
+For real features later, start with a daytime shaping session: Superpowers `brainstorming` with you in Claude Code, saved as a GitHub issue or `specs/briefs/<slug>.md`. Then hand it to the engine.
 
 For each feature:
 
