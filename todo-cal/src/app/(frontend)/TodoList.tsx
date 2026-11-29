@@ -29,6 +29,9 @@ export function TodoList({ initialTodos }: Props) {
   // Guards against a second submit before the disabled state has rendered.
   const creatingRef = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  // Ids of todos with a toggle or delete request in flight.
+  const [pending, setPending] = useState<ReadonlySet<number>>(new Set())
+  const pendingRef = useRef(new Set<number>())
   // Set after a successful add; focus is restored once the input is enabled again.
   const refocusRef = useRef(false)
 
@@ -76,6 +79,32 @@ export function TodoList({ initialTodos }: Props) {
     }
   }
 
+  function setItemPending(id: number, isPending: boolean) {
+    if (isPending) pendingRef.current.add(id)
+    else pendingRef.current.delete(id)
+    setPending(new Set(pendingRef.current))
+  }
+
+  async function handleToggle(todo: Todo) {
+    if (pendingRef.current.has(todo.id)) return
+    setItemPending(todo.id, true)
+    try {
+      const res = await fetch(`/api/todos/${todo.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ completed: !todo.completed }),
+      })
+      if (!res.ok) throw new Error(`PATCH failed: ${res.status}`)
+      const json = (await res.json()) as { doc: Todo }
+      setTodos((current) => current.map((t) => (t.id === todo.id ? json.doc : t)))
+      setError(null)
+    } catch {
+      setError(SAVE_FAILED)
+    } finally {
+      setItemPending(todo.id, false)
+    }
+  }
+
   return (
     <section className="todos">
       <form aria-label="Add todo" className="todo-form" onSubmit={handleAdd} noValidate>
@@ -106,7 +135,20 @@ export function TodoList({ initialTodos }: Props) {
       {todos.length === 0 ? <p className="todos-empty">No todos yet.</p> : null}
       <ul aria-label="Todos" className="todo-list">
         {todos.map((todo) => (
-          <li key={todo.id} className="todo-item">
+          <li
+            key={todo.id}
+            className="todo-item"
+            data-completed={todo.completed ? '' : undefined}
+          >
+            <label className="todo-check">
+              <input
+                type="checkbox"
+                aria-label={`Mark "${todo.title}" complete`}
+                checked={!!todo.completed}
+                disabled={pending.has(todo.id)}
+                onChange={() => handleToggle(todo)}
+              />
+            </label>
             <span className="todo-title">{todo.title}</span>
           </li>
         ))}

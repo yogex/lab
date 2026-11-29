@@ -110,7 +110,7 @@ description: "Task list for 001-todo-list (GitHub issue #5)"
 
 ### Tests for User Story 3 (write first, must FAIL before implementation)
 
-- [ ] T017 [P] [US3] In `todo-cal/tests/e2e/todos.spec.ts`, add `test.describe('US3 complete')` (with `clearTodos` plus `createTodo` in `beforeEach`) and these tests, which run on `desktop` and `phone`:
+- [X] T017 [P] [US3] In `todo-cal/tests/e2e/todos.spec.ts`, add `test.describe('US3 complete')` (with `clearTodos` plus `createTodo` in `beforeEach`) and these tests, which run on `desktop` and `phone`:
   - `AC4: ticking the checkbox marks the todo complete and strikes it through`: check `Mark "<title>" complete`. It `toBeChecked()` and `.todo-title` has `toHaveCSS('text-decoration-line', 'line-through')`.
   - `AC4: completed state survives a page reload`.
   - `AC4: unticking returns it to not complete and that survives a reload`: after the reload, the checkbox is unchecked and `text-decoration-line` is `none`.
@@ -119,8 +119,8 @@ description: "Task list for 001-todo-list (GitHub issue #5)"
 
 ### Implementation for User Story 3
 
-- [ ] T018 [US3] In `todo-cal/src/app/(frontend)/TodoList.tsx`, render a controlled `<input type="checkbox" aria-label={`Mark "${title}" complete`} checked={!!todo.completed}>` per item (data-model.md `Todo.completed`). On change, mark that id as pending (checkbox disabled) and send `PATCH /api/todos/:id` with `{ completed: !todo.completed }`. On 2xx, replace the item in place with `json.doc` (no re-sort). On failure, show the `Could not save. Please try again.` alert and keep the old state. Set `data-completed` on the `<li>` when `completed` is true. Follow contracts/todos-rest-api.md "Update" (AC4; FR-007, FR-012)
-- [ ] T019 [US3] In `todo-cal/src/app/(frontend)/styles.css`, add `li[data-completed] .todo-title { text-decoration: line-through; }` and give the checkbox a hit area of at least 44×44px (for example a wrapping label or padding) (AC4; FR-010)
+- [X] T018 [US3] In `todo-cal/src/app/(frontend)/TodoList.tsx`, render a controlled `<input type="checkbox" aria-label={`Mark "${title}" complete`} checked={!!todo.completed}>` per item (data-model.md `Todo.completed`). On change, mark that id as pending (checkbox disabled) and send `PATCH /api/todos/:id` with `{ completed: !todo.completed }`. On 2xx, replace the item in place with `json.doc` (no re-sort). On failure, show the `Could not save. Please try again.` alert and keep the old state. Set `data-completed` on the `<li>` when `completed` is true. Follow contracts/todos-rest-api.md "Update" (AC4; FR-007, FR-012)
+- [X] T019 [US3] In `todo-cal/src/app/(frontend)/styles.css`, add `li[data-completed] .todo-title { text-decoration: line-through; }` and give the checkbox a hit area of at least 44×44px (for example a wrapping label or padding) (AC4; FR-010)
 
 **Checkpoint**: T017 passes on `desktop` and `phone`. US1 and US2 tests still pass.
 

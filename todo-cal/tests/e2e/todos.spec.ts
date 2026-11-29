@@ -176,3 +176,80 @@ test.describe('US2 add', () => {
     expect((await listTodos(request)).totalDocs).toBe(1)
   })
 })
+
+test.describe('US3 complete', () => {
+  const title = 'Finish report'
+  const checkbox = (page: Page) =>
+    page.getByRole('checkbox', { name: `Mark "${title}" complete` })
+  const titleText = (page: Page) =>
+    todoItems(page).filter({ hasText: title }).locator('.todo-title')
+
+  test.beforeEach(async ({ request }) => {
+    await clearTodos(request)
+    await createTodo(request, title)
+  })
+
+  test('AC4: ticking the checkbox marks the todo complete and strikes it through', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await expect(checkbox(page)).not.toBeChecked()
+    await expect(titleText(page)).toHaveCSS('text-decoration-line', 'none')
+    await checkbox(page).click()
+    await expect(checkbox(page)).toBeChecked()
+    await expect(titleText(page)).toHaveCSS('text-decoration-line', 'line-through')
+  })
+
+  test('AC4: completed state survives a page reload', async ({ page, request }) => {
+    await page.goto('/')
+    await checkbox(page).click()
+    await expect(checkbox(page)).toBeEnabled()
+    await page.reload()
+    await expect(checkbox(page)).toBeChecked()
+    await expect(titleText(page)).toHaveCSS('text-decoration-line', 'line-through')
+    expect((await listTodos(request)).docs[0].completed).toBe(true)
+  })
+
+  test('AC4: unticking returns it to not complete and that survives a reload', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await checkbox(page).click()
+    await expect(checkbox(page)).toBeEnabled()
+    await page.reload()
+    await checkbox(page).click()
+    await expect(checkbox(page)).not.toBeChecked()
+    await expect(checkbox(page)).toBeEnabled()
+    await page.reload()
+    await expect(checkbox(page)).not.toBeChecked()
+    await expect(titleText(page)).toHaveCSS('text-decoration-line', 'none')
+  })
+
+  test('AC4: completing a todo does not change its position', async ({ page, request }) => {
+    await createTodo(request, 'Newer')
+    await page.goto('/')
+    await expect(todoItems(page).nth(1)).toContainText(title)
+    await checkbox(page).click()
+    await expect(checkbox(page)).toBeChecked()
+    await expect(todoItems(page).nth(0)).toContainText('Newer')
+    await expect(todoItems(page).nth(1)).toContainText(title)
+    await page.reload()
+    await expect(todoItems(page).nth(0)).toContainText('Newer')
+    await expect(todoItems(page).nth(1)).toContainText(title)
+  })
+
+  test('AC4: a failed toggle shows an error and leaves the checkbox unchanged', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/')
+    await page.route('**/api/todos/*', (route) =>
+      route.request().method() === 'PATCH' ? route.fulfill({ status: 500 }) : route.fallback(),
+    )
+    await checkbox(page).click()
+    await expect(appAlert(page)).toHaveText('Could not save. Please try again.')
+    await expect(checkbox(page)).not.toBeChecked()
+    await expect(titleText(page)).toHaveCSS('text-decoration-line', 'none')
+    expect((await listTodos(request)).docs[0].completed).toBe(false)
+  })
+})
