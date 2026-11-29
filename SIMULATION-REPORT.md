@@ -50,7 +50,7 @@ Times are UTC. Durations come from Archon node records (`evidence/archon/runs/`)
 
 ## Simulated decisions and approvals
 
-[C27] Every gate answer is logged in `decisions/SIMULATED.md`, rows D0–D25 (26 rows): 14 clarify answers across F1–F4, 4 spec approvals, 4 merge decisions, 2 fix-round calls, and the branch and harness choices. **Please confirm or overturn each row.** These are the rows I'd look at first (**judgement**):
+[C27] Every gate answer is logged in `decisions/SIMULATED.md`, rows D0–D25 (26 rows, plus D26–D28 added after verification): 14 clarify answers across F1–F4, 4 spec approvals, 4 merge decisions, 2 fix-round calls, and the branch and harness choices. **Please confirm or overturn each row.** These are the rows I'd look at first (**judgement**):
 
 - **D21:** every self-registered user can open `/admin`, limited by owner-only rules. I recommend overturning this and restricting `/admin` to a flag you set by hand.
 - **D20:** 7-day sessions. Fine for a todo app, but `COOKIE_SECURE=0` turns off `Secure` even in production (`Users.ts`) [C28].
