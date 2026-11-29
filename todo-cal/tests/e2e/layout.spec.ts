@@ -192,8 +192,11 @@ test.describe('F3 phone layout', () => {
     await expect(panel).toBeVisible()
     await expect(panel).toContainText('No todos on this day.')
     await expect(panel.getByRole('listitem')).toHaveCount(0)
-    // Next's route announcer is an empty `alert`; no alert may carry an error message.
-    await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0)
+    // No alert may carry an error message. Next's route announcer (an `alert` that may read the
+    // page heading after a soft navigation) is not an error, so it is excluded by its id.
+    await expect(
+      page.locator('[role="alert"]:not(#__next-route-announcer__)').filter({ hasText: /\S/ }),
+    ).toHaveCount(0)
     await expect(page.getByRole('table', { name: 'November 2026' })).toBeVisible()
   })
 

@@ -74,16 +74,18 @@ export function CalendarView({ todos, month, day: rawDay }: Props) {
 
   const weeks = buildMonthGrid(shown)
   const selectedItems = selected ? (byDate.get(selected) ?? []) : []
+  // Links use prefetch={false}: these pages are dynamic, and viewport prefetches of ~35 links
+  // are aborted on navigation, which WebKit reports as page errors.
   const monthHref = (delta: number) => `/calendar?month=${formatMonth(addMonths(shown, delta))}`
 
   return (
     <section className="calendar">
       <div className="calendar-header">
-        <Link href={monthHref(-1)} className="calendar-nav" aria-label="Previous month">
+        <Link href={monthHref(-1)} prefetch={false} className="calendar-nav" aria-label="Previous month">
           ‹ Prev
         </Link>
         <h2 id="calendar-heading">{monthLabel(shown)}</h2>
-        <Link href={monthHref(1)} className="calendar-nav" aria-label="Next month">
+        <Link href={monthHref(1)} prefetch={false} className="calendar-nav" aria-label="Next month">
           Next ›
         </Link>
       </div>
@@ -124,6 +126,7 @@ export function CalendarView({ todos, month, day: rawDay }: Props) {
                     <Link
                       href={dayHref(shown, day.date)}
                       scroll={false}
+                      prefetch={false}
                       className="calendar-day-link"
                       aria-label={label}
                       aria-current={isSelected ? 'true' : undefined}

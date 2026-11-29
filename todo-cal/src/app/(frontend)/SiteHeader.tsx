@@ -14,7 +14,7 @@ export function SiteHeader() {
       <span className="site-name">Todo + Calendar</span>
       <nav aria-label="Main" className="site-nav">
         {NAV_LINKS.map(({ label, href }) => (
-          <Link key={href} href={href} aria-current={isCurrentPath(pathname, href) ? 'page' : undefined}>
+          <Link key={href} href={href} prefetch={false} aria-current={isCurrentPath(pathname, href) ? 'page' : undefined}>
             {label}
           </Link>
         ))}
