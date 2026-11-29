@@ -151,12 +151,13 @@ description: "Task list for 001-todo-list (GitHub issue #5)"
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T023 [P] In `todo-cal/tests/e2e/todos.spec.ts`, add tests that run on `desktop` and `phone`:
+- [X] T023 [P] In `todo-cal/tests/e2e/todos.spec.ts`, add tests that run on `desktop` and `phone`:
   - `AC2: no horizontal scroll and 44px touch targets with a long title`: create a 200-character title with no spaces. `document.documentElement.scrollWidth <= clientWidth`, and the `boundingBox()` of the checkbox hit area, `Add` and `Delete "<title>"` is at least 44×44 (FR-010, SC-004).
   - `AC3: markup in a title is shown as plain text`: add `<b>x</b>`. The listitem text equals the literal string and there is no `b` element inside it. (AC2–AC5; FR-010)
-- [ ] T024 Confirm every test title in `todo-cal/tests/unit/todoTitle.test.ts` and `todo-cal/tests/e2e/todos.spec.ts` starts with `ACn:`, and that AC1–AC6 are each covered at least once (AC6; Constitution I)
-- [ ] T025 Run the full gate `scripts/checks.sh` from the repo root (install with frozen lockfile, typecheck, lint, unit, Playwright `desktop` + `phone`, secret scan). Fix failures without skipping, deleting or weakening tests. Check that `git status` shows no `.env` or `*.db` files and that `pnpm generate:types` produces no diff (AC1–AC6; Constitution II, IV)
-- [ ] T026 Walk through the manual scenarios in `specs/001-todo-list/quickstart.md`, including the `curl` server-validation check and the 375px DevTools check (AC1–AC5; SC-001–SC-004)
+- [X] T024 Confirm every test title in `todo-cal/tests/unit/todoTitle.test.ts` and `todo-cal/tests/e2e/todos.spec.ts` starts with `ACn:`, and that AC1–AC6 are each covered at least once (AC6; Constitution I)
+- [X] T025 Run the full gate `scripts/checks.sh` from the repo root (install with frozen lockfile, typecheck, lint, unit, Playwright `desktop` + `phone`, secret scan). Fix failures without skipping, deleting or weakening tests. Check that `git status` shows no `.env` or `*.db` files and that `pnpm generate:types` produces no diff (AC1–AC6; Constitution II, IV)
+- [X] T026 Walk through the manual scenarios in `specs/001-todo-list/quickstart.md`, including the `curl` server-validation check and the 375px DevTools check (AC1–AC5; SC-001–SC-004)
+  - Done headless (approved by the human): the `curl` check against `next start` returned HTTP 400 with `errors[0].data.errors[0].message = "Title is required"`, and `GET /api/todos` then showed `totalDocs: 0`. The manual browser walkthrough (scenarios 1–4 and the 375px DevTools check) is covered by the Playwright `desktop` and `phone` projects. `AC2: no horizontal scroll and 44px touch targets with a long title` also checks for no horizontal scroll at exactly 375px.
 
 ---
 

@@ -305,3 +305,60 @@ test.describe('US4 delete', () => {
     expect((await listTodos(request)).totalDocs).toBe(2)
   })
 })
+
+test.describe('Polish', () => {
+  test.beforeEach(async ({ request }) => {
+    await clearTodos(request)
+  })
+
+  test('AC2: no horizontal scroll and 44px touch targets with a long title', async ({
+    page,
+    request,
+  }) => {
+    const long = 'w'.repeat(200)
+    await createTodo(request, long)
+    await page.goto('/')
+    await expect(todoItems(page)).toHaveCount(1)
+
+    const expectNoHorizontalScroll = async () => {
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }))
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth)
+    }
+    // At the project's own viewport, then at the 375px minimum phone width.
+    await expectNoHorizontalScroll()
+    await page.setViewportSize({ width: 375, height: 812 })
+    await expectNoHorizontalScroll()
+
+    const checkboxHitArea = page
+      .getByRole('checkbox', { name: `Mark "${long}" complete` })
+      .locator('xpath=ancestor::label[1]')
+    const targets = [
+      checkboxHitArea,
+      page.getByRole('form', { name: 'Add todo' }).getByRole('button', { name: 'Add' }),
+      page.getByRole('button', { name: `Delete "${long}"` }),
+    ]
+    for (const target of targets) {
+      const box = await target.boundingBox()
+      expect(box, 'target is rendered').not.toBeNull()
+      expect(box!.width).toBeGreaterThanOrEqual(44)
+      expect(box!.height).toBeGreaterThanOrEqual(44)
+    }
+    const inputBox = await newTodoInput(page).boundingBox()
+    expect(inputBox!.height).toBeGreaterThanOrEqual(44)
+  })
+
+  test('AC3: markup in a title is shown as plain text', async ({ page }) => {
+    await page.goto('/')
+    await newTodoInput(page).fill('<b>x</b>')
+    await newTodoInput(page).press('Enter')
+    await expect(todoItems(page)).toHaveCount(1)
+    await expect(todoItems(page).first().locator('.todo-title')).toHaveText('<b>x</b>')
+    await expect(todoItems(page).first().locator('b')).toHaveCount(0)
+    await page.reload()
+    await expect(todoItems(page).first().locator('.todo-title')).toHaveText('<b>x</b>')
+    await expect(todoItems(page).first().locator('b')).toHaveCount(0)
+  })
+})
