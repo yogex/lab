@@ -59,7 +59,24 @@ Do not start the exercise until they pass. Record every check in `PREFLIGHT.md` 
 - Lock the verifier prompt (text at the end of this file): write it to `verification/VERIFIER_PROMPT.md`, commit it with the message "Lock verifier prompt", and record the commit SHA and sha256 in `PREFLIGHT.md`. The correct sha256 is `073efdc81edc6bca733825c3512c0eefbc402bd212ae62446136c3addf8a85aa`. Never edit the file afterwards.
 - Optional, note any degradation: Lighthouse against a local page; reading Archon's run-history database (SQLite) with sqlite3.
 
-Run `codex exec` first. The earlier attempt hit "access token could not be refreshed". If a required check still fails after 2 attempts, write NO-GO with the exact error and a suggested fix, open an issue titled "Preflight: NO-GO", and stop. Otherwise write GO with the mode and verifier method, clean up scratch folders, and continue.
+Run `codex exec` first. The earlier attempt hit "access token could not be refreshed".
+
+**Substitutes.** Most required checks have an allowed substitute. A check that passes via its substitute counts as a pass. Record it as "pass via substitute" and say what was lost.
+
+- GitHub write access: if `gh` or `git push` is refused, use another authenticated GitHub tool (for example a connector). The probe branch may use any name the environment lets you push.
+- GitHub Actions: if no probe branch can be created, start the trivial workflow on `simulation/codex`, path-filtered or by `workflow_dispatch`.
+- Playwright WebKit: if it cannot launch here, it runs in CI only. Chromium must still pass locally.
+- Secret scanner: any maintained scanner counts, installed any way that works.
+- Spec Kit: if the official repo cannot be cloned, install it from a release archive, a package, or the environment's setup script. If `codex exec` cannot authenticate, you run its commands yourself, as in MODE B.
+- Archon codex provider: MODE B, as above.
+- Verifier: a subagent given only the verifier prompt. If neither a new session nor a subagent can start, record the verifier as pending. It runs in G5 once authentication works. This is not a NO-GO.
+- Discovery inside `orchestrator-sim-codex/`: explicit flags such as `--folder` or `--cwd` count as a pass.
+
+These have no substitute: Node tooling, the scratch Payload app, Chromium, Archon install, doctor, bash workflow and CLI gate, and the verifier lock.
+
+**Attempts.** An attempt that fails because of a mistake in your own command (a wrong flag, `curl` without `-L`) does not count. Fix it and retry.
+
+**GO / NO-GO.** Write NO-GO only if a required check fails after 2 attempts and its substitute also fails, or it has no substitute. Then give the exact error and a suggested fix, open an issue titled "Preflight: NO-GO", and stop. Otherwise write GO with the mode, the verifier method and every substitute used, clean up scratch folders, and continue.
 
 ### G2. A build engine that takes one issue to a reviewed PR
 
