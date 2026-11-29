@@ -44,3 +44,8 @@ Run the complete G1 matrix in [PREFLIGHT.md](PREFLIGHT.md) with fresh disposable
 - Updated G1 **GO (Mode B)**. Disposable CI succeeded on the exact probe head and enabled WebKit in CI. Branch, issue, label and Actions deletions verified. Provider failure was authentication only. Standalone verification remains pending, with a fresh subagent readiness check completed.
 - Bash `6fe26c2b-dc1f-4789-b89d-ba49fc5aab76`, echo gate `7a289787-78bb-4441-9ba8-0614261fb101` completed. Provider run `c8a69d70-891a-43bc-9b85-19fd55f2ec7e` failed authentication. No feature issues or PRs yet.
 - Next G2 gate: implement and dry-run the build, ship, CI-fix and eval harness before starting F1. Inspect the current integration head with `git log -3 --oneline` and begin from the committed GO recorded in `orchestrator-sim-codex/PREFLIGHT.md`.
+
+## G2 validation
+
+- Shared baseline checks pass after correcting the generated Next ESLint configuration. Stub rehearsal covered NO-GO, eligible merge, rejected review, red CI, fix handoff, F4 park and eval.
+- Live local fixture run `10fea9cc-31c3-4d08-8da0-f95a757666d4` paused at `spec-handoff`. Its fixture spec files are committed in the local disposable worktree. Resume with `SIM_STATE=/workspace/scratch/codex-g1-rerun/resume-rehearsal scripts/archon.sh approve 10fea9cc-31c3-4d08-8da0-f95a757666d4 'Fixture specification ready'`.

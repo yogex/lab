@@ -1,0 +1,7 @@
+no-go	cancelled	g1,no-go
+normal-merge	completed	g1,checks,review,pull-request,ci,merge-gate,merge
+review-rejected	cancelled	g1,checks,review,rejected-review
+ci-red	cancelled	g1,checks,review,pull-request,ci,ci-red
+fix-handoff	completed	reserve,repair,validate
+f4-park	cancelled	g1,worktree,park-high
+eval	completed	g1,journeys,scorecard,publish
