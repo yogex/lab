@@ -1,0 +1,26 @@
+import { defineConfig, devices } from '@playwright/test'
+
+const PORT = Number(process.env.E2E_PORT || 3100)
+
+// Desktop and phone, each on Chromium and WebKit. The app is a production build
+// (`pnpm build` runs before e2e in the checks), started fresh for the run.
+export default defineConfig({
+  testDir: './tests/e2e',
+  forbidOnly: !!process.env.CI,
+  retries: 0, // a retry would hide a flaky test; flakes must fail
+  workers: process.env.CI ? 2 : undefined,
+  reporter: [['list'], ['json', { outputFile: 'test-results/e2e.json' }]],
+  use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
+  projects: [
+    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'phone-chromium', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop-webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'phone-webkit', use: { ...devices['iPhone 14'] } },
+  ],
+  webServer: {
+    command: `pnpm start -p ${PORT}`,
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+})
