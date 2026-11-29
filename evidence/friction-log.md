@@ -15,3 +15,4 @@
 - F2 run 2c1c1235: include: namespaces node ids (ship__review) -> verdict didn't find review -> cancelled. Recovery: bengine-ship 47c9c76c re-ran checks (40.5s) + review (43.5s).
 - archon approve/answer runs continuation inline; "Exit 1" from approve when the resumed run ends non-success (f2-cont2.log).
 - USAGE LIMIT 04:40 -> 08:10 UTC (~3.5h). Archon paused F3 run c14a9d76 at `tasks` with a typed quota error. Orchestrator (me) also stopped, so CHECKPOINT.md rule could not be followed in the moment.
+- eval run c804d46c-c6b4-45bc-bd8e-1ecbdfe1324b used scripts/eval from the worktree (base branch), not from --workflow-source; --workflow-source covers only .archon/. Re-ran after landing harness PR.

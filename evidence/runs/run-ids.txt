@@ -11,3 +11,4 @@ f3-cifix1 e70cc8cf-af35-48ba-9853-bc0331458c69 (first launch 2046e217 refused: b
 f3-ship 223590aa-f532-4bd2-b7bd-2540def8c206 (re-review after CI fix round)
 f4 c5ed186e-7d3c-4527-bb9c-1e0d098009d3
 eval-trial 11c9a0ff-f434-41ab-868d-ca38d918423a
+eval-final-1 c804d46c-c6b4-45bc-bd8e-1ecbdfe1324b (superseded: stale scripts/eval on base)
