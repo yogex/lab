@@ -2,6 +2,7 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
 
+import { ownTodosFindArgs } from '@/lib/owner'
 import { requireUser } from '@/lib/session'
 
 import { CalendarView, type CalendarTodo } from './CalendarView'
@@ -27,7 +28,8 @@ export default async function CalendarPage({ searchParams }: Props) {
 
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
-    collection: 'todos',
+    // As the signed-in user, with access control on: only their own todos (FR-013).
+    ...ownTodosFindArgs(user),
     where: { dueDate: { exists: true } },
     sort: ['dueDate', 'createdAt', 'id'],
     limit: 0,

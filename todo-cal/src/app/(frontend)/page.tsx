@@ -2,6 +2,7 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
 
+import { ownTodosFindArgs } from '@/lib/owner'
 import { requireUser } from '@/lib/session'
 
 import { TodoList } from './TodoList'
@@ -15,7 +16,8 @@ export default async function HomePage() {
   const user = await requireUser('/')
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
-    collection: 'todos',
+    // As the signed-in user, with access control on: only their own todos (FR-013).
+    ...ownTodosFindArgs(user),
     sort: ['-createdAt', '-id'],
     limit: 0,
     pagination: false,

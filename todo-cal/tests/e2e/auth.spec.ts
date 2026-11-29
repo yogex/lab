@@ -226,6 +226,15 @@ test.describe('F4 sign-out and header', () => {
     expect(((await me.json()) as { user: unknown }).user).toBeNull()
     await old.dispose()
   })
+  test('AC1: a list action after the session ends shows the session-ended message', async ({ page, context }) => {
+    await page.goto('/')
+    await expect(page.getByRole('form', { name: 'Add todo' })).toBeVisible()
+    await context.clearCookies()
+    await page.getByRole('textbox', { name: 'New todo' }).fill('After expiry')
+    await page.getByRole('button', { name: 'Add' }).click()
+    await expect(alertOf(page)).toContainText('Your session has ended. Please sign in again.')
+    await expect(alertOf(page).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in?next=/')
+  })
 })
 
 test.describe('F4 page gating', () => {

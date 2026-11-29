@@ -155,6 +155,7 @@ export interface Todo {
    * YYYY-MM-DD
    */
   dueDate?: string | null;
+  owner?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -263,6 +264,7 @@ export interface TodosSelect<T extends boolean = true> {
   title?: T;
   completed?: T;
   dueDate?: T;
+  owner?: T;
   updatedAt?: T;
   createdAt?: T;
 }

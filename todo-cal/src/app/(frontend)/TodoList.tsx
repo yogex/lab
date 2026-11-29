@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 
+import { SESSION_EXPIRED } from '@/lib/authMessages'
 import { DUE_DATE_MESSAGE, normalizeDueDate, validateDueDate } from '@/lib/dueDate'
 import { normalizeTodoTitle, validateTodoTitle } from '@/lib/todoTitle'
 import type { Todo } from '@/payload-types'
@@ -9,6 +10,11 @@ import type { Todo } from '@/payload-types'
 type Props = { initialTodos: Todo[] }
 
 const SAVE_FAILED = 'Could not save. Please try again.'
+
+/** 401/403: the session is gone (expired or signed out elsewhere), F4 research.md R10. */
+function isSessionEnded(res: Response): boolean {
+  return res.status === 401 || res.status === 403
+}
 
 type ErrorBody = { errors?: { data?: { errors?: { message?: string }[] } }[] }
 
@@ -74,6 +80,8 @@ export function TodoList({ initialTodos }: Props) {
         setTitle('')
         setDueDate('')
         refocusRef.current = true
+      } else if (isSessionEnded(res)) {
+        setError(SESSION_EXPIRED)
       } else if (res.status === 400) {
         setError((await firstFieldMessage(res)) ?? SAVE_FAILED)
       } else {
@@ -102,6 +110,10 @@ export function TodoList({ initialTodos }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ completed: !todo.completed }),
       })
+      if (isSessionEnded(res)) {
+        setError(SESSION_EXPIRED)
+        return
+      }
       if (!res.ok) throw new Error(`PATCH failed: ${res.status}`)
       const json = (await res.json()) as { doc: Todo }
       setTodos((current) => current.map((t) => (t.id === todo.id ? json.doc : t)))
@@ -118,6 +130,10 @@ export function TodoList({ initialTodos }: Props) {
     setItemPending(todo.id, true)
     try {
       const res = await fetch(`/api/todos/${todo.id}`, { method: 'DELETE' })
+      if (isSessionEnded(res)) {
+        setError(SESSION_EXPIRED)
+        return
+      }
       if (!res.ok) throw new Error(`DELETE failed: ${res.status}`)
       setTodos((current) => current.filter((t) => t.id !== todo.id))
       setError(null)
@@ -166,6 +182,12 @@ export function TodoList({ initialTodos }: Props) {
       {error ? (
         <p role="alert" className="todo-alert">
           {error}
+          {error === SESSION_EXPIRED ? (
+            <>
+              {' '}
+              <a href="/sign-in?next=/">Sign in</a>
+            </>
+          ) : null}
         </p>
       ) : null}
       {todos.length === 0 ? <p className="todos-empty">No todos yet.</p> : null}
