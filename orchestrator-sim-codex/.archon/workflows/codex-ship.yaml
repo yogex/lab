@@ -1,0 +1,61 @@
+name: codex-ship
+description: Check, review, open the PR, observe CI, and release the exact eligible normal-tier head.
+provider: codex
+nodes:
+  - id: g1
+    bash: python3 scripts/engine.py preflight
+  - id: no-go
+    depends_on: [g1]
+    when: "$g1.output.status != 'go'"
+    cancel: Strict preflight has not issued GO.
+  - id: checks
+    depends_on: [g1]
+    when: "$g1.output.status == 'go'"
+    bash: python3 scripts/engine.py check
+  - id: local-red
+    depends_on: [checks]
+    when: "$checks.output.status == 'red'"
+    cancel: Local checks failed. Start codex-ci-fix using the same feature state.
+  - id: budget
+    depends_on: [checks]
+    when: "$checks.output.status == 'blocked'"
+    cancel: Feature is blocked after exhausting the shared fix budget.
+  - id: review
+    depends_on: [checks]
+    when: "$checks.output.status == 'green'"
+    bash: python3 scripts/engine.py review
+  - id: rejected-review
+    depends_on: [review]
+    when: "$review.output.status == 'changes_requested'"
+    cancel: Fresh reviewer requested changes. Use the existing branch and obtain a new exact-head ruling.
+  - id: blocked-review
+    depends_on: [review]
+    when: "$review.output.status == 'blocked'"
+    cancel: Fresh tool-restricted reviewer is unavailable.
+  - id: pull-request
+    depends_on: [review]
+    when: "$review.output.status == 'approve'"
+    bash: python3 scripts/engine.py pr
+  - id: ci
+    depends_on: [pull-request]
+    bash: python3 scripts/engine.py ci
+  - id: ci-red
+    depends_on: [ci]
+    when: "$ci.output.status == 'red'"
+    cancel: Exact-head CI failed. Start codex-ci-fix using the same feature state.
+  - id: ci-blocked
+    depends_on: [ci]
+    when: "$ci.output.status == 'blocked'"
+    cancel: CI polling deadline reached.
+  - id: merge-gate
+    depends_on: [ci]
+    when: "$ci.output.status == 'green'"
+    wait:
+      form: approval
+      attention: |
+        Confirm the normal-tier PR targets simulation/codex, its head matches
+        fresh approval, and required CI is green for that exact head.
+  - id: merge
+    depends_on: [merge-gate]
+    when: "$merge-gate.output.decision == 'approve'"
+    bash: python3 scripts/engine.py merge

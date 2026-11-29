@@ -1,0 +1,9 @@
+Verifier prompt lock commit: 16ac6745a9da0d5d5ca89b21a146d1c1652d02d8.
+Expected digest: 073efdc81edc6bca733825c3512c0eefbc402bd212ae62446136c3addf8a85aa.
+Independent verification is pending at report assembly.
+Compared the lock blob and HEAD before starting the verifier; digest matched.
+Scoped gateway: read-only repository, GitHub GET, jq and SQLite tools. Findings creation and a commit are limited to the exact findings path.
+A gateway test rejected direct access to .git/config and read the simulation report.
+Fresh session 01a22937-825a-7811-a18b-e3af29707949 received the locked bytes as the only prompt.
+Provider result: Your access token could not be refreshed because you have since logged out or signed in to another account. Please sign in again.
+No findings or audit counts. Subsequent additions remain unchecked.

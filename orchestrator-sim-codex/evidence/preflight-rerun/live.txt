@@ -1,0 +1,14 @@
+Rerun: current master ea83947350278b3149e28dad0926c05607d6d8c4; integration merge b565b676916e129a3b271bc832a0e00919cc0041.
+Codex state write/read/delete verified using a temporary file. npm registry HTTP 200.
+Node v24.22.3, npm 11.19.1, Payload CLI v3.94.2.
+Scaffold ran with explicit SQLite settings without a TTY. Migration 20261129_205655_g1_rerun applied, status Yes.
+Read-only node:sqlite query confirmed one recorded migration and media table.
+Production build succeeded. /api/media direct HTTP 200 with docs [] and totalDocs 0.
+Playwright 1.65.1 native Chromium: trivial title check and production HTTP 200 with valid JSON.
+Playwright 1.65.1 native WebKit: successful host-validated headless title test in GitHub Actions only.
+Gitleaks 8.30.1 downloaded from the pinned redirected release archive. Redacted scratch scan exited 0.
+Spec Kit 1.4.5 installed from the official release archive. specify init generated .agents/skills in the deliverable subfolder.
+Spec Kit create-new-feature.sh --dry-run --json resolved specs/001-preflight-marker/spec.md within the subfolder.
+Disposable label codex-g1-rerun-7e34a27 verified HTTP 404 after deletion.
+Disposable issue #27 verified HTTP 410 after GraphQL deletion.
+Disposable branch codex-g1-rerun-7e34a27 deleted after terminal Actions result. Exact remote ref verified absent.

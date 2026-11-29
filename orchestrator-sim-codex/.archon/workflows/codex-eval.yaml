@@ -1,0 +1,23 @@
+name: codex-eval
+description: Assess the integrated production app and summarize Archon run history.
+provider: codex
+nodes:
+  - id: g1
+    bash: python3 scripts/engine.py preflight
+  - id: no-go
+    depends_on: [g1]
+    when: "$g1.output.status != 'go'"
+    cancel: Strict preflight has not issued GO.
+  - id: journeys
+    depends_on: [g1]
+    when: "$g1.output.status == 'go'"
+    bash: python3 scripts/eval.py journeys
+  - id: lighthouse
+    depends_on: [journeys]
+    bash: python3 scripts/eval.py lighthouse
+  - id: scorecard
+    depends_on: [lighthouse]
+    bash: python3 scripts/eval.py scorecard
+  - id: publish
+    depends_on: [scorecard]
+    bash: python3 scripts/eval.py publish

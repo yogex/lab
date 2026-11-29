@@ -1,0 +1,7 @@
+:root {
+  color: #202a2b;
+  background: #f5f5ec;
+  font-family: system-ui, sans-serif;
+}
+body { margin: 0; }
+main { width: min(100% - 2rem, 42rem); margin: 4rem auto; }

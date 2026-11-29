@@ -1,0 +1,43 @@
+name: Codex simulation
+on:
+  pull_request:
+    branches: [simulation/codex, master]
+    paths:
+      - 'orchestrator-sim-codex/**'
+      - '.github/workflows/orchestrator-sim-codex.yml'
+permissions:
+  contents: read
+jobs:
+  checks:
+    name: Codex simulation checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      SIM_WEBKIT: '1'
+      CHECKS_BASE: origin/master
+    steps:
+      - name: Fetch and verify the exact PR head
+        env:
+          SIM_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          [[ "$SIM_PR_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          git init --quiet .
+          git remote add origin https://github.com/yogex/lab.git
+          timeout -k 5s 90s git fetch --no-recurse-submodules origin \
+            refs/heads/master:refs/remotes/origin/master \
+            "$SIM_PR_HEAD:refs/remotes/origin/simulation-ci-head"
+          git -c core.hooksPath=/dev/null -c submodule.recurse=false checkout --detach refs/remotes/origin/simulation-ci-head
+          test "$(git rev-parse HEAD)" = "$SIM_PR_HEAD"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+      - name: Install Playwright native dependencies and browsers
+        run: npx --yes --package=playwright@1.65.1 playwright install --with-deps chromium webkit
+      - name: Install Gitleaks
+        run: |
+          scanner=$(mktemp -d)
+          curl -fLsS https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar -xz -C "$scanner" gitleaks
+          echo "$scanner" >>"$GITHUB_PATH"
+      - name: Run shared checks
+        run: bash orchestrator-sim-codex/scripts/checks.sh

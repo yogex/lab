@@ -1,0 +1,8 @@
+Gitleaks 8.30.1 ran with full redaction.
+Archived tracked worktree prior to final handoff: exit 0, zero matches.
+All local Git refs: exit 0, 203 commits scanned, zero matches.
+Archived simulation evidence: exit 0, zero matches.
+Archived evidence scan scope excludes GitHub raw logs and provider-managed session logs.
+Disposable G1 branch, label, issue and Actions record deletion were verified.
+Local rehearsal branch and worktree were deleted.
+Feature branches are deliverables retained on the remote. There are no feature PRs.

@@ -1,0 +1,35 @@
+{
+  "ok": false,
+  "checks": [
+    {
+      "name": "install",
+      "status": "pass",
+      "seconds": 23
+    },
+    {
+      "name": "typecheck",
+      "status": "pass",
+      "seconds": 5
+    },
+    {
+      "name": "lint",
+      "status": "pass",
+      "seconds": 3
+    },
+    {
+      "name": "unit",
+      "status": "pass",
+      "seconds": 7
+    },
+    {
+      "name": "e2e",
+      "status": "fail",
+      "seconds": 29
+    },
+    {
+      "name": "secrets",
+      "status": "pass",
+      "seconds": 1
+    }
+  ]
+}

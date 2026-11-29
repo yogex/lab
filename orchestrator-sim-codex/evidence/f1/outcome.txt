@@ -1,0 +1,8 @@
+Candidate: 75dcead66b8590f5dcd71c8582a5d210dfff76c4
+1. b157fb26-80fa-4605-8494-bd14437e7e0a: TS7006 in the Payload validator; local-red.
+2. c96ea79c-e059-4990-bd4b-d9bbbaf30429: Playwright strict-mode alert ambiguity; local-red.
+3. d392e9cd-6719-4a4e-a819-f2b6b95fbab6: all six local categories passed.
+Final Playwright ran four baseline repetitions and four F1 repetitions. All eight passed.
+The final repair changed tests/e2e/todo.spec.ts. The exact expected error text assertion was retained.
+Tool-restricted review session 01a2292e-c28a-7f10-8385-e40a6067f181 failed Codex token refresh.
+No review verdict, CI run, PR or merge. The ship workflow cancelled at blocked-review.

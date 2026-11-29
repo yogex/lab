@@ -1,0 +1,10 @@
+Codex smoke session 01a22916-4362-75c3-b30f-aec4d355849d: turn.failed.
+Standalone subfolder probe with --ignore-user-config, 01a22918-aab3-7012-bc37-72beecc1b14e: turn.failed.
+Both: Your access token could not be refreshed because you have since logged out or signed in to another account. Please sign in again.
+Archon release binary and matching provider version 0.17.1, commit 4bc397da.
+ARCHON_TELEMETRY_DISABLED=1, native CLI selected with CODEX_BIN_PATH. Doctor: All checks passed.
+Explicit folder registration listed pf-bash, pf-gate and pf-prompt.
+Live GitHub Bash 6fe26c2b-dc1f-4789-b89d-ba49fc5aab76: exact repo and push permission verified.
+Echo gate 7a289787-78bb-4441-9ba8-0614261fb101: paused, CLI approval, after-gate-approved.
+Actual provider c8a69d70-891a-43bc-9b85-19fd55f2ec7e: same token refresh error after echo gate.
+A no-history subagent returned the G1 readiness marker. The final verifier still needs the locked prompt and properly limited permissions.

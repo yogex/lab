@@ -1,0 +1,7 @@
+Spec Kit official release tag identified as v1.4.5 from github.com/github/spec-kit/releases/latest.
+Official origin git ls-remote failed: could not read Username for 'https://github.com': No such device or address.
+Official origin clone retry at v1.4.5 with unrelated Git credentials disabled failed with the same error.
+Trusted checkout and headless Spec Kit invocation were blocked.
+Pinned Gitleaks install attempt 1: go install returned Go: Unknown option: install.
+Pinned release archive attempt 2: download produced a zero-byte file; tar reported gzip: stdin: unexpected end of file.
+The release download lacked redirect following. Neither scanner initialization nor the dedicated history scan ran.

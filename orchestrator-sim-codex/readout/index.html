@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex SDLC simulation readout</title>
+<style>
+:root{color-scheme:light;--bg:#f1f5f5;--surface:#fff;--text:#192c30;--muted:#50636b;--line:#cfdbde;--accent:#136b66}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 system-ui,sans-serif}
+.wrap{max-width:64rem;margin:auto;padding-inline:clamp(1rem,4vw,2rem)}
+header{padding-block:2rem 1.4rem}
+h1,h2,h3{line-height:1.12;margin:0 0 .6rem;letter-spacing:-.025em}
+h1{font-size:clamp(1.8rem,6vw,3rem)}
+p{margin:.4rem 0 1rem}
+header p,.muted{color:var(--muted)}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line)}
+[role=tablist]{display:flex;gap:.35rem;overflow-x:auto;padding-block:.25rem 0}
+[role=tab]{border:0;border-bottom:3px solid transparent;background:transparent;padding:.7rem .8rem;white-space:nowrap;text-decoration:none;color:var(--muted);font:inherit;cursor:pointer}
+[role=tab][aria-selected=true]{border-bottom-color:var(--accent);color:var(--text);font-weight:650}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+main{padding-block:1.6rem 3rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:.65rem;padding:clamp(.85rem,3vw,1.35rem);margin:1rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem}
+.grid .card{margin:0}
+.metric{font-size:1.85rem;font-weight:720;line-height:1.2}
+.overflow{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{padding:.55rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+thead{color:var(--muted)}
+a{color:var(--accent);text-underline-offset:.16em}
+li+li{margin-top:.55rem}
+fieldset{margin:0 0 .9rem;padding:.75rem;border:1px solid var(--line);border-radius:.4rem}
+label{display:block;min-height:34px}
+output{display:block;padding:.85rem;border-left:4px solid var(--accent);background:#e1f2ef}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Codex SDLC simulation</h1>
+  <p>GO in Mode B under the updated brief. F1 passed local checks and stopped at fresh review.</p>
+</header>
+<nav aria-label="Readout sections"><div class="wrap" role="tablist">
+  <button type="button" role="tab" id="tab-outcome" aria-controls="outcome" aria-selected="true">Outcome</button>
+  <button type="button" role="tab" id="tab-tradeoffs" aria-controls="tradeoffs" aria-selected="false" tabindex="-1">Trade-offs</button>
+  <button type="button" role="tab" id="tab-improvements" aria-controls="improvements" aria-selected="false" tabindex="-1">Improvements</button>
+  <button type="button" role="tab" id="tab-path" aria-controls="path" aria-selected="false" tabindex="-1">Path forward</button>
+  <button type="button" role="tab" id="tab-apply" aria-controls="apply" aria-selected="false" tabindex="-1">Apply to the real startup</button>
+</div></nav>
+<main class="wrap">
+  <section id="outcome" role="tabpanel" tabindex="0" aria-labelledby="tab-outcome">
+    <h2>Outcome</h2>
+    <div class="grid">
+      <div class="card"><div class="metric" id="merged"></div>Features merged</div>
+      <div class="card"><div class="metric" id="f1-tests"></div>F1 candidate Playwright checks</div>
+      <div class="card"><div class="metric" id="journeys"></div>Integrated product journeys</div>
+    </div>
+    <div class="card overflow"><table>
+      <thead><tr><th>Feature</th><th>Issue</th><th>Disposition</th></tr></thead>
+      <tbody id="features"></tbody>
+    </table></div>
+    <p>Independent verification is pending. The green candidate results are from local Chromium.</p>
+  </section>
+  <section id="tradeoffs" role="tabpanel" tabindex="0" aria-labelledby="tab-tradeoffs" hidden>
+    <h2>Trade-offs</h2>
+    <div class="card">
+      <h3>Coverage and operating mode</h3>
+      <p>Claude's Mode A run merged F1–F3 and left an open F4 PR for the owner. In this Mode B run, Codex performed the code and specification handoffs. The independent review gate stopped F1, and the integrated app stayed at its baseline. The different feature coverage and intervention make duration and cost unsuitable for a direct comparison.</p>
+      <p>Local Chromium exercised F1 on desktop and phone. Native WebKit passed a disposable CI smoke. The F1 candidate had no feature CI run.</p>
+    </div>
+  </section>
+  <section id="improvements" role="tabpanel" tabindex="0" aria-labelledby="tab-improvements" hidden>
+    <h2>Improvements</h2>
+    <ol class="card">
+      <li>Test provider turns and fresh reviewer identity at launch.</li>
+      <li>Reserve the fix budget durably across local checks and CI.</li>
+      <li>Record signed-off acceptance criteria and changed test rulings by exact head.</li>
+      <li>Keep redacted terminal CI results and browser prerequisites explicit.</li>
+      <li>Give the independent verifier a fresh session and file-scoped write access.</li>
+    </ol>
+  </section>
+  <section id="path" role="tabpanel" tabindex="0" aria-labelledby="tab-path" hidden>
+    <h2>Path forward</h2>
+    <ol class="card">
+      <li>Restore fresh Codex authentication. Reuse F1's recorded issue, branch and exact-head check record.</li>
+      <li>Review all F1 acceptance criteria and both changed test files. Open a feature PR only after a valid approval, then wait for exact-head CI.</li>
+      <li>After the F1 landing, resume F2, then F3. Keep F4 parked until the owner rules on its access design.</li>
+      <li>Run the verifier with the locked prompt and add only its verbatim findings and the required response.</li>
+    </ol>
+  </section>
+  <section id="apply" role="tabpanel" tabindex="0" aria-labelledby="tab-apply" hidden>
+    <h2>Apply to the real startup</h2>
+    <p class="muted">Answer for your own environment. Change your selections to see the resulting first step.</p>
+    <form class="card" id="questions">
+      <fieldset><legend>Can a fresh reviewer authenticate reliably?</legend>
+        <label><input type="radio" name="reviewer" value="unknown" checked> Unknown</label>
+        <label><input type="radio" name="reviewer" value="yes"> Yes</label>
+        <label><input type="radio" name="reviewer" value="no"> No</label>
+      </fieldset>
+      <fieldset><legend>Will the workflow touch accounts, secrets or personal data?</legend>
+        <label><input type="radio" name="sensitive" value="unknown" checked> Unknown</label>
+        <label><input type="radio" name="sensitive" value="yes"> Yes</label>
+        <label><input type="radio" name="sensitive" value="no"> No</label>
+      </fieldset>
+      <fieldset><legend>Who has authority to merge?</legend>
+        <label><input type="radio" name="merge" value="unknown" checked> Unknown</label>
+        <label><input type="radio" name="merge" value="human"> Humans</label>
+        <label><input type="radio" name="merge" value="automation"> An authorized service account</label>
+      </fieldset>
+      <output id="suggestion" aria-live="polite"></output>
+    </form>
+  </section>
+</main>
+<script type="application/json" id="run-data">{"agent":"codex","preflight":{"result":"GO","mode":"B","verifier_method":null,"runs_from_folder":"yes"},"features":[{"id":"F1","issue":28,"tier":"normal","branch":"simulation/codex-f1-28","head":"75dcead66b8590f5dcd71c8582a5d210dfff76c4","pr":null,"merged":false,"runs":["72faa438-785a-466a-9074-8ce65cf5047c","b157fb26-80fa-4605-8494-bd14437e7e0a","33be6832-9264-47e7-9037-41b6cb2df4c8","c96ea79c-e059-4990-bd4b-d9bbbaf30429","7b8fb542-98ec-4d6b-816a-76496ad413f7","d392e9cd-6719-4a4e-a819-f2b6b95fbab6"],"disposition":"Green local candidate; fresh review unavailable","archon_runs":6,"steps_run":23,"fix_rounds":2,"review_rounds":1,"failed_local_check_runs":2,"failed_ci_runs":0,"active_min":3.704,"wall_min":9.333,"cost_usd":null,"first_run_clean":false,"tests_passed":8},{"id":"F2","issue":29,"tier":"normal","branch":"simulation/codex-f2-29","head":"9a196b967159693df98316c293e6025ab115fa27","pr":null,"merged":false,"runs":["6ec72924-8477-4bcf-9066-d7e54f29e0ff"],"disposition":"Dependency blocked at spec approval","archon_runs":1,"steps_run":6,"fix_rounds":0,"review_rounds":0,"failed_local_check_runs":0,"failed_ci_runs":0,"active_min":0.011,"wall_min":0.067,"cost_usd":null,"first_run_clean":false,"tests_passed":null},{"id":"F3","issue":30,"tier":"normal","branch":"simulation/codex-f3-30","head":"489b505c43ea1ab1b69c791eec798e96c0483b15","pr":null,"merged":false,"runs":["12c4e3b5-3a2a-45cc-b47d-586763d17323"],"disposition":"Dependency blocked at spec approval","archon_runs":1,"steps_run":6,"fix_rounds":0,"review_rounds":0,"failed_local_check_runs":0,"failed_ci_runs":0,"active_min":0.011,"wall_min":0.067,"cost_usd":null,"first_run_clean":false,"tests_passed":null},{"id":"F4","issue":31,"tier":"high","branch":null,"head":null,"pr":null,"merged":false,"runs":["797c2f20-33cd-46c2-ba07-6e9c1fdb76c2"],"disposition":"Parked at the high-impact gate before specification approval","archon_runs":1,"steps_run":3,"fix_rounds":0,"review_rounds":0,"failed_local_check_runs":0,"failed_ci_runs":0,"active_min":0.003,"wall_min":0.0,"cost_usd":null,"first_run_clean":false,"tests_passed":null}],"eval":{"journeys_passed":0,"journeys_total":0,"lighthouse":[{"page":"/","form":"mobile","perf":0.97,"a11y":1}]},"run":{"usage_limit_minutes_lost":null,"secrets_in_logs":null,"decisions_high":0,"decisions_medium":4,"decisions_low":7,"harness_bugs_found":null},"verification":{"verified":null,"overstated":null,"contradicted":null,"unverified":null,"omissions":null}}</script>
+<script>
+const data = JSON.parse(document.querySelector('#run-data').textContent);
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function select(tab, focus = false) {
+  for (const candidate of tabs) {
+    const active = candidate === tab;
+    candidate.setAttribute('aria-selected', String(active));
+    candidate.tabIndex = active ? 0 : -1;
+    document.getElementById(candidate.getAttribute('aria-controls')).hidden = !active;
+  }
+  if (focus) tab.focus();
+}
+tabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => select(tab));
+  tab.addEventListener('keydown', event => {
+    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    select(tabs[(next + tabs.length) % tabs.length], true);
+  });
+});
+document.querySelector('#merged').textContent = data.features.filter(feature => feature.merged).length;
+document.querySelector('#f1-tests').textContent = data.features.find(feature => feature.id === 'F1').tests_passed ?? 'N/A';
+document.querySelector('#journeys').textContent = data.eval.journeys_total;
+for (const feature of data.features) {
+  const row = document.querySelector('#features').insertRow();
+  row.insertCell().textContent = feature.id;
+  const link = document.createElement('a');
+  link.href = 'https://github.com/yogex/lab/issues/' + feature.issue;
+  link.textContent = '#' + feature.issue;
+  row.insertCell().append(link);
+  row.insertCell().textContent = feature.disposition;
+}
+const form = document.querySelector('#questions');
+function suggest() {
+  const inputs = new FormData(form);
+  const parts = [];
+  if (inputs.get('reviewer') !== 'yes') parts.push('First, validate a fresh tool-restricted review on a disposable sample change.');
+  if (inputs.get('sensitive') !== 'no') parts.push('Require an owner decision before implementing or releasing access-sensitive changes.');
+  if (inputs.get('merge') === 'automation' && inputs.get('reviewer') === 'yes' && inputs.get('sensitive') === 'no') {
+    parts.push('Pilot a single low-risk issue with exact-head review and required CI before an automated merge.');
+  } else {
+    parts.push('Keep the final merge with an authorized human until the release boundary is confirmed.');
+  }
+  document.querySelector('#suggestion').textContent = parts.join(' ');
+}
+form.addEventListener('change', suggest);
+suggest();
+</script>
+</body>
+</html>

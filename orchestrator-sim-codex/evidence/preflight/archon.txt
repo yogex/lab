@@ -1,0 +1,12 @@
+Archon CLI v0.17.1, official linux-x64 release binary, git commit 4bc397da7dd503be5de8822a6d868f394cacc205.
+Archon provider add codex installed the matching v0.17.1 official plugin.
+ARCHON_TELEMETRY_DISABLED=1. Doctor first failed native Codex binary discovery.
+Doctor retry with CODEX_BIN_PATH=/opt/codex/bin/codex: All checks passed.
+Default workflow listing from the subfolder lacked the local pf-* entries.
+Explicit --folder registration and --cwd from orchestrator-sim-codex/ listed the scratch Bash and gate workflows.
+11c046b2-6b30-4d3c-b8ea-e5ff01665e11 pf-bash completed. Node stdout: cwd=orchestrator-sim-codex; yogex/lab.
+The Bash node required repository API push permission and the exact repository name before returning success.
+297a5d16-d6f1-4691-beb4-3fc76a17a972 pf-gate paused. CLI approve resumed the same run and printed after-gate-approved.
+a77e8a34-a090-462f-a4e1-d89d3e843369 pf-prompt ran after the echo gate in the same checkout.
+Provider error: Your access token could not be refreshed because you have since logged out or signed in to another account. Please sign in again.
+Run statuses and UTC timestamps were exported read-only from each Archon SQLite database. See USAGE.md.
