@@ -124,10 +124,10 @@ Calendar: h1 `Calendar` · h2 `<Month> <year>` (e.g. `December 2026`) · links `
 
 **Purpose**: Final gate and consistency across stories.
 
-- [ ] T025 [P] Review every new test title in `todo-cal/tests/unit/dueDate.test.ts`, `todo-cal/tests/unit/monthGrid.test.ts`, `todo-cal/tests/e2e/todos.spec.ts` and `todo-cal/tests/e2e/calendar.spec.ts`. Each must start with `ACn:`, and each of AC1–AC6 must have at least one test (AC6 itself is covered by T003 for the grid and by T011/T016/T021 for AC2–AC4 in Playwright). Fill any gap with a new test. Never skip or weaken a test (AC1–AC6; Constitution I/II)
-- [ ] T026 [P] Confirm `git status --short todo-cal/src/payload-types.ts todo-cal/src/migrations` is clean after `pnpm generate:types` (types match the committed schema), and that no `*.db` or `.env` is staged (AC1; Constitution III/IV)
-- [ ] T027 Walk through `specs/002-due-dates-calendar/quickstart.md` "Manual scenarios" 1–7 against `pnpm dev`, including the `curl` checks for `2026-02-30` (400) and `""` (201, `dueDate: null`) (AC1–AC5)
-- [ ] T028 Run `scripts/checks.sh` from the repo root. It must pass in full (install, typecheck, lint, unit, Playwright desktop + phone, secret scan). If it fails, fix the cause, not the test (AC1–AC6; Constitution II)
+- [X] T025 [P] Review every new test title in `todo-cal/tests/unit/dueDate.test.ts`, `todo-cal/tests/unit/monthGrid.test.ts`, `todo-cal/tests/e2e/todos.spec.ts` and `todo-cal/tests/e2e/calendar.spec.ts`. Each must start with `ACn:`, and each of AC1–AC6 must have at least one test (AC6 itself is covered by T003 for the grid and by T011/T016/T021 for AC2–AC4 in Playwright). Fill any gap with a new test. Never skip or weaken a test (AC1–AC6; Constitution I/II)
+- [X] T026 [P] Confirm `git status --short todo-cal/src/payload-types.ts todo-cal/src/migrations` is clean after `pnpm generate:types` (types match the committed schema), and that no `*.db` or `.env` is staged (AC1; Constitution III/IV)
+- [X] T027 Walk through `specs/002-due-dates-calendar/quickstart.md` "Manual scenarios" 1–7 against `pnpm dev`, including the `curl` checks for `2026-02-30` (400) and `""` (201, `dueDate: null`) (AC1–AC5) — *Done headless, as approved: scenarios 1, 3–7 are covered by the Playwright desktop + phone suites (`todos.spec.ts` F2 US1, `calendar.spec.ts` F2 US2/US3, incl. LA/Kiritimati zones and 375px checks); scenario 2's curl checks were run against the production build (`2026-02-30` → 400, `""` → 201 with `dueDate: null`). No interactive browser walkthrough.*
+- [X] T028 Run `scripts/checks.sh` from the repo root. It must pass in full (install, typecheck, lint, unit, Playwright desktop + phone, secret scan). If it fails, fix the cause, not the test (AC1–AC6; Constitution II)
 
 ---
 
