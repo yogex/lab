@@ -135,6 +135,7 @@ nodes:
       prompt: |
         You are the BUILDER. Read .claude/skills/speckit-implement/SKILL.md and follow it
         (Archon cannot attach skills to loop nodes) for $spec-commit.output.spec_dir.
+        First run `pnpm install --frozen-lockfile` in todo-cal/ if node_modules is missing.
         Work through unchecked tasks in tasks.md in order, mark each [X] when done, and
         commit after each phase with a clear message. Run commands from todo-cal/ with pnpm.
         Before you stop, run `scripts/checks.sh` from the repo root and fix what you broke.
