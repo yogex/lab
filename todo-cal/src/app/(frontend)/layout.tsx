@@ -1,4 +1,5 @@
 import React from 'react'
+import { SiteHeader } from './SiteHeader'
 import './styles.css'
 
 export const metadata = {
@@ -9,7 +10,10 @@ export const metadata = {
 export default function RootLayout(props: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{props.children}</body>
+      <body>
+        <SiteHeader />
+        {props.children}
+      </body>
     </html>
   )
 }

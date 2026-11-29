@@ -113,6 +113,33 @@ test.describe('F2 US2 calendar', () => {
     await openCalendar(page, '/calendar?month=2026-11')
     const check = async () => {
       await expectNoHorizontalScroll(page)
+      // F3 (specs/003-responsive-layout research.md R12): below 600px the cell shows a
+      // count and the full title lives in the day panel, so the same guarantees move there.
+      if (page.viewportSize()!.width < 600) {
+        await expect(cell(page, '2026-11-14').locator('.calendar-count')).toHaveText('1')
+        await cell(page, '2026-11-14').getByRole('link').click()
+        await expect(page).toHaveURL(/day=2026-11-14$/)
+        const panel = page.getByRole('region', { name: 'Todos on 14 November 2026' })
+        const item = panel.getByRole('listitem').first()
+        await expect(item).toBeVisible()
+        await expect(item).toHaveText(long)
+        await expectNoHorizontalScroll(page)
+        const fits = await item.evaluate((el) => ({
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
+        }))
+        expect(fits.scrollWidth).toBeLessThanOrEqual(fits.clientWidth)
+        expect(fits.scrollHeight).toBeLessThanOrEqual(fits.clientHeight)
+        const panelBox = await panel.boundingBox()
+        const itemBox = await item.boundingBox()
+        expect(itemBox!.x).toBeGreaterThanOrEqual(panelBox!.x - 0.5)
+        expect(itemBox!.x + itemBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 0.5)
+        expect(itemBox!.y).toBeGreaterThanOrEqual(panelBox!.y - 0.5)
+        expect(itemBox!.y + itemBox!.height).toBeLessThanOrEqual(panelBox!.y + panelBox!.height + 0.5)
+        return
+      }
       const item = titlesIn(page, '2026-11-14').first()
       await expect(item).toBeVisible()
       await expect(item).toHaveText(long)
