@@ -1,8 +1,17 @@
 'use client'
 
+import Link from 'next/link'
 import React, { useMemo, useSyncExternalStore } from 'react'
 
-import { buildMonthGrid, monthLabel, monthOf, parseMonth, todayIso, type YearMonth } from '@/lib/monthGrid'
+import {
+  addMonths,
+  buildMonthGrid,
+  formatMonth,
+  monthLabel, monthOf,
+  parseMonth,
+  todayIso,
+  type YearMonth,
+} from '@/lib/monthGrid'
 
 export type CalendarTodo = { id: number; title: string; completed: boolean; dueDate: string }
 
@@ -51,11 +60,18 @@ export function CalendarView({ todos, month }: Props) {
   }
 
   const weeks = buildMonthGrid(shown)
+  const monthHref = (delta: number) => `/calendar?month=${formatMonth(addMonths(shown, delta))}`
 
   return (
     <section className="calendar">
       <div className="calendar-header">
+        <Link href={monthHref(-1)} className="calendar-nav" aria-label="Previous month">
+          ‹ Prev
+        </Link>
         <h2 id="calendar-heading">{monthLabel(shown)}</h2>
+        <Link href={monthHref(1)} className="calendar-nav" aria-label="Next month">
+          Next ›
+        </Link>
       </div>
       <table className="calendar-grid" aria-labelledby="calendar-heading">
         <thead>

@@ -215,3 +215,117 @@ test.describe('F2 US2 calendar', () => {
     })
   })
 })
+
+test.describe('F2 US3 month navigation', () => {
+  test.beforeEach(async ({ request, page }) => {
+    await clearTodos(request)
+    await page.clock.setFixedTime(TODAY())
+  })
+
+  const prev = (page: Page) => page.getByRole('link', { name: 'Previous month', exact: true })
+  const next = (page: Page) => page.getByRole('link', { name: 'Next month', exact: true })
+
+  test('AC4: Next from ?month=2026-11 shows "December 2026" and URL /calendar?month=2026-12', async ({
+    page,
+  }) => {
+    await page.goto('/calendar?month=2026-11')
+    await expect(monthHeading(page)).toHaveText('November 2026')
+    await next(page).click()
+    await expect(page).toHaveURL(/\/calendar\?month=2026-12$/)
+    await expect(monthHeading(page)).toHaveText('December 2026')
+    await expect(cell(page, '2026-12-01')).toBeVisible()
+  })
+
+  test('AC4: Next from ?month=2026-12 shows "January 2027" and URL ?month=2027-01', async ({ page }) => {
+    await page.goto('/calendar?month=2026-12')
+    await next(page).click()
+    await expect(page).toHaveURL(/\/calendar\?month=2027-01$/)
+    await expect(monthHeading(page)).toHaveText('January 2027')
+    await expect(cell(page, '2027-01-01')).not.toHaveAttribute('data-outside')
+  })
+
+  test('AC4: Previous from ?month=2027-01 shows "December 2026" and URL ?month=2026-12', async ({
+    page,
+  }) => {
+    await page.goto('/calendar?month=2027-01')
+    await prev(page).click()
+    await expect(page).toHaveURL(/\/calendar\?month=2026-12$/)
+    await expect(monthHeading(page)).toHaveText('December 2026')
+  })
+
+  test('AC4: Next from /calendar (no param) goes to ?month=2026-12', async ({ page }) => {
+    await page.goto('/calendar')
+    await expect(monthHeading(page)).toHaveText('November 2026')
+    await next(page).click()
+    await expect(page).toHaveURL(/\/calendar\?month=2026-12$/)
+    await expect(monthHeading(page)).toHaveText('December 2026')
+  })
+
+  test("AC4: opening /calendar?month=2026-12 directly shows a todo due 2026-12-25 in the 25th's cell, and it survives a reload", async ({
+    page,
+    request,
+  }) => {
+    await createTodo(request, 'Christmas', { dueDate: '2026-12-25' })
+    await page.goto('/calendar?month=2026-12')
+    await expect(monthHeading(page)).toHaveText('December 2026')
+    await expect(titlesIn(page, '2026-12-25')).toHaveText(['Christmas'])
+    await expect(grid(page).getByRole('listitem')).toHaveCount(1)
+    await page.reload()
+    await expect(page).toHaveURL(/\/calendar\?month=2026-12$/)
+    await expect(monthHeading(page)).toHaveText('December 2026')
+    await expect(titlesIn(page, '2026-12-25')).toHaveText(['Christmas'])
+  })
+
+  test('AC4: invalid month params (2026-13, abc, empty, 2026-1) show the current month "November 2026" with status 200 and no error', async ({
+    page,
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    for (const value of ['2026-13', 'abc', '', '2026-1', '2026-00']) {
+      const res = await page.goto(`/calendar?month=${encodeURIComponent(value)}`)
+      expect(res?.status(), value).toBe(200)
+      await expect(monthHeading(page), value).toHaveText('November 2026')
+      await expect(grid(page)).toBeVisible()
+      await expect(next(page)).toHaveAttribute('href', '/calendar?month=2026-12')
+    }
+    const repeated = await page.goto('/calendar?month=2026-12&month=2027-01')
+    expect(repeated?.status()).toBe(200)
+    await expect(monthHeading(page)).toHaveText('December 2026')
+    expect(errors).toEqual([])
+  })
+
+  test('AC4: Previous and Next links are at least 44×44px and have exact hrefs', async ({ page }) => {
+    await page.goto('/calendar?month=2026-11')
+    await expect(prev(page)).toHaveAttribute('href', '/calendar?month=2026-10')
+    await expect(next(page)).toHaveAttribute('href', '/calendar?month=2026-12')
+    const check = async () => {
+      for (const link of [prev(page), next(page)]) {
+        const box = await link.boundingBox()
+        expect(box, 'link is rendered').not.toBeNull()
+        expect(box!.width).toBeGreaterThanOrEqual(44)
+        expect(box!.height).toBeGreaterThanOrEqual(44)
+      }
+      await expectNoHorizontalScroll(page)
+    }
+    await check()
+    await page.setViewportSize({ width: 375, height: 812 })
+    await check()
+    // Heading sits between the links on one row.
+    const [p, h, n] = await Promise.all([prev(page), monthHeading(page), next(page)].map((l) => l.boundingBox()))
+    expect(p!.x + p!.width).toBeLessThanOrEqual(h!.x + 0.5)
+    expect(h!.x + h!.width).toBeLessThanOrEqual(n!.x + 0.5)
+    expect(Math.abs(p!.y + p!.height / 2 - (n!.y + n!.height / 2))).toBeLessThan(2)
+  })
+
+  test('AC5: no cell is marked today when the shown month is not the current month (?month=2026-12)', async ({
+    page,
+  }) => {
+    await page.goto('/calendar?month=2026-12')
+    await expect(monthHeading(page)).toHaveText('December 2026')
+    await expect(page.locator('[aria-current="date"]')).toHaveCount(0)
+    await expect(grid(page).locator('.is-today')).toHaveCount(0)
+    // Back on the current month the marker returns.
+    await prev(page).click()
+    await expect(cell(page, '2026-11-14')).toHaveAttribute('aria-current', 'date')
+  })
+})
