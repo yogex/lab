@@ -9,3 +9,4 @@
 | Low | Is the implementation handoff ready for checks? | Acknowledge the committed candidate. | The schema, migration, UI, tests and task record are in the feature worktree. | `72faa438-785a-466a-9074-8ce65cf5047c` |
 | Low | Confirm the repair handoff is ready? | Acknowledge the candidate with an explicitly typed validator input. | The fix addresses TS7006 and leaves all assertions intact. | `33be6832-9264-47e7-9037-41b6cb2df4c8` |
 | Medium | Accept the locator repair for the final check? | Acknowledge the scoped test locator and require a fresh reviewer ruling. | The exact alert content assertion remains active. The scoped locator distinguishes the app alert from the framework's global alert. | `7b8fb542-98ec-4d6b-816a-76496ad413f7` |
+| Low | Is the F2 specification handoff complete? | Acknowledge the committed artifacts. | The exact source issue and Spec Kit files are preserved on the feature branch. | `6ec72924-8477-4bcf-9066-d7e54f29e0ff` |
