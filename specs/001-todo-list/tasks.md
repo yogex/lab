@@ -84,7 +84,7 @@ description: "Task list for 001-todo-list (GitHub issue #5)"
 
 ### Tests for User Story 2 (write first, must FAIL before implementation)
 
-- [ ] T014 [P] [US2] In `todo-cal/tests/e2e/todos.spec.ts`, add `test.describe('US2 add')` (with `clearTodos` in `beforeEach`) and these tests, which run on `desktop` and `phone`:
+- [X] T014 [P] [US2] In `todo-cal/tests/e2e/todos.spec.ts`, add `test.describe('US2 add')` (with `clearTodos` in `beforeEach`) and these tests, which run on `desktop` and `phone`:
   - `AC3: adds a todo by pressing Enter without a full page reload`: set `window.__noReload = true` before typing, fill `New todo` with "Buy milk" and press Enter. "Buy milk" is the first listitem, `window.__noReload` is still `true` (no navigation), and the input is empty. After `page.reload()`, "Buy milk" is still listed.
   - `AC3: adds a todo with the Add button without a full page reload`: same as above, but with "Call Bob" and a click/tap on `Add`, placed above an existing todo.
   - `AC3: rejects an empty title with a visible message`: press Enter on an empty input. `alert` has `Title is required` and the list has 0 items. The same happens when clicking `Add` with "   \t".
@@ -95,8 +95,8 @@ description: "Task list for 001-todo-list (GitHub issue #5)"
 
 ### Implementation for User Story 2
 
-- [ ] T015 [US2] In `todo-cal/src/app/(frontend)/TodoList.tsx`, add `<form aria-label="Add todo">` with a labelled input `New todo` (no `maxLength`) and a submit `<button>Add</button>`. On submit (this covers Enter): `preventDefault`, run `validateTodoTitle` from `todo-cal/src/lib/todoTitle.ts` (data-model.md `Todo.title`), and show the message in a `role="alert"` element if it fails. Otherwise set `creating=true` (input and Add disabled) and `fetch('POST /api/todos', { title: normalizeTodoTitle(value) })`. On 2xx, prepend `json.doc`, clear the alert, clear the input and refocus it. On 400, show the first `errors[0].data.errors[].message`. On any other failure or network error, show `Could not save. Please try again.` and leave the list unchanged. Finally set `creating=false`. Follow contracts/todos-rest-api.md "Create" and "Client error handling" (AC3; FR-005, FR-006, FR-012)
-- [ ] T016 [US2] Style the add form in `todo-cal/src/app/(frontend)/styles.css`: the input and the Add button are at least 44px tall, the Add button is at least 44×44px, the form wraps at 375px, and the alert is visible (AC3; FR-010)
+- [X] T015 [US2] In `todo-cal/src/app/(frontend)/TodoList.tsx`, add `<form aria-label="Add todo">` with a labelled input `New todo` (no `maxLength`) and a submit `<button>Add</button>`. On submit (this covers Enter): `preventDefault`, run `validateTodoTitle` from `todo-cal/src/lib/todoTitle.ts` (data-model.md `Todo.title`), and show the message in a `role="alert"` element if it fails. Otherwise set `creating=true` (input and Add disabled) and `fetch('POST /api/todos', { title: normalizeTodoTitle(value) })`. On 2xx, prepend `json.doc`, clear the alert, clear the input and refocus it. On 400, show the first `errors[0].data.errors[].message`. On any other failure or network error, show `Could not save. Please try again.` and leave the list unchanged. Finally set `creating=false`. Follow contracts/todos-rest-api.md "Create" and "Client error handling" (AC3; FR-005, FR-006, FR-012)
+- [X] T016 [US2] Style the add form in `todo-cal/src/app/(frontend)/styles.css`: the input and the Add button are at least 44px tall, the Add button is at least 44×44px, the form wraps at 375px, and the alert is visible (AC3; FR-010)
 
 **Checkpoint**: T014 passes on `desktop` and `phone`. US1 tests still pass.
 
