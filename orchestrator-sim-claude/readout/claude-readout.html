@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation Readout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Schibsted+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: sticky tab bar, one working panel per question, confidence and evidence tags inline. */
+  --bg:#f2f5f7; --surface:#ffffff; --ink:#14202b; --muted:#566473; --line:#d8dfe6;
+  --accent:#0b6b6b; --accent-ink:#ffffff; --accent-soft:#dcefee;
+  --good:#17703f; --good-soft:#e0f2e7; --warn:#8f5200; --warn-soft:#fbecd2; --bad:#a8231b; --bad-soft:#fbe3e0;
+  --display:"Schibsted Grotesk","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1318; --surface:#151d25; --ink:#e5ebf0; --muted:#9aa8b5; --line:#293541;
+    --accent:#52c4be; --accent-ink:#05201f; --accent-soft:#12302f;
+    --good:#62d092; --good-soft:#12301f; --warn:#f0b255; --warn-soft:#33260f; --bad:#ff8f86; --bad-soft:#38181a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1318; --surface:#151d25; --ink:#e5ebf0; --muted:#9aa8b5; --line:#293541;
+  --accent:#52c4be; --accent-ink:#05201f; --accent-soft:#12302f;
+  --good:#62d092; --good-soft:#12301f; --warn:#f0b255; --warn-soft:#33260f; --bad:#ff8f86; --bad-soft:#38181a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(1.7rem,4.5vw,2.4rem);font-weight:700}
+h2{font-size:1.45rem;font-weight:700}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header.top{padding:28px 0 18px;display:grid;gap:10px}
+header.top p{max-width:68ch;color:var(--muted)}
+.src{font-size:.88rem}
+details.terms{font-size:.92rem;color:var(--muted)}
+details.terms summary{cursor:pointer;color:var(--accent);font-weight:500}
+details.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:8px 0 0}
+details.terms dt{font-weight:600;color:var(--ink)}
+details.terms dd{margin:0}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:6px}
+.tab{appearance:none;border:0;background:none;color:var(--muted);font:500 .95rem var(--body);padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;min-height:44px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{padding:24px 0 56px}
+.panel[hidden]{display:none}
+.panel{display:grid;gap:22px}
+.lead{max-width:62ch;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px}
+.tile b{display:block;font:700 1.8rem/1.1 var(--display);font-variant-numeric:tabular-nums}
+.tile span{color:var(--muted);font-size:.9rem}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:14px}
+.row2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px}
+@media (max-width:760px){.row2{grid-template-columns:minmax(0,1fr)}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{appearance:none;border:0;background:none;color:var(--muted);font:500 .9rem var(--body);padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.ctl label{display:inline-flex;gap:8px;align-items:center;font-size:.92rem;min-height:40px}
+.barrow{display:grid;grid-template-columns:34px 1fr 78px;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:6px;padding:6px;font:inherit;color:inherit;cursor:pointer;min-height:44px}
+.barrow.sel{border-color:var(--accent);background:var(--accent-soft)}
+.bl{font:600 .9rem var(--mono)}
+.bt{height:12px;background:var(--line);border-radius:6px;overflow:hidden;display:block}
+.bf{display:block;height:100%;background:var(--accent);border-radius:6px}
+.bv{font:500 .85rem var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font:500 .78rem var(--body);padding:2px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill.good{background:var(--good-soft);color:var(--good);border-color:transparent}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.pill.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.tag{font:500 .75rem var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+code,.mono{font-family:var(--mono);font-size:.86em}
+ul.plain{margin:0;padding-left:1.1em;display:grid;gap:6px}
+.cards{display:grid;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:12px}
+.card header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;justify-content:space-between}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:700px){.sides{grid-template-columns:1fr}}
+.side{border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:6px;font-size:.93rem}
+.side.ran{border-color:var(--accent)}
+.side h4{margin:0;font:600 .78rem var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.side .g{color:var(--good)} .side .p{color:var(--bad)}
+.ev{font-size:.82rem;color:var(--muted)}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 .9rem var(--body);padding:8px 14px;border-radius:7px;min-height:40px;cursor:pointer}
+.btn[aria-pressed="true"],.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px}
+.frow{display:grid;grid-template-columns:minmax(0,210px) 1fr 70px;gap:10px;align-items:center;font-size:.9rem}
+.frow .bt{height:14px}
+.frow .bf.est{background:repeating-linear-gradient(45deg,var(--accent) 0 6px,var(--accent-soft) 6px 12px)}
+@media (max-width:620px){.frow{grid-template-columns:1fr 70px}.frow .bt{grid-column:1 / -1;order:3}}
+.chg{display:grid;grid-template-columns:36px 1fr;gap:12px}
+.chg .num{font:700 1.4rem var(--display);color:var(--accent)}
+.chg dl{display:grid;grid-template-columns:62px 1fr;gap:4px 10px;margin:8px 0 0;font-size:.92rem}
+.chg dt{color:var(--muted);font-weight:600} .chg dd{margin:0}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--good)}
+.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0;min-height:40px}
+.check input{margin-top:4px;width:18px;height:18px;flex:none}
+.check.done span{color:var(--muted);text-decoration:line-through}
+.phase{display:grid;gap:6px}
+.q{display:grid;gap:6px;margin:0;padding:0;border:0}
+.q legend{font-weight:600;padding:0;margin-bottom:2px}
+.q label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:.95rem}
+input[type=text]{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+.out{display:grid;gap:10px}
+.out li{display:grid;gap:2px}
+.out b{font-weight:600}
+.verdict{padding:12px 14px;border-radius:8px;font-weight:600}
+.verdict.good{background:var(--good-soft);color:var(--good)}
+.verdict.warn{background:var(--warn-soft);color:var(--warn)}
+.verdict.bad{background:var(--bad-soft);color:var(--bad)}
+footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:.88rem;color:var(--muted)}
+footer ul{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;padding:0;margin:8px 0 0}
+@media (prefers-reduced-motion:no-preference){.bf{transition:width .25s ease}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>What the overnight run showed</h1>
+    <p>An AI build engine (Archon running Spec Kit) built a todo and calendar app in four features. A second engine measured it, and an independent session audited the report. Use the tabs to see what happened, what it cost, what to fix, and how to use it on Empu.</p>
+    <p class="src">Numbers come from Archon's run history, GitHub CI and git. Anything marked <span class="tag">estimate</span> was not measured. Confidence tags: <span class="tag">Certain</span> <span class="tag">Likely</span> <span class="tag">Guessing</span>.</p>
+    <details class="terms"><summary>Terms used here</summary>
+      <dl>
+        <dt>Archon</dt><dd>The workflow runner that ran each step in order.</dd>
+        <dt>Spec Kit</dt><dd>Writes a spec, plan and task list before any code.</dd>
+        <dt>Gate</dt><dd>A pause where someone answers. Here, a simulated person (the AI) answered.</dd>
+        <dt>Tier</dt><dd>Normal: the engine may merge after green CI. High: the engine never merges.</dd>
+        <dt>CI</dt><dd>GitHub's automatic test run on every pull request.</dd>
+        <dt>Fix round</dt><dd>One pass where the builder repairs a failed check. The limit was two.</dd>
+      </dl>
+    </details>
+  </header>
+</div>
+
+<nav class="tabs" aria-label="Sections"><div class="wrap" role="tablist" id="tablist"></div></nav>
+
+<main class="wrap">
+  <section class="panel" id="p-outcome" role="tabpanel" aria-labelledby="t-outcome">
+    <div>
+      <h2>Three of four features shipped. Sign-in waits for you.</h2>
+      <p class="lead" style="margin-top:8px">F1 to F3 are merged into a separate test branch. F4 (sign-in, high tier) is an open pull request with green CI and a checklist, because the engine must not merge high-tier work.</p>
+    </div>
+    <div class="tiles">
+      <div class="tile"><b>3 of 4</b><span>features merged (PRs #9, #10, #11)</span></div>
+      <div class="tile"><b>160 / 160</b><span>Playwright journeys pass, desktop and phone</span></div>
+      <div class="tile"><b>$25.29</b><span>build agent cost recorded by Archon</span></div>
+      <div class="tile"><b>42 of 51</b><span>report claims verified by the independent check</span></div>
+    </div>
+    <div class="box">
+      <div class="ctl">
+        <h3 style="margin-right:auto">Per feature</h3>
+        <div class="seg" role="group" aria-label="Metric">
+          <button type="button" data-act="metric" data-v="active" aria-pressed="true">Active minutes</button>
+          <button type="button" data-act="metric" data-v="cost" aria-pressed="false">Agent cost</button>
+        </div>
+      </div>
+      <div class="row2">
+        <div id="feat-bars" aria-label="Choose a feature"></div>
+        <div id="feat-detail"></div>
+      </div>
+      <p class="ev">Active time is the sum of non-gate step durations. F3's wall time was 250 minutes because of a 3 h 32 min provider usage-limit pause. Source: eval/SCORECARD.md (issue #15).</p>
+    </div>
+    <div class="box">
+      <h3>What the numbers say</h3>
+      <ul class="plain">
+        <li>Every feature passed its local checks on the first try. The losses came from my workflow bugs, the provider limit and a browser the container cannot run. <span class="tag">Certain</span></li>
+        <li>Cost ran from $5.13 to $7.79 per feature on a small app. <span class="tag">Certain</span> Whether that holds for Empu is unknown. <span class="tag">Guessing</span></li>
+        <li>The audit found two overstated claims and a bigger secret leak than I reported: three CI logs, not one. All are corrected. <span class="tag">Certain</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel" id="p-trade-offs" role="tabpanel" aria-labelledby="t-trade-offs" hidden>
+    <div>
+      <h2>Six choices and what each one cost</h2>
+      <p class="lead" style="margin-top:8px">Each card shows what ran against the alternative. Pick Keep or Change. Your picks stay in this browser and feed the summary at the bottom.</p>
+    </div>
+    <div class="cards" id="trade-cards"></div>
+    <div class="box" id="trade-summary"></div>
+  </section>
+
+  <section class="panel" id="p-improve" role="tabpanel" aria-labelledby="t-improve" hidden>
+    <div>
+      <h2>Where the time went, and five fixes</h2>
+      <p class="lead" style="margin-top:8px">One provider limit dwarfs everything else. Hide it to see the rest at a readable scale.</p>
+    </div>
+    <div class="box">
+      <div class="ctl">
+        <label><input type="checkbox" id="f-hide"> Hide the usage limit</label>
+        <label><input type="checkbox" id="f-meas"> Measured only</label>
+      </div>
+      <div id="friction"></div>
+      <p class="ev">Striped bars are estimates from command order, not logs. Measured rows come from Archon event timestamps or CI timestamps.</p>
+    </div>
+    <div class="box">
+      <div class="ctl">
+        <h3 style="margin-right:auto">Five changes before using this on Empu</h3>
+        <div class="seg" role="group" aria-label="Sort changes">
+          <button type="button" data-act="sort" data-v="order" aria-pressed="false">Report order</button>
+          <button type="button" data-act="sort" data-v="stake" aria-pressed="false">Time at stake</button>
+          <button type="button" data-act="sort" data-v="effort" aria-pressed="true">Smallest effort</button>
+        </div>
+      </div>
+      <div class="cards" id="changes"></div>
+      <p class="ev">Effort (S small, M medium) is my judgement. <span class="tag">Likely</span></p>
+    </div>
+  </section>
+
+  <section class="panel" id="p-path-forward" role="tabpanel" aria-labelledby="t-path-forward" hidden>
+    <div>
+      <h2>Four phases, in order</h2>
+      <p class="lead" style="margin-top:8px">Close out this run, fix the engine, pilot on one Empu feature, then widen. Ticks are saved in this browser only.</p>
+    </div>
+    <div class="box">
+      <div class="ctl"><h3 style="margin-right:auto">Decisions waiting for you</h3><span id="dec-count" class="pill"></span></div>
+      <div class="cards" id="decisions"></div>
+      <p class="ev">All 28 rows are in decisions/SIMULATED.md. The other 24 each follow the spec's own recommendation or the normal-tier merge rule.</p>
+    </div>
+    <div class="box">
+      <div class="ctl"><h3 style="margin-right:auto">Progress</h3><span id="prog-label" class="mono"></span></div>
+      <div class="meter" aria-hidden="true"><i id="prog-bar" style="width:0%"></i></div>
+      <div id="phases" class="cards"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-apply-to-empu" role="tabpanel" aria-labelledby="t-apply-to-empu" hidden>
+    <div>
+      <h2>Apply it to Empu</h2>
+      <p class="lead" style="margin-top:8px">I don't have facts about Empu's stack, tests or risk surface, so nothing below assumes them. Answer five questions and the page applies tonight's evidence to your answers.</p>
+    </div>
+    <div class="row2">
+      <div class="box">
+        <h3>About Empu</h3>
+        <fieldset class="q"><legend>What do Empu features usually touch?</legend>
+          <label><input type="checkbox" name="touches" value="auth"> Sign-in or user accounts</label>
+          <label><input type="checkbox" name="touches" value="money"> Payments or money</label>
+          <label><input type="checkbox" name="touches" value="personal"> Personal or sensitive data</label>
+          <label><input type="checkbox" name="touches" value="schema"> Database changes</label>
+          <label><input type="checkbox" name="touches" value="ui"> Screens and layout</label>
+        </fieldset>
+        <fieldset class="q"><legend>Which browsers do your users have?</legend>
+          <label><input type="radio" name="browsers" value="chromium"> Chrome or Edge only</label>
+          <label><input type="radio" name="browsers" value="safari"> Safari or iPhone too</label>
+          <label><input type="radio" name="browsers" value="unsure"> Not sure</label>
+        </fieldset>
+        <fieldset class="q"><legend>Who approves work?</legend>
+          <label><input type="radio" name="approvers" value="me"> Just me</label>
+          <label><input type="radio" name="approvers" value="team"> Two or more people</label>
+        </fieldset>
+        <fieldset class="q"><legend>How good is Empu's test suite?</legend>
+          <label><input type="radio" name="tests" value="none"> No automated tests</label>
+          <label><input type="radio" name="tests" value="some"> Some tests</label>
+          <label><input type="radio" name="tests" value="good"> Tests cover the main flows</label>
+        </fieldset>
+        <fieldset class="q"><legend>Does CI run on every pull request?</legend>
+          <label><input type="radio" name="ci" value="yes"> Yes</label>
+          <label><input type="radio" name="ci" value="no"> No</label>
+        </fieldset>
+        <fieldset class="q"><legend>How often can you check in?</legend>
+          <label><input type="radio" name="checkin" value="often"> Several times a day</label>
+          <label><input type="radio" name="checkin" value="daily"> About once a day</label>
+          <label><input type="radio" name="checkin" value="overnight"> I want to leave it overnight</label>
+        </fieldset>
+        <div class="q"><label for="feat-title" style="font-weight:600;display:block">First feature to try (optional)</label>
+          <input type="text" id="feat-title" maxlength="120" placeholder="For example: Add a search box to the list page" autocomplete="off">
+        </div>
+      </div>
+      <div class="box out" id="empu-out" aria-live="polite"></div>
+    </div>
+    <div class="box">
+      <h3>What carries over from this run</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Finding</th><th>Carries to Empu?</th><th>Confidence</th></tr></thead>
+        <tbody>
+          <tr><td>One branch, one worktree, one PR per feature</td><td>Yes. It held up across four features.</td><td><span class="tag">Likely</span></td></tr>
+          <tr><td>Spec first, with each acceptance criterion cited by tasks and named in tests</td><td>Yes. It made review and audit concrete.</td><td><span class="tag">Likely</span></td></tr>
+          <tr><td>Fresh-context reviewer plus a decision log</td><td>Yes, with a hard file boundary and a test-edit list.</td><td><span class="tag">Likely</span></td></tr>
+          <tr><td>The gates trust the tests</td><td>Only as far as Empu's tests go. No tests, no real gate.</td><td><span class="tag">Certain</span></td></tr>
+          <tr><td>Cost and time per feature ($5 to $8, 20 to 40 active minutes)</td><td>Unknown. This was a small app with a clean spec.</td><td><span class="tag">Guessing</span></td></tr>
+          <tr><td>Payload, SQLite and Playwright specifics</td><td>Only if Empu uses them.</td><td><span class="tag">Certain</span></td></tr>
+          <tr><td>Archon from source, Spec Kit 1.4.6 dev</td><td>Re-check versions. Both changed their flags and names within the run.</td><td><span class="tag">Likely</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  Sources (repository yogex/lab):
+  <ul>
+    <li><a href="https://github.com/yogex/lab/issues/16">Final report, issue #16</a></li>
+    <li><a href="https://github.com/yogex/lab/issues/15">Scorecard, issue #15</a></li>
+    <li><a href="https://github.com/yogex/lab/pull/13">F4 pull request #13</a></li>
+    <li><a href="https://github.com/yogex/lab/blob/claude/build-eval-engine-sim-ej65nh/SIMULATION-REPORT.md">SIMULATION-REPORT.md</a></li>
+    <li><a href="https://github.com/yogex/lab/blob/claude/build-eval-engine-sim-ej65nh/verification/FINDINGS.md">verification/FINDINGS.md</a></li>
+    <li><a href="https://github.com/yogex/lab/blob/claude/build-eval-engine-sim-ej65nh/decisions/SIMULATED.md">decisions/SIMULATED.md</a></li>
+  </ul>
+</div></footer>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+var TABS=[["outcome","Outcome"],["trade-offs","Trade-offs"],["improve","Improvements"],["path-forward","Path forward"],["apply-to-empu","Apply to Empu"]];
+
+var FEATURES=[
+ {id:"F1",issue:5,pr:"#9 merged",title:"Todo list: add, complete, delete",tier:"normal",steps:22,fix:0,reviews:"2 rounds: changes requested, then approved",active:19.9,cost:5.13,
+  story:"Two setup failures in Archon, then my checks step cancelled the run on a missing folder. The code was kept and a second run redid checks and review. The reviewer's one major finding was false: my review diff left out migration files.",
+  runs:[["eb22e1c0","build","failed",0,0],["70d1be12","build","failed",0,0],["1e299a9e","build","cancelled",15.8,3.46],["b63f4cf5","ship","completed",4.1,1.67]]},
+ {id:"F2",issue:6,pr:"#10 merged",title:"Due dates and month calendar",tier:"normal",steps:22,fix:0,reviews:"2 independent reviews, both approved",active:26.7,cost:5.74,
+  story:"Built in one pass. My verdict step misread Archon's renamed node ids and cancelled the run after the review had approved. A second run re-checked and re-reviewed. One test that later flaked on WebKit passed its single CI run.",
+  runs:[["2c1c1235","build","cancelled",25.3,5.18],["47c9c76c","ship","completed",1.4,0.56]]},
+ {id:"F3",issue:7,pr:"#11 merged",title:"Responsive layout and journeys",tier:"normal",steps:29,fix:1,reviews:"2 reviews, both approved",active:30.8,cost:6.63,
+  story:"The provider usage limit hit the spec step at 04:40 and Archon paused the run until 08:12. Local checks passed, but CI failed on iPhone-size WebKit, which the build container cannot run. One fix round (turn off link prefetch) made CI green.",
+  runs:[["c14a9d76","build","completed",23.6,5.70],["2046e217","cifix","cancelled",0,0],["e70cc8cf","cifix","completed",5.3,0.35],["223590aa","ship","completed",1.9,0.58]]},
+ {id:"F4",issue:8,pr:"#13 open, not merged",title:"Sign-in and per-user todos",tier:"high",steps:17,fix:0,reviews:"1 review, approved with 4 minor notes",active:40.2,cost:7.79,
+  story:"One clean run: five security questions in clarify, 50 tasks, 25 minutes of implementation, all local checks green on the first try, CI green. Left open for you because high-tier work is never merged by the engine.",
+  runs:[["c5ed186e","build","completed",40.2,7.79]]}
+];
+
+var TRADE=[
+ {id:"t1",title:"Who answers the gates",ran:"A simulated human (the AI) answered every gate",alt:"A real person answers each gate",
+  rg:"Ran overnight. 28 decisions logged with reasons, so you review them in one pass.",rp:"Calls on session length and /admin access (D20, D21) were made without you.",
+  ag:"High-impact calls get a real answer before any code exists.",ap:"Work stops at each gate: 4 spec approvals and 14 clarify answers tonight.",
+  ev:"decisions/SIMULATED.md, claim C27",hint:"Middle path: auto-answer normal-tier gates and hold only high-tier clarify and approval gates for a person.",tag:"Likely"},
+ {id:"t2",title:"How work is reviewed",ran:"A fresh-session reviewer sees only the issue, spec, diff and check results",alt:"The builder checks its own work",
+  rg:"Caught weak tests in F1, an access-bypass risk in F2 (twice) and three gaps in F4. Each review took 37 to 73 seconds.",rp:"One false 'major' finding in F1, caused by my diff. It missed both WebKit problems. The file limit was only a prompt rule.",
+  ag:"No extra session, so it is faster.",ap:"A builder tends to confirm its own assumptions. I did not test this tonight.",
+  ev:"evidence/review/*, claims C36, C37",hint:"Keep the fresh reviewer. Add a hard file boundary and a list of test files each fix round changed.",tag:"Likely"},
+ {id:"t3",title:"Where checks run",ran:"Local checks on Chromium, plus CI with WebKit",alt:"Local checks only",
+  rg:"CI caught F3's iPhone-size WebKit failure and a flaky F2 test.",rp:"That CI-only failure took 18.5 minutes, because the build container cannot run WebKit.",
+  ag:"Local checks took 23 seconds (F1) to 2 min 43 s (F4).",ap:"The WebKit bug and the flaky test would have shipped.",
+  ev:"CI runs 46243633078, 46244414747; claim C39",hint:"Keep both, and make local checks run WebKit too.",tag:"Certain"},
+ {id:"t4",title:"Spec before code",ran:"Spec Kit: specify, clarify, plan, tasks, then an approval gate",alt:"Go from issue straight to code",
+  rg:"Every acceptance criterion is cited by tasks and named in tests. F4's clarify step raised five security questions before any code.",rp:"Those four steps took 26% to 39% of spec-plus-implement time (4.5 to 9.9 minutes). F4's 50 tasks were hard to approve with a skim.",
+  ag:"Saves those minutes.",ap:"Criteria drift and security questions come late. I did not test this tonight.",
+  ev:"evidence/archon/runs/*, durations from node records",hint:"Keep for high-tier work. Consider a shorter spec for small UI changes.",tag:"Likely"},
+ {id:"t5",title:"Where finished work lands",ran:"A separate base branch, simulation/claude",alt:"Straight into master",
+  rg:"master stayed untouched while a second simulation ran in the same repository.",rp:"One more pull request moves the work to master, and CI had to be pointed at the new branch.",
+  ag:"One less step.",ap:"Work from the two simulations would have mixed. This choice is specific to tonight's setup.",
+  ev:"issue #3, decision D0",hint:"For Empu, merge to your normal integration branch.",tag:"Certain"},
+ {id:"t6",title:"How to run overnight",ran:"One plan, no spending caps, no scheduled resume",alt:"Spending caps per step, plus a scheduled resume",
+  rg:"Nothing to set up.",rp:"The usage limit stopped everything for 3 h 32 min and killed the first verifier attempt. My checkpoint file came after the stop.",
+  ag:"Archon paused cleanly and resumed with one command. A timer at the reset time would have done it unattended.",ap:"Some setup. The per-step cap works on Claude steps only.",
+  ev:"evidence/archon/f3-usage-limit.txt, claim C38",hint:"Change this one before the next long run.",tag:"Certain"}
+];
+
+var FRICTION=[
+ {id:"f1",label:"Provider usage limit",min:212,meas:true,owner:"Provider",big:true},
+ {id:"f2",label:"F3 CI-only WebKit failure",min:18.5,meas:true,owner:"Environment"},
+ {id:"f3",label:"Project scaffolder needs a terminal",min:13,meas:false,owner:"Stack"},
+ {id:"f4",label:"My three workflow bugs (fix time)",min:10,meas:false,owner:"Harness"},
+ {id:"f5",label:"Archon: definitions and scripts come from the base branch",min:5,meas:false,owner:"Archon"},
+ {id:"f6",label:"Spec Kit flags and permission refusal",min:3,meas:false,owner:"Spec Kit"},
+ {id:"f7",label:"Archon setup step fails twice",min:2,meas:false,owner:"Archon"},
+ {id:"f8",label:"False 'major' finding: extra fix and review",min:2.8,meas:true,owner:"Harness"},
+ {id:"f9",label:"Archon ignores skills on loop steps",min:1,meas:false,owner:"Archon",lt:true}
+];
+
+var CHANGES=[
+ {id:"c1",n:1,title:"Run WebKit in local checks",before:"Local checks ran Chromium only. F3 lost 18.5 minutes to a CI-only failure.",
+  after:"Allow cdn.playwright.dev and playwright.download.prss.microsoft.com in the build environment, then run a phone-webkit project locally.",why:"The fix loop can only repair what local checks can see.",effort:"S",stake:18.5},
+ {id:"c2",n:2,title:"Test the harness before the features",before:"Three of my workflow bugs each cancelled a run or caused a false finding.",
+  after:"One Archon workflow test per workflow (checks fail, fix, review approve, review reject), run in CI whenever .archon/ changes.",why:"Harness bugs cost more than app bugs. Every app check passed in round 0.",effort:"M",stake:10},
+ {id:"c3",n:3,title:"Catch flaky tests before merge",before:"A flaky WebKit test passed F2's single CI run.",
+  after:"CI runs new or changed end-to-end specs three times. Any flake fails the PR.",why:"A flake merged into the base becomes the next feature's problem.",effort:"S",stake:0},
+ {id:"c4",n:4,title:"Give the reviewer a hard boundary and a test-edit list",before:"The read-only rule was a prompt. The F3 fix round's test edit went unremarked.",
+  after:"List every test file a fix round changed and require a ruling. Run the reviewer in a sandbox, or give it the pack inline with no file tools.",why:"Edited tests in fix rounds are the usual route to a false green.",effort:"M",stake:0},
+ {id:"c5",n:5,title:"Plan for usage limits",before:"A limit stopped Archon and my session for 3 h 32 min. The checkpoint file came after.",
+  after:"Commit the checkpoint after every gate, schedule a resume at the reset time, and cap spend on big steps.",why:"Long unattended runs will hit the limit again.",effort:"S",stake:212}
+];
+
+var DECISIONS=[
+ {id:"D21",title:"Every signed-up user can open /admin",rec:"Reject",why:"The admin panel is a large surface the tests barely cover. Restrict it to a flag you set by hand.",tag:"Likely"},
+ {id:"D20",title:"Sessions last 7 days",rec:"Accept",why:"Normal for a todo app. Remove the COOKIE_SECURE=0 opt-out, or limit it to the test server.",tag:"Likely"},
+ {id:"D17",title:"F3 fix round edited a test to ignore Next.js's route announcer",rec:"Accept",why:"The old assertion assumed a framework internal stays empty. The edit still fails on any other alert text.",tag:"Likely"},
+ {id:"D0",title:"Base branch is simulation/claude, not master",rec:"Accept",why:"It kept master clean while a second simulation ran in the same repository. One PR moves the work across.",tag:"Certain"}
+];
+
+var PHASES=[
+ {id:"ph1",title:"1. Close out this run",items:[
+  ["a1","Review PR #13 (F4) with its checklist, then merge or close it"],
+  ["a2","Settle the four flagged decisions above"],
+  ["a3","Skim the other 24 decision rows in decisions/SIMULATED.md"],
+  ["a4","Delete the three CI logs that printed a throwaway PAYLOAD_SECRET (runs 46220448595, 46220494107, 46220496099)"],
+  ["a5","Delete the leftover preflight-test label and preflight/test-branch"]]},
+ {id:"ph2",title:"2. Fix the engine",items:[
+  ["b1","Change 1: run WebKit in local checks"],
+  ["b2","Change 5: checkpoint after every gate, scheduled resume, spend caps"],
+  ["b3","Change 3: repeat new end-to-end specs three times in CI"],
+  ["b4","Change 2: workflow tests for the build, ship and fix workflows"],
+  ["b5","Change 4: reviewer boundary and test-edit list"]]},
+ {id:"ph3",title:"3. Pilot on one Empu feature",items:[
+  ["c1","Answer the questions on the Apply to Empu tab"],
+  ["c2","Pick one screen-only feature with at most six acceptance criteria"],
+  ["c3","Run it through the same workflow and compare with tonight's numbers"],
+  ["c4","Go if: first run ends without a harness failure, first CI run is green, no secret appears in any log, and the reviewer raises no false major finding"]]},
+ {id:"ph4",title:"4. Widen",items:[
+  ["d1","Add one high-tier Empu feature, with a human merge"],
+  ["d2","Add per-step budget caps and a scheduled resume to the overnight run"],
+  ["d3","Read the decision log every week and overturn anything stale"]]}
+];
+
+var state={feat:"F4",metric:"active",sort:"effort",stance:{},checks:{},dec:{},empu:{touches:[],browsers:"",approvers:"",tests:"",ci:"",checkin:"",feature:""}};
+try{
+  var raw=localStorage.getItem("readout-v1");
+  if(raw){var s=JSON.parse(raw);
+    ["stance","checks","dec"].forEach(function(k){if(s[k]&&typeof s[k]==="object")state[k]=s[k]});
+    if(s.empu&&typeof s.empu==="object"){Object.keys(state.empu).forEach(function(k){if(s.empu[k]!==undefined)state.empu[k]=s.empu[k]})}
+  }
+}catch(e){}
+function save(){try{localStorage.setItem("readout-v1",JSON.stringify({stance:state.stance,checks:state.checks,dec:state.dec,empu:state.empu}))}catch(e){}}
+
+/* tabs */
+function buildTabs(){
+  $("#tablist").innerHTML=TABS.map(function(t){return '<button class="tab" role="tab" id="t-'+t[0]+'" aria-controls="p-'+t[0]+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join("");
+}
+function showTab(){
+  var h=(location.hash||"").replace("#","");
+  if(!TABS.some(function(t){return t[0]===h}))h="outcome";
+  TABS.forEach(function(t){
+    var on=t[0]===h;
+    $("#p-"+t[0]).hidden=!on;
+    $("#t-"+t[0]).setAttribute("aria-selected",on?"true":"false");
+  });
+}
+
+/* outcome */
+function pillFor(st){return st==="completed"?"good":st==="failed"?"bad":"warn"}
+function renderOutcome(){
+  var key=state.metric;
+  var max=Math.max.apply(null,FEATURES.map(function(f){return f[key]}));
+  $("#feat-bars").innerHTML=FEATURES.map(function(f){
+    var val=key==="cost"?"$"+f.cost.toFixed(2):f.active.toFixed(1)+" min";
+    return '<button type="button" class="barrow'+(f.id===state.feat?" sel":"")+'" data-act="feat" data-v="'+f.id+'" aria-pressed="'+(f.id===state.feat)+'"><span class="bl">'+f.id+'</span><span class="bt"><span class="bf" style="width:'+(f[key]/max*100).toFixed(1)+'%"></span></span><span class="bv">'+val+'</span></button>';
+  }).join("");
+  $$("[data-act=metric]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-v")===key))});
+  var f=FEATURES.filter(function(x){return x.id===state.feat})[0];
+  $("#feat-detail").innerHTML=
+   '<div style="display:grid;gap:10px">'+
+   '<div class="ctl"><h3 style="margin-right:auto">'+f.id+' '+esc(f.title)+'</h3><span class="pill '+(f.tier==="high"?"warn":"")+'">'+f.tier+' tier</span><span class="pill '+(f.id==="F4"?"warn":"good")+'">PR '+esc(f.pr)+'</span></div>'+
+   '<p>'+esc(f.story)+'</p>'+
+   '<div class="ctl" style="gap:6px 14px"><span class="mono">'+f.steps+' steps</span><span class="mono">'+f.fix+' fix rounds</span><span class="mono">'+f.runs.length+' Archon runs</span></div>'+
+   '<p class="ev">Review: '+esc(f.reviews)+'</p>'+
+   '<div class="tbl"><table><thead><tr><th>Run</th><th>Type</th><th>Status</th><th class="n">Active min</th><th class="n">USD</th></tr></thead><tbody>'+
+   f.runs.map(function(r){return '<tr><td class="mono">'+r[0]+'</td><td>'+r[1]+'</td><td><span class="pill '+pillFor(r[2])+'">'+r[2]+'</span></td><td class="n">'+r[3].toFixed(1)+'</td><td class="n">'+r[4].toFixed(2)+'</td></tr>'}).join("")+
+   '</tbody></table></div></div>';
+}
+
+/* trade-offs */
+function renderTrade(){
+  $("#trade-cards").innerHTML=TRADE.map(function(t){
+    var st=state.stance[t.id]||"";
+    return '<article class="card"><header><h3>'+esc(t.title)+'</h3><span class="tag">'+t.tag+'</span></header>'+
+     '<div class="sides">'+
+      '<div class="side ran"><h4>What ran</h4><b>'+esc(t.ran)+'</b><span class="g">Gained: '+esc(t.rg)+'</span><span class="p">Paid: '+esc(t.rp)+'</span></div>'+
+      '<div class="side"><h4>Alternative</h4><b>'+esc(t.alt)+'</b><span class="g">Gained: '+esc(t.ag)+'</span><span class="p">Paid: '+esc(t.ap)+'</span></div>'+
+     '</div>'+
+     '<p class="ev">My lean: '+esc(t.hint)+' Evidence: '+esc(t.ev)+'.</p>'+
+     '<div class="btn-row"><button type="button" class="btn" data-act="stance" data-id="'+t.id+'" data-v="keep" aria-pressed="'+(st==="keep")+'">Keep as run</button><button type="button" class="btn" data-act="stance" data-id="'+t.id+'" data-v="change" aria-pressed="'+(st==="change")+'">Change it</button></div></article>';
+  }).join("");
+  var keep=TRADE.filter(function(t){return state.stance[t.id]==="keep"});
+  var chg=TRADE.filter(function(t){return state.stance[t.id]==="change"});
+  var open=TRADE.length-keep.length-chg.length;
+  $("#trade-summary").innerHTML='<h3>Your summary</h3><div class="ctl"><span class="pill good">'+keep.length+' keep</span><span class="pill warn">'+chg.length+' change</span><span class="pill">'+open+' undecided</span></div>'+
+   (chg.length?'<ul class="plain">'+chg.map(function(t){return '<li><b>'+esc(t.title)+'.</b> '+esc(t.hint)+'</li>'}).join("")+'</ul>':'<p class="ev">Pick Change on a card and it appears here with my suggested direction.</p>');
+}
+
+/* improvements */
+function renderFriction(){
+  var hide=$("#f-hide").checked, meas=$("#f-meas").checked;
+  var rows=FRICTION.filter(function(r){return !(hide&&r.big)&&!(meas&&!r.meas)}).sort(function(a,b){return b.min-a.min});
+  var max=rows.length?rows[0].min:1;
+  $("#friction").innerHTML=rows.length?rows.map(function(r){
+    var v=r.min>=60?Math.floor(r.min/60)+" h "+Math.round(r.min%60)+" min":(r.lt?"<1":r.min)+" min";
+    return '<div class="frow"><span>'+esc(r.label)+' <span class="tag">'+r.owner+'</span></span><span class="bt"><span class="bf'+(r.meas?"":" est")+'" style="width:'+(r.min/max*100).toFixed(1)+'%"></span></span><span class="bv">'+v+'</span></div>';
+  }).join(""):'<p class="ev">No rows match these filters.</p>';
+}
+function renderChanges(){
+  var rank={S:1,M:2};
+  var list=CHANGES.slice().sort(function(a,b){
+    if(state.sort==="stake")return b.stake-a.stake;
+    if(state.sort==="effort")return rank[a.effort]-rank[b.effort]||b.stake-a.stake;
+    return a.n-b.n;
+  });
+  $$("[data-act=sort]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-v")===state.sort))});
+  $("#changes").innerHTML=list.map(function(c){
+    var stake=c.stake?(c.stake>=60?"3 h 32 min measured":c.stake+" min"+(c.id==="c2"?" estimate":" measured")):"not quantified";
+    return '<article class="card chg"><div class="num">'+c.n+'</div><div><div class="ctl"><h3 style="margin-right:auto">'+esc(c.title)+'</h3><span class="pill">Effort '+c.effort+'</span><span class="pill">At stake: '+stake+'</span></div>'+
+     '<dl><dt>Before</dt><dd>'+esc(c.before)+'</dd><dt>After</dt><dd>'+esc(c.after)+'</dd><dt>Why</dt><dd>'+esc(c.why)+'</dd></dl></div></article>';
+  }).join("");
+}
+
+/* path forward */
+function renderPath(){
+  var answered=0;
+  $("#decisions").innerHTML=DECISIONS.map(function(d){
+    var v=state.dec[d.id]||"";if(v)answered++;
+    return '<article class="card"><header><h3>'+d.id+': '+esc(d.title)+'</h3><span class="tag">'+d.tag+'</span></header><p>My recommendation: <b>'+d.rec+'</b>. '+esc(d.why)+'</p>'+
+     '<div class="btn-row"><button type="button" class="btn" data-act="dec" data-id="'+d.id+'" data-v="accept" aria-pressed="'+(v==="accept")+'">Accept the decision</button><button type="button" class="btn" data-act="dec" data-id="'+d.id+'" data-v="reject" aria-pressed="'+(v==="reject")+'">Overturn it</button><button type="button" class="btn" data-act="dec" data-id="'+d.id+'" data-v="later" aria-pressed="'+(v==="later")+'">Decide later</button></div></article>';
+  }).join("");
+  var c=$("#dec-count");c.textContent=answered+" of "+DECISIONS.length+" answered";c.className="pill "+(answered===DECISIONS.length?"good":"warn");
+  var total=0,done=0;
+  $("#phases").innerHTML=PHASES.map(function(p){
+    var d=p.items.filter(function(i){return state.checks[i[0]]}).length;
+    total+=p.items.length;done+=d;
+    return '<section class="phase card"><div class="ctl"><h3 style="margin-right:auto">'+esc(p.title)+'</h3><span class="mono">'+d+'/'+p.items.length+'</span></div>'+
+     p.items.map(function(i){var on=!!state.checks[i[0]];return '<label class="check'+(on?" done":"")+'"><input type="checkbox" data-act="check" data-id="'+i[0]+'"'+(on?" checked":"")+'><span>'+esc(i[1])+'</span></label>'}).join("")+'</section>';
+  }).join("");
+  $("#prog-label").textContent=done+" of "+total+" done";
+  $("#prog-bar").style.width=(total?done/total*100:0).toFixed(0)+"%";
+}
+
+/* apply to Empu */
+function empuOut(){
+  var e=state.empu,t=e.touches,out=[],ready=[];
+  var risky=t.filter(function(x){return x==="auth"||x==="money"||x==="personal"});
+  var answered=e.browsers&&e.approvers&&e.tests&&e.ci&&e.checkin;
+  if(risky.length){
+    out.push(["Risk tier","Treat features that touch "+risky.map(function(x){return {auth:"accounts",money:"money",personal:"sensitive data"}[x]}).join(", ")+" as high tier. The engine stops at an open PR and you merge. Use the F4 checklist: cross-user access through the API, secrets in logs, session settings, and the admin surface."]);
+  }else if(t.length){
+    out.push(["Risk tier","Start with normal tier. A merge may follow green CI and an approving review. Re-tier a feature the moment it touches accounts, money or sensitive data."]);
+  }
+  if(t.indexOf("schema")>-1)out.push(["Database changes","Require a migration in the same commit as any schema change. Include migration snapshot files in the review pack: tonight's F1 reviewer raised a false major finding because my review diff left them out."]);
+  if(e.tests==="none")out.push(["Tests come first","Write a small regression suite for your core flow (my suggestion: 5 to 10 end-to-end journeys) before any run. Every gate in this engine reads test results, so with no tests a green check means nothing."]);
+  else if(e.tests==="some")out.push(["Tests","Pilot only in areas the tests already cover. Ask the spec step to add tests for each acceptance criterion, as it did tonight."]);
+  else if(e.tests==="good")out.push(["Tests","Good. Name each new test after the acceptance criterion it proves, as tonight's constitution required, so reviewers can trace them."]);
+  if(e.browsers==="safari")out.push(["Browsers","Run WebKit in local checks and in CI (change 1). Tonight a WebKit-only failure cost 18.5 minutes."]);
+  else if(e.browsers==="chromium")out.push(["Browsers","Chromium-only checks are enough for now. Skip change 1 until Safari users appear."]);
+  else if(e.browsers==="unsure")out.push(["Browsers","Check your analytics for Safari or iPhone traffic. If there is any real share, add WebKit to local checks and CI."]);
+  if(e.approvers==="me")out.push(["Gates","Keep them few. Answer clarify questions with the recommended option and log each answer. Hold only the spec approval for high-tier work."]);
+  else if(e.approvers==="team")out.push(["Gates","Send high-tier approval to a second person. Treat the decision log as a review queue."]);
+  if(e.checkin==="overnight")out.push(["Overnight runs","Commit a checkpoint after every gate, schedule a resume at the usage-limit reset, and cap spend on large steps. Tonight's limit cost 3 h 32 min."]);
+  else if(e.checkin==="daily")out.push(["Daily check-in","A checkpoint file and one manual resume per day are enough."]);
+  else if(e.checkin==="often")out.push(["Frequent check-in","Run attended. You can answer gates live and skip the simulated human."]);
+  var okTests=e.tests==="some"||e.tests==="good", okCi=e.ci==="yes";
+  var verdict,cls;
+  if(!answered){verdict="Answer the questions on the left to get a verdict.";cls="warn"}
+  else if(okTests&&okCi){verdict="Ready for a pilot. Tests and CI are in place.";cls="good"}
+  else{
+    var miss=[];if(!okTests)miss.push("automated tests");if(!okCi)miss.push("CI on every pull request");
+    verdict="Prepare first: add "+miss.join(" and ")+". The engine's gates have nothing to read without them.";cls=(okTests||okCi)?"warn":"bad";
+  }
+  var title=(e.feature||"").trim();
+  var pilot='<li><b>Pick one screen-only feature</b>With at most six acceptance criteria and no sign-in, money or sensitive data.'+(title?' Your pick: <b>'+esc(title)+'</b>.':'')+'</li>'+
+    '<li><b>Expect, for a feature like tonight\'s F1 to F3</b>'+'20 to 31 active minutes and $5.13 to $6.63 of agent cost, measured on a small app. For Empu this is a guess. <span class="tag">Guessing</span></li>'+
+    '<li><b>Go if</b>the first run ends without a harness failure, the first CI run is green, no secret appears in any log, and the reviewer raises no false major finding.</li>';
+  $("#empu-out").innerHTML='<h3>What to do on Empu</h3><div class="verdict '+cls+'">'+esc(verdict)+'</div>'+
+    (out.length?'<ul class="plain out" style="list-style:none;padding:0">'+out.map(function(o){return '<li><b>'+esc(o[0])+'</b><span>'+esc(o[1])+'</span></li>'}).join("")+'</ul>':'<p class="ev">Your answers appear here.</p>')+
+    '<h3 style="margin-top:6px">Pilot plan</h3><ul class="plain out" style="list-style:none;padding:0">'+pilot+'</ul>'+
+    '<div class="btn-row"><button type="button" class="btn primary" data-act="copy">Copy issue draft</button><span id="copy-msg" class="ev" role="status"></span></div>';
+}
+function issueDraft(){
+  var e=state.empu,t=e.touches;
+  var high=t.some(function(x){return x==="auth"||x==="money"||x==="personal"});
+  return "Title: "+((e.feature||"").trim()||"F1: <first feature>")+"\n\n## Summary\n<One or two sentences: what the user can do after this ships.>\n\n## Risk tier\ntier: "+(high?"high":"normal")+"\n\n## Acceptance criteria\n- [ ] AC1:\n- [ ] AC2:\n- [ ] AC3:\n\n## Out of scope\n-\n\n## Depends on\n-\n";
+}
+function syncEmpuInputs(){
+  var e=state.empu;
+  $$("input[name=touches]").forEach(function(i){i.checked=e.touches.indexOf(i.value)>-1});
+  ["browsers","approvers","tests","ci","checkin"].forEach(function(k){$$("input[name="+k+"]").forEach(function(i){i.checked=e[k]===i.value})});
+  $("#feat-title").value=e.feature||"";
+}
+
+/* events */
+document.addEventListener("click",function(ev){
+  var tab=ev.target.closest("[data-tab]");
+  if(tab){location.hash=tab.getAttribute("data-tab");return}
+  var el=ev.target.closest("[data-act]");if(!el)return;
+  var a=el.getAttribute("data-act"),v=el.getAttribute("data-v"),id=el.getAttribute("data-id");
+  if(a==="feat"){state.feat=v;renderOutcome()}
+  else if(a==="metric"){state.metric=v;renderOutcome()}
+  else if(a==="stance"){state.stance[id]=(state.stance[id]===v?"":v);save();renderTrade()}
+  else if(a==="sort"){state.sort=v;renderChanges()}
+  else if(a==="dec"){state.dec[id]=(state.dec[id]===v?"":v);save();renderPath()}
+  else if(a==="copy"){
+    var msg=$("#copy-msg");
+    try{navigator.clipboard.writeText(issueDraft()).then(function(){msg.textContent="Copied."},function(){msg.textContent="Copy was blocked. Select the text in the box below instead."})}
+    catch(err){msg.textContent="Copy was blocked here."}
+  }
+});
+document.addEventListener("change",function(ev){
+  var t=ev.target;
+  if(t.matches("[data-act=check]")){state.checks[t.getAttribute("data-id")]=t.checked;save();renderPath();return}
+  if(t.id==="f-hide"||t.id==="f-meas"){renderFriction();return}
+  if(t.name==="touches"){state.empu.touches=$$("input[name=touches]").filter(function(i){return i.checked}).map(function(i){return i.value});save();empuOut();return}
+  if(["browsers","approvers","tests","ci","checkin"].indexOf(t.name)>-1){state.empu[t.name]=t.value;save();empuOut()}
+});
+$("#feat-title").addEventListener("input",function(ev){state.empu.feature=ev.target.value;save();empuOut()});
+window.addEventListener("hashchange",showTab);
+
+buildTabs();showTab();syncEmpuInputs();
+renderOutcome();renderTrade();renderFriction();renderChanges();renderPath();empuOut();
+})();
+</script>
+</body>
+</html>

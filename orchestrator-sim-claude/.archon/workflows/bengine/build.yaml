@@ -1,0 +1,148 @@
+name: bengine-build
+description: |
+  Build engine for one feature issue. spec (Spec Kit specify, clarify, plan, tasks)
+  -> spec approval gate -> implement loop (Spec Kit implement until tasks done)
+  -> plain checks with up to 2 fix rounds -> fresh-context review (Spec Kit converge)
+  -> push -> PR gate -> merge gate.
+  Run with --branch <feature-branch>; the message is the full issue text, first line
+  "ISSUE #<n> TIER <normal|high>".
+provider: claude
+
+nodes:
+  # ───────────── SPEC WRITER (fresh sessions) ─────────────
+  - id: specify
+    context: fresh
+    skills: [speckit-specify]
+    display: { label: "Spec: specify" }
+    prompt: |
+      You are the SPEC WRITER. Use the speckit-specify skill to write the feature spec for
+      the GitHub issue below. Rules: read .specify/memory/constitution.md and AGENTS.md first;
+      restate every acceptance criterion (AC1, AC2, ...) verbatim in the spec; mark anything
+      genuinely ambiguous with [NEEDS CLARIFICATION] (at most 3) instead of guessing; do not
+      create git branches (you are already on the feature branch); do not ask the user
+      anything, this run is headless. When done, print the path of the spec folder.
+
+      ISSUE:
+      $ARGUMENTS
+
+  - id: clarify-ask
+    depends_on: [specify]
+    context: fresh
+    skills: [speckit-clarify]
+    display: { label: "Spec: clarify (questions)" }
+    output_format:
+      type: object
+      properties:
+        spec_dir: { type: string }
+        questions:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              question: { type: string }
+              options: { type: array, items: { type: string } }
+              recommended: { type: string }
+              why: { type: string }
+            required: [id, question, recommended, why]
+      required: [spec_dir, questions]
+    prompt: |
+      You are the SPEC WRITER. Follow the speckit-clarify skill's scan of the newest spec
+      under specs/ to find the up-to-5 most important open questions, but DO NOT edit any
+      file and DO NOT wait for answers: this run is headless and a human answers through
+      a gate. For each question give options, your recommended answer, and why.
+      Return an empty list if nothing material is ambiguous.
+
+  - id: clarify-answer
+    depends_on: [clarify-ask]
+    display: { label: "Gate: clarify answers" }
+    wait:
+      form: message
+      attention: |
+        Clarify questions for $clarify-ask.output.spec_dir:
+        $clarify-ask.output
+        Reply with one line per question: "<id>: <answer> -- <reason>", or "none".
+
+  - id: clarify-apply
+    depends_on: [clarify-answer, clarify-ask]
+    context: fresh
+    skills: [speckit-clarify]
+    display: { label: "Spec: clarify (apply)" }
+    prompt: |
+      You are the SPEC WRITER. Use the speckit-clarify skill's integration rules to record
+      these answers in the spec at $clarify-ask.output.spec_dir/spec.md (Clarifications
+      section plus the affected requirement lines). Do not ask further questions.
+      If the answer is "none", make no change.
+
+      Questions: $clarify-ask.output
+      Answers: $clarify-answer.output.text
+
+  - id: plan
+    depends_on: [clarify-apply]
+    context: fresh
+    skills: [speckit-plan]
+    display: { label: "Spec: plan" }
+    prompt: |
+      You are the SPEC WRITER. Use the speckit-plan skill on the newest spec under specs/.
+      Tech is fixed by the constitution and AGENTS.md (Next.js + Payload v3 + SQLite in
+      todo-cal/, pnpm, Vitest, Playwright desktop+phone). Headless: do not ask questions.
+
+  - id: tasks
+    depends_on: [plan]
+    context: fresh
+    skills: [speckit-tasks]
+    display: { label: "Spec: tasks" }
+    prompt: |
+      You are the SPEC WRITER. Use the speckit-tasks skill on the newest spec under specs/.
+      Every task must cite the AC it serves. Include test tasks (unit and Playwright at
+      desktop and phone) for every AC, and a migration task for any schema change.
+      Headless: do not ask questions.
+
+  - id: spec-commit
+    depends_on: [tasks]
+    display: { label: "Commit spec" }
+    bash: |
+      set -e
+      git add specs .specify 2>/dev/null || true
+      git diff --cached --quiet || git commit -q -m "spec: $(head -1 <<<"$ARGUMENTS")"
+      d=$(ls -d specs/*/ | sort | tail -1)
+      echo "{\"spec_dir\":\"${d%/}\",\"sha\":\"$(git rev-parse HEAD)\",\"open_tasks\":$(grep -c '^- \[ \]' ${d}tasks.md || true)}"
+
+  - id: spec-approval
+    depends_on: [spec-commit]
+    display: { label: "Gate: approve spec" }
+    wait:
+      form: approval
+      attention: |
+        Approve the spec, plan and tasks before implementation: $spec-commit.output
+
+  - id: spec-rejected
+    depends_on: [spec-approval]
+    when: "$spec-approval.output.decision == 'reject'"
+    cancel: Spec rejected at the approval gate.
+
+  # ───────────── BUILDER ─────────────
+  - id: implement
+    depends_on: [spec-approval, spec-commit]
+    when: "$spec-approval.output.decision == 'approve'"
+    display: { label: "Build: implement loop" }
+    loop:
+      fresh_context: true
+      max_iterations: 4
+      until_bash: |
+        d=$(ls -d specs/*/ | sort | tail -1)
+        ! grep -q '^- \[ \]' "${d}tasks.md"
+      prompt: |
+        You are the BUILDER. Read .claude/skills/speckit-implement/SKILL.md and follow it
+        (Archon cannot attach skills to loop nodes) for $spec-commit.output.spec_dir.
+        First run `pnpm install --frozen-lockfile` in todo-cal/ if node_modules is missing.
+        Work through unchecked tasks in tasks.md in order, mark each [X] when done, and
+        commit after each phase with a clear message. Run commands from todo-cal/ with pnpm.
+        Before you stop, run `scripts/checks.sh` from the repo root and fix what you broke.
+        Never commit .env or *.db. Approval notes from the human: $spec-approval.output.text
+        Previous iteration said: $LOOP_PREV_OUTPUT
+
+  # ───────────── CHECKS, REVIEW, PR (shared tail) ─────────────
+  - id: ship
+    depends_on: [implement]
+    include: bengine-ship

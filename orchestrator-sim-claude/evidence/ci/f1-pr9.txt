@@ -1,0 +1,1 @@
+F1 PR #9 head b29d594; CI run 46222576791 conclusion=success (checks: install/typecheck/lint/unit/e2e 47s incl. phone-webkit/secrets pass); https://github.com/yogex/lab/actions/runs/46222576791

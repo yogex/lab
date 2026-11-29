@@ -1,0 +1,9 @@
+I added T027–T029 to `specs/001-todo-list/tasks.md`, did all three, and committed them as `b29d594`. `scripts/checks.sh` passed every gate: install, typecheck, lint, unit, e2e on desktop and phone, and the secret scan. The checks log only prints a pass/fail line per gate, so I can't point to the rewritten rapid-submit test by name in it.
+
+- **T027 (migration snapshot, the major finding):** `20261129_034046_todos.json` was already committed in `ed7bcdb`, so it was only missing from the review diff. On a scratch DB with both migrations applied, `pnpm payload migrate:create check` said "No schema changes detected" and created no file. I deleted the scratch DB afterwards.
+- **T028 (`afterError` workaround):** I added section R10 to `research.md`. It covers the symptom, why the production build needs the hook, and how narrowly it's scoped. The suspected cause: Payload's error formatter checks `instanceof ValidationError`, which probably fails because the production bundle ends up with two copies of the `payload` module. That cause is a guess I haven't confirmed. R10 also records a follow-up to find the real cause and remove the hook, before or during F2.
+- **T029 (the two minor test findings):**
+  - "AC3: rapid repeated Enter creates only one todo" now submits the form twice in the same tick, before the input can turn disabled. Only the re-entry guard can stop the second submit, and the test checks that exactly one POST was sent.
+  - The US4 `item()` helper now escapes regex special characters in titles.
+
+The open-access finding needs no change now: FR-009 allows it until F4.

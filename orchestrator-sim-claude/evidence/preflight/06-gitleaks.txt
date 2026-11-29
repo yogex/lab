@@ -1,0 +1,5 @@
+Install: go install github.com/zricethezav/gitleaks/v8@latest  (release download blocked; source build)
+$ go version -m gitleaks -> mod github.com/zricethezav/gitleaks/v8 v8.30.1
+$ gitleaks dir . --no-banner (repo root)
+INF scanned ~3543374 bytes (3.54 MB) in 1.96s
+INF no leaks found

@@ -1,0 +1,6 @@
+name: pf-prompt
+description: Preflight - one prompt node via claude provider
+provider: claude
+nodes:
+  - id: ask
+    prompt: "Reply with exactly the word PONG and nothing else."

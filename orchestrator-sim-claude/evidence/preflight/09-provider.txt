@@ -1,0 +1,7 @@
+$ archon provider add claude -> "Error: Source checkouts run maintained providers from source."  (expected for source installs per docs/reference/cli.md)
+$ archon workflow run pf-prompt --no-worktree
+[ask] Started
+PONG
+[ask] Completed (4.3s)
+Workflow completed successfully.  Cost: $0.1643857  Input tokens: 21703  Output tokens: 20
+=> MODE A

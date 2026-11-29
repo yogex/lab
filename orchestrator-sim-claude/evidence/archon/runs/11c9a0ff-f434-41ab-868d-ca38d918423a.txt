@@ -1,0 +1,55 @@
+  ID:     11c9a0ff-f434-41ab-868d-ca38d918423a
+  Name:   bengine-eval
+  Path:   /root/.archon/workspaces/yogex/lab/worktrees/claude/eval-trial
+  Start:  47a1ba083846ee15f968c83df57f3707a75635f5 (clean, branch cut from 47a1ba083846ee15f968c83df57f3707a75635f5)
+  Transcript: /root/.archon/workspaces/yogex/lab/logs/11c9a0ff-f434-41ab-868d-ca38d918423a.jsonl
+  Status: completed
+  Age:    46m
+  Usage (recorded totals; completeness unknown):
+    Cost: unknown
+    Input tokens: unknown
+    Output tokens: unknown
+  Terminal record:
+    Selected return: unavailable
+    Artifacts observed: 21
+      - build.log
+      - eval/ci-runs.json
+      - eval/e2e.json
+      - eval/e2e.stderr
+      - eval/history.json
+      - eval/lighthouse/__desktop.json
+      - eval/lighthouse/__mobile.json
+      - eval/lighthouse/_calendar_desktop.json
+      - eval/lighthouse/_calendar_mobile.json
+      - install.log
+      - lh-server.log
+    Engine-internal artifact files (not listed): 10
+  Leave-behind:
+    Branch: claude/eval-trial
+    Worktree: /root/.archon/workspaces/yogex/lab/worktrees/claude/eval-trial (live)
+    Artifacts (11 files under $ARTIFACTS_DIR):
+      - build.log
+      - install.log
+      - lh-server.log
+      - eval/ci-runs.json
+      - eval/e2e.json
+      - eval/e2e.stderr
+      - eval/history.json
+      - eval/lighthouse/__desktop.json
+      - eval/lighthouse/__mobile.json
+      - eval/lighthouse/_calendar_desktop.json
+      - eval/lighthouse/_calendar_mobile.json
+    Engine-internal artifact files (not listed): 10
+  Nodes:
+    ✓ setup (29.7s)
+        Output: {"sha":"47a1ba083846ee15f968c83df57f3707a75635f5","eval_dir":"/root/.archon/workspaces/yogex/lab/artifacts/runs/11c9a0ff-f434-41ab-868d-ca38d918423a/eval"}
+    ✓ journeys (1m8s)
+        Output: {"exit":0,"stats":{"startTime":"2026-11-29T09:08:13.844Z","duration":66832.72499999999,"expected":160,"skipped":0,"unexpected":0,"flaky":0}}
+    ✓ lighthouse (1m8s)
+        Output: {"reports":4}
+    ✓ history (223ms)
+        Output: [{"issue":"#5","attempts":4},{"issue":"#6","attempts":2},{"issue":"#7","attempts":2},{"issue":"#8","attempts":1}]
+    ✓ scorecard (2.4s)
+        Output: {"sha":"2d85fdd28589462540cedcbb999db2b026f2541c","lines":360}
+    ✓ open-issue (59.3s)
+        Output: {"text":"Trial run only; no issue opened. Final eval runs after F4."}

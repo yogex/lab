@@ -1,0 +1,5 @@
+PR #4 harness. CI run 46220496099 (head 0e48f29) conclusion=success
+https://github.com/yogex/lab/actions/runs/46220496099
+Finding: job log env dump printed the generated PAYLOAD_SECRET in clear text:
+  2026-11-29T03:29:53.9801294Z   PAYLOAD_SECRET: 1730b1...(redacted here)
+Not caught by any check (gitleaks scans git, not CI logs). Fixed with ::add-mask:: before writing to GITHUB_ENV.

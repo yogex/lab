@@ -1,0 +1,13 @@
+    ✓ specify (49.9s)
+    ✓ clarify-ask (19.8s)
+    ✓ clarify-answer (20.1s)
+    ✓ clarify-apply (25.1s)
+    ✓ plan (1m37s)
+    ✓ tasks (1m42s)
+    ✓ spec-commit (115ms)
+    ✓ spec-approval (21.1s)
+    ✓ implement (10m57s)
+    ✗ checks (21ms)
+    ✓ verdict (46ms)
+    ◌ review-failed (running)
+checks node error: bash: line 3: .../checks/round-0.txt: No such file or directory (harness bug: missing mkdir). Run ended cancelled via review-failed.

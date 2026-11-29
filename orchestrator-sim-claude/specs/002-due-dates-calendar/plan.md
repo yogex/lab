@@ -1,0 +1,112 @@
+# Implementation Plan: Due dates and a month calendar view
+
+**Branch**: `claude/f2-calendar` | **Date**: 2026-11-29 | **Spec**: [spec.md](./spec.md)
+
+**Input**: Feature specification from `specs/002-due-dates-calendar/spec.md` (GitHub issue #6)
+
+## Summary
+
+Add an optional `dueDate` to the `todos` collection as a Payload `text` field holding a strict `YYYY-MM-DD` calendar date (no time, no zone → never shifts a day), validated by a pure `validateDueDate()` shared by server and form, with a migration and regenerated types. The add form gets a native `<input type="date">`; list items show the date in `<time datetime>`. A new `/calendar` server page loads all dated todos via the Local API and hands them, plus the raw `month` param, to a client `CalendarView` that builds a Monday-first grid with a pure, UTC-based `buildMonthGrid()` and works out "today"/the current month in the browser. Previous/Next are links to `/calendar?month=YYYY-MM`. Plain CSS, table layout that fits 375px with wrapping titles. Vitest covers the grid and date validation (AC6, AC1); Playwright covers AC1–AC5 on desktop and phone.
+
+## Technical Context
+
+**Language/Version**: TypeScript 5.7 (strict), Node 22.23.5
+
+**Primary Dependencies**: Next.js 16.4 (App Router), React 19.2, Payload CMS 3.94.2 (`payload`, `@payloadcms/next`, `@payloadcms/db-sqlite`). No new dependencies (no date library).
+
+**Storage**: SQLite via `@payloadcms/db-sqlite`; new nullable column `todos.due_date text` via a Payload migration
+
+**Testing**: Vitest 4 (`tests/unit/*.test.ts`), Playwright 1.63 (`tests/e2e/*.spec.ts`, projects `desktop`, `phone`, CI `phone-webkit`); `page.clock` and `timezoneId` for deterministic dates
+
+**Target Platform**: Modern browsers (desktop Chrome, mobile Chrome/Safari); Node server (`next start`)
+
+**Project Type**: Web application (single Next.js app with embedded Payload) in `todo-cal/`
+
+**Performance Goals**: Add with date reflected in the list < 1 s locally (SC-001); calendar month change is one server navigation
+
+**Constraints**: Date-only values never converted through `Date` in a local zone (SC-004); "today" from the browser's local zone; no hydration mismatch; no horizontal scroll at 375px; touch targets ≥ 44px; titles plain text
+
+**Scale/Scope**: One shared small list; all dated todos loaded for the calendar (no pagination)
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+
+| Principle | How this plan complies | Status |
+|---|---|---|
+| I. ACs drive everything | Spec restates AC1–AC6; every test title starts with `ACn:`; no editing of due dates, no week/day view, no drag-and-drop, no reminders | PASS |
+| II. Tests are the gate | Unit: `monthGrid.test.ts` (AC6), `dueDate.test.ts` (AC1). E2E desktop + phone: AC1 (API + legacy todo), AC2, AC3, AC4, AC5, responsive. `scripts/checks.sh` must pass; no test skipped/weakened | PASS |
+| III. Payload is the backend | Field added to the Payload collection; migration `pnpm payload migrate:create due_date` in the same commit; types regenerated; Local API on server pages, REST from the browser; no new DB/ORM | PASS |
+| IV. Secrets out of git | No new secrets; `.env`/`*.db` stay ignored | PASS |
+| V. Access is explicit | `Todos.access` unchanged (open until F4); new field adds no access path; `/calendar` reads via Local API with the same collection rules | PASS |
+| VI. Simple & responsive | Plain server + client components, plain CSS in `styles.css`; native date input and `<table>`; no UI framework or date library; 44px targets; wrapping | PASS |
+
+**Post-design re-check (after Phase 1)**: PASS — data model, REST delta and two UI contracts add one nullable text column and one page; no new dependencies, databases or access rules.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/002-due-dates-calendar/
+├── plan.md              # This file
+├── research.md          # Phase 0 output (decisions R1–R10)
+├── data-model.md        # Phase 1 output
+├── quickstart.md        # Phase 1 output
+├── contracts/
+│   ├── todos-rest-api.md     # dueDate on POST/PATCH, 400 message, test helper
+│   ├── home-page-ui.md       # due-date input, <time> in list, Calendar link
+│   └── calendar-page-ui.md   # /calendar locators, URL rules, layout
+├── checklists/requirements.md
+└── tasks.md             # Phase 2 output (/speckit-tasks — not created here)
+```
+
+### Source Code (`todo-cal/`)
+
+```text
+todo-cal/
+├── src/
+│   ├── lib/
+│   │   ├── todoTitle.ts                # unchanged
+│   │   ├── dueDate.ts                  # NEW: DUE_DATE_MESSAGE, normalizeDueDate(), validateDueDate(), isRealIsoDate()
+│   │   └── monthGrid.ts                # NEW: parseMonth, formatMonth, addMonths, buildMonthGrid, monthLabel, toIsoDate, todayIso(date)
+│   ├── collections/Todos.ts            # UPDATED: dueDate text field (beforeValidate normalize + validate); admin column
+│   ├── migrations/
+│   │   ├── <timestamp>_due_date.ts/.json  # NEW: generated by `pnpm payload migrate:create due_date`
+│   │   └── index.ts                    # UPDATED (generated)
+│   ├── payload-types.ts                # REGENERATED (`dueDate?: string | null`)
+│   └── app/(frontend)/
+│       ├── page.tsx                    # UPDATED: nav link "Calendar"
+│       ├── TodoList.tsx                # UPDATED: date input, send/clear dueDate, <time> in items
+│       ├── calendar/
+│       │   ├── page.tsx                # NEW: async server page, force-dynamic, reads searchParams.month, Local API find (dueDate exists)
+│       │   └── CalendarView.tsx        # NEW: 'use client' — month resolution, today marker, table grid, Prev/Next links
+│       └── styles.css                  # UPDATED: due-date input/time, nav, calendar table, today, outside, completed
+└── tests/
+    ├── unit/
+    │   ├── monthGrid.test.ts           # NEW: AC6
+    │   └── dueDate.test.ts             # NEW: AC1 / FR-002
+    └── e2e/
+        ├── helpers/todos.ts            # UPDATED: createTodo(..., { dueDate, completed })
+        ├── todos.spec.ts               # UPDATED: AC1 (API validation, undated todo still works), AC2 journeys
+        └── calendar.spec.ts            # NEW: AC3, AC4, AC5, responsive, page links, time-zone no-shift
+```
+
+`src/app/(payload)/admin/importMap.js`: regenerate only if it changes (no custom admin components; expected unchanged).
+
+**Structure Decision**: Same single Next.js + Payload app in `todo-cal/`. Pure date logic in `src/lib/` so Vitest imports it without Next or Payload. The calendar page lives in the `(frontend)` route group to share its layout and CSS.
+
+## Design Notes
+
+- **Storage format** (R1): `dueDate` is text `YYYY-MM-DD` or `null`. Never build a `Date` from it in local time; when weekday/month arithmetic is needed, use `Date.UTC` + `getUTC*` (in `monthGrid.ts` only).
+- **Today** (R2): `todayIso(new Date())` uses local `getFullYear/getMonth/getDate`. Computed in `useEffect` in `CalendarView`; the server render never marks a today cell, avoiding hydration mismatches.
+- **Month resolution**: `parseMonth(searchParams.month)`; if `null`, `CalendarView` shows `Loading calendar…` until mount, then the month of `today`. Prev/Next hrefs come from `addMonths(shown, ±1)`.
+- **Server page**: `searchParams` is a Promise in Next 16 — `const { month } = await searchParams`; take the first value if it is an array. `payload.find({ collection: 'todos', where: { dueDate: { exists: true } }, sort: ['dueDate', 'createdAt', 'id'], limit: 0, pagination: false })`. Pass only `{ id, title, completed, dueDate }` to the client.
+- **Form**: body `{ title: normalizeTodoTitle(title), dueDate: dueDate || null }`. On 2xx clear both. Existing 400 path shows the first field message (title or dueDate).
+- **Payload `exists` on text**: if `exists: true` also matches `''` in SQLite, it doesn't matter — the hook stores `null`, never `''`.
+- **E2E determinism**: install `page.clock.setFixedTime(new Date(2026, 10, 14, 12))` (local) before navigation in tests that depend on "today"/current month; other tests use explicit `?month=`. `beforeEach` clears todos (F1 helper). Time-zone check uses `test.use({ timezoneId })` in a dedicated `describe`.
+- **Responsive checks**: assert `scrollWidth <= clientWidth` on both pages at the `phone` project; assert Prev/Next and date input bounding boxes ≥ 44px.
+
+## Complexity Tracking
+
+No constitution violations; nothing to justify.
