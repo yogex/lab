@@ -8,7 +8,8 @@ Read this whole file, then follow it. It states goals and constraints, not proce
 
 ## Setup (set; do not change)
 
-- AGENT: Codex. AGENT CLI: codex. NEW-SESSION COMMAND: codex exec (headless, fresh context).
+- ORCHESTRATOR: Claude Code (cloud session). It designs the harness (Archon workflows, `AGENTS.md`, CI, constitution), answers gates as the simulated human, fixes harness failures, and writes the evidence, report and readout.
+- AGENT: Codex. AGENT CLI: codex. NEW-SESSION COMMAND: codex exec (headless, fresh context). Codex does every prompt step: spec, clarify, plan, tasks, implement, fix rounds and review. The orchestrator writes no product code, specs or reviews. So MODE B and the Spec Kit MODE B substitute in G1 do not apply to this run: if Codex cannot run prompt steps through Archon, write NO-GO.
 - ARCHON PROVIDER: codex. SPEC KIT INVOCATION: $speckit-<command>. INSTRUCTIONS FILE: AGENTS.md.
 - INTEGRATION BRANCH: simulation/codex.
 - DELIVERABLE FOLDER: orchestrator-sim-codex/ at the repository root (flat, next to orchestrator-sim-claude/).
@@ -16,7 +17,7 @@ Read this whole file, then follow it. It states goals and constraints, not proce
 
 ## The exercise
 
-An overnight, unsupervised simulation to validate my build engine (SDLC) and to test whether Archon can be extended into an eval engine. The product is a stand-in for my real startup. A Claude run of the same exercise is finished, and your run must be comparable to it.
+An overnight, unsupervised simulation to validate my build engine (SDLC) and to test whether Archon can be extended into an eval engine. The product is a stand-in for my real startup. A Claude run of the same exercise is finished. This run tests a different split: Claude Code orchestrates and Codex does the token-heavy work. Its question is whether that split works end to end. Set numbers beside the Claude run where useful, but do not present it as a like-for-like comparison.
 
 ## The repo
 
@@ -123,19 +124,20 @@ Per feature, measure: Archon runs, steps run, fix rounds, review rounds, failed 
 
 `eval/METRICS.json` fields:
 
-    {"agent":"codex",
+    {"agent":"codex","orchestrator":"claude",
      "preflight":{"result":"GO|NO-GO","mode":"A|B|null","verifier_method":"new session|subagent|null","runs_from_folder":"yes|no|null"},
      "features":[{"id":"F1","issue":n,"tier":"normal|high","pr":n|null,"merged":bool,"archon_runs":n,"steps_run":n,
                   "fix_rounds":n,"review_rounds":n,"failed_local_check_runs":n,"failed_ci_runs":n,
                   "active_min":x,"wall_min":x,"cost_usd":x|null,"first_run_clean":bool,"tests_passed":n|null}],
      "eval":{"journeys_passed":n,"journeys_total":n,"lighthouse":[{"page":"/","form":"mobile","perf":n,"a11y":n}]},
-     "run":{"usage_limit_minutes_lost":x,"secrets_in_logs":n,"decisions_high":n,"decisions_medium":n,"decisions_low":n,"harness_bugs_found":n},
+     "run":{"usage_limit_minutes_lost":x,"secrets_in_logs":n,"decisions_high":n,"decisions_medium":n,"decisions_low":n,"harness_bugs_found":n,
+            "orchestrator_steps_that_wrote_product_code":n,"orchestrator_cost_usd":x|null},
      "verification":{"verified":n,"overstated":n,"contradicted":n,"unverified":n,"omissions":n}}
 
 ### G5. Evidence, report, independent verification, readout, cleanup
 
 - **Evidence:** save it as you go. Trimmed command outputs (20 lines or fewer), Archon run IDs and exported run records (the database is local), CI run URLs, commit SHAs, PR and issue numbers. Every number comes from a log, run record or measured timestamp. Otherwise label it "estimate". Label opinions "judgement". Mark recommendations Certain, Likely or Guessing. Write "N/A" where you could not measure. Keep a claim ledger in `EVIDENCE.md` (claim ID | statement | evidence), and give every claim in the report an ID like [C12].
-- **`SIMULATION-REPORT.md` headings, in this order:** Summary; Setup used; Timeline; Simulated decisions and approvals (with impact counts and any parked decisions); Checks (failures, fix rounds, what slipped past); Review quality; Harness friction, ranked by time lost; Eval engine: can Archon carry it?; Phone vs proper screen; Top 5 changes before using this on a real startup (each with before, after, why); Screenshots; Verification; Author's response.
+- **`SIMULATION-REPORT.md` headings, in this order:** Summary; Setup used; Division of work (what Claude did, what Codex did, and any step where the orchestrator had to do worker work, with why); Timeline; Simulated decisions and approvals (with impact counts and any parked decisions); Checks (failures, fix rounds, what slipped past); Review quality; Harness friction, ranked by time lost; Eval engine: can Archon carry it?; Phone vs proper screen; Top 5 changes before using this on a real startup (each with before, after, why); Screenshots; Verification; Author's response.
 - **Screenshots as proof:** after the run, take Chromium screenshots of the built app with a script you commit (the Claude run has one in `orchestrator-sim-claude/scripts/screenshots/`). Show F1 to F3 at desktop and phone sizes, and F4's signed-out redirect, two users each seeing only their own todos, and the API results as a table. Use sample data and throwaway users. State that they were taken after the run, on Chromium only, and at which commit. Keep a manifest of sha256 sums.
 - **Verification:** start the verifier as a new session with the contents of `verification/VERIFIER_PROMPT.md` as its only prompt. Give it no summary and no hints. Allow it read tools, git, jq, sqlite3 and curl (the GitHub API can be read without authentication if the repo is public), and write access to `verification/FINDINGS.md` only. Confirm the prompt file is unchanged since its lock commit (git diff and sha256) and record that. If it hits a usage limit, record that and run it again later. Do not edit `verification/FINDINGS.md`. Then add "Verification" (quote its counts, link the file) and "Author's response" (for each Contradicted or Overstated claim, correct the report or explain why you disagree, with evidence; answer its omissions). Label anything added after the verifier ran as not checked by it.
 - **Readout:** one self-contained interactive page, `readout/index.html`, with five tabs (Outcome, Trade-offs, Improvements, Path forward, Apply to the real startup), in the style of `orchestrator-sim-claude/readout/claude-readout.html`, with your own data. The Apply tab makes no assumptions about the startup and works from the reader's answers.
