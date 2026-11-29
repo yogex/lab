@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "project": "todo-cal",
+  "base_branch": "simulation/claudex",
+  "branch_prefix": "simulation/claudex-",
+  "label": "sim:claudex",
+  "app_dir": "todo-cal",
+  "spec_dir": "specs",
+  "checks": [
+    {
+      "name": "install",
+      "run": "pnpm install --frozen-lockfile"
+    },
+    {
+      "name": "typecheck",
+      "run": "pnpm typecheck"
+    },
+    {
+      "name": "lint",
+      "run": "pnpm lint"
+    },
+    {
+      "name": "migrate",
+      "run": "pnpm migrate"
+    },
+    {
+      "name": "unit",
+      "run": "pnpm test:unit"
+    },
+    {
+      "name": "build",
+      "run": "pnpm build"
+    },
+    {
+      "name": "e2e",
+      "run": "pnpm test:e2e"
+    }
+  ],
+  "e2e_repeat": {
+    "glob": "tests/e2e/*.spec.ts",
+    "times": 3,
+    "run": "pnpm exec playwright test --repeat-each=3",
+    "self_repeats": true
+  },
+  "hooks": {
+    "pre_checks": "project/hooks/pre-checks.sh"
+  },
+  "secrets": [
+    "PAYLOAD_SECRET"
+  ],
+  "lockfiles": [
+    "todo-cal/pnpm-lock.yaml"
+  ],
+  "high_keywords": [
+    "sign-in",
+    "sign in",
+    "login",
+    "session",
+    "password",
+    "token",
+    "secret",
+    "delete",
+    "migration",
+    "owner",
+    "access",
+    "admin",
+    "permission",
+    "personal data"
+  ],
+  "fix_rounds": 2,
+  "address_rounds": 1,
+  "gap_thresholds": {
+    "mid_build_per_feature": 2,
+    "consecutive_features_with_gaps": 2
+  },
+  "models": {
+    "spec": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "plan": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "review": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "triage": "claude-haiku-5-5",
+    "build": {
+      "model": "gpt-6.2-sol",
+      "effort": {
+        "normal": "medium",
+        "high": "high"
+      }
+    }
+  }
+}
