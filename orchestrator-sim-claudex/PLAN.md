@@ -23,6 +23,7 @@ Goal: every tool installs from one script, at pinned versions, and every require
    - One Archon prompt node on the claude provider and one on the codex provider.
    - **Per-node provider**: one workflow with a claude node then a codex node. Pass → single `claudex-ship`. Fail → split ship workflows.
    - Claude node with `allowed_tools: []` cannot read a file. (Reviewer boundary.)
+   - **Per-node model**: three claude nodes on Opus 5.5, Sonnet 5.5 and Haiku 5.5 each report the model they ran on. Fail → one workflow per model.
    - Archon records cost or tokens for the codex node; if not, `codex exec --json` usage is parsed instead.
    - Forge adapter: `gh auth status`; else the request-file path with the GitHub connector.
    - Scratch Next.js + Payload + SQLite app: install, migrate, build, start, read a collection.
@@ -45,10 +46,13 @@ Goal: the workflows are correct before any real feature touches them.
    - `forge.sh`: `pr-create`, `pr-checks`, `merge`, `issue-create`, with the `gh` and request-file backends.
    - `checkpoint.sh`: writes and commits `CHECKPOINT.md`.
    - `secret-guard.sh`: masks generated secrets and fails CI if one shows in its own output.
+   - `impact.sh`: keyword rule, then a Haiku node, returns Low/Medium/High per question. It can raise a rating, never lower one.
+   - `triage.sh`: Haiku node that turns a failing log tail into `{check, failing_tests, kind, first_error_line}`.
 3. Write the workflows under `.archon/workflows/claudex/`: `design`, `build`, `ship` (or `ship-fix` + `ship-review`), `cifix`, `eval`. Each ends with `checkpoint.sh`. No `postCreate`.
 4. Prompts: the Claude design nodes load Spec Kit `specify`/`clarify` and Superpowers `writing-plans` by path. The Codex nodes load TDD, verification and debugging. The review node gets the pack inline and the requesting-code-review template.
-5. **F0 smoke feature**: a one-line change (for example, a footer with the app version). Run it through every workflow three ways: clean; with a forced check failure; with a forced review rejection. Then interrupt a run and resume from `CHECKPOINT.md`.
-6. CI runs the F0 smoke on any change to `.archon/`.
+5. Set model and effort per node as in DESIGN.md section 5a.
+6. **F0 smoke feature**: a one-line change (for example, a footer with the app version). Run it through every workflow three ways: clean; with a forced check failure; with a forced review rejection. Then interrupt a run and resume from `CHECKPOINT.md`.
+7. CI runs the F0 smoke on any change to `.archon/`.
 
 Exit: F0 passes all three paths and the resume, locally and in CI. Harness merged into the integration branch through a PR.
 
@@ -68,6 +72,7 @@ For each feature:
 **Decision point after F2** (record the answer in `decisions/`):
 - Did the Spec Kit spec and the Superpowers plan repeat each other? Compare their token counts and overlap.
 - Should F3 try "Codex writes the plan, Claude reviews it"?
+- Per node: model, effort, tokens, cost, and whether the step caused an extra fix or review round. Keep Sonnet where it held; move a step to Opus where it didn't. Check the Haiku impact ratings against the gate log.
 
 Exit: F1–F3 merged or blocked with a reason; F4 PR open; `CHECKPOINT.md` current.
 
