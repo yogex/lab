@@ -1,0 +1,46 @@
+  ID:     e70cc8cf-af35-48ba-9853-bc0331458c69
+  Name:   bengine-cifix
+  Path:   /root/.archon/workspaces/yogex/lab/worktrees/claude/f3-responsive
+  Start:  22408da83d4153a53c487aee2b216f2a2587d8b5 (dirty: 0 staged, 0 unstaged, 1 untracked)
+  Transcript: /root/.archon/workspaces/yogex/lab/logs/e70cc8cf-af35-48ba-9853-bc0331458c69.jsonl
+  Status: completed
+  Age:    54m
+  Usage (recorded totals; completeness unknown):
+    Cost: $0.3545135
+    Input tokens: 433119
+    Output tokens: 6207
+  Terminal record:
+    Selected return: unavailable
+    Artifacts observed: 18
+      - checks/round-ci/checks.json
+      - checks/round-ci/e2e.log
+      - checks/round-ci/install.log
+      - checks/round-ci/lint.log
+      - checks/round-ci/secrets.log
+      - checks/round-ci/typecheck.log
+      - checks/round-ci/unit.log
+      - checks/round-ci.txt
+    Engine-internal artifact files (not listed): 10
+  Leave-behind:
+    Branch: claude/f3-responsive
+    Worktree: /root/.archon/workspaces/yogex/lab/worktrees/claude/f3-responsive (live)
+    Artifacts (8 files under $ARTIFACTS_DIR):
+      - checks/round-ci.txt
+      - checks/round-ci/checks.json
+      - checks/round-ci/e2e.log
+      - checks/round-ci/install.log
+      - checks/round-ci/lint.log
+      - checks/round-ci/secrets.log
+      - checks/round-ci/typecheck.log
+      - checks/round-ci/unit.log
+    Engine-internal artifact files (not listed): 10
+  Nodes:
+    ✓ ci-fix (4m6s)
+        Output: I've fixed the WebKit failure and committed it (`147beac`). `scripts/checks.sh` passes, including all 160 desktop and phone e2e tests in Chromium. I can't run WebKit here, so whether `phone-webkit` is...
+    ✓ checks (1m12s)
+        Output: {"ok":true,"checks":[{"check":"install","status":"pass","seconds":1},{"check":"typecheck","status":"pass","seconds":4},{"check":"lint","status":"pass","seconds":3},{"check":"unit","status":"pass","sec...
+    - blocked (condition: $checks.output.ok == false)
+    ✓ push (2.4s)
+        Output: {"sha":"147beaca8799572c56693fd7c6b7f766680ceaca"}
+    ✓ pr (4m12s)
+        Output: {"text":"CI green https://github.com/yogex/lab/actions/runs/46244414747"}

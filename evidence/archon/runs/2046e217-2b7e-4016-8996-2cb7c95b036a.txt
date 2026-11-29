@@ -1,0 +1,18 @@
+  ID:     2046e217-2b7e-4016-8996-2cb7c95b036a
+  Name:   bengine-cifix
+  Path:   /root/.archon/workspaces/yogex/lab/worktrees/claude/f3-responsive
+  Start:  (not recorded)
+  Transcript: /root/.archon/workspaces/yogex/lab/logs/2046e217-2b7e-4016-8996-2cb7c95b036a.jsonl
+  Status: cancelled
+  Age:    54m
+  Usage (recorded totals; completeness unknown):
+    Cost: unknown
+    Input tokens: unknown
+    Output tokens: unknown
+  Terminal record:
+    Selected return: unavailable
+    Artifacts observed: 0
+    Inventory limitation: root_unavailable ()
+  Leave-behind:
+    Branch: claude/f3-responsive
+    Worktree: /root/.archon/workspaces/yogex/lab/worktrees/claude/f3-responsive (live)

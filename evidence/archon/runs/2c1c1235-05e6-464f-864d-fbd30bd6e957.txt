@@ -1,0 +1,103 @@
+  ID:     2c1c1235-05e6-464f-864d-fbd30bd6e957
+  Name:   bengine-build
+  Path:   /root/.archon/workspaces/yogex/lab/worktrees/claude/f2-calendar
+  Start:  eca45365f9d54a81586adf19f92f4f2768f70d85 (clean, branch cut from eca45365f9d54a81586adf19f92f4f2768f70d85)
+  Transcript: /root/.archon/workspaces/yogex/lab/logs/2c1c1235-05e6-464f-864d-fbd30bd6e957.jsonl
+  Status: cancelled
+  Age:    5h 38m
+  Usage (recorded totals; completeness unknown):
+    Cost: $5.1789601
+    Input tokens: 5528214
+    Output tokens: 88097
+  Terminal record:
+    Selected return: unavailable
+    Artifacts observed: 73
+      - checks/latest/checks.json
+      - checks/latest/e2e.log
+      - checks/latest/install.log
+      - checks/latest/lint.log
+      - checks/latest/secrets.log
+      - checks/latest/typecheck.log
+      - checks/latest/unit.log
+      - checks/round-0/checks.json
+      - checks/round-0/e2e.log
+      - checks/round-0/install.log
+      - checks/round-0/lint.log
+      - checks/round-0/secrets.log
+      - checks/round-0/typecheck.log
+      - checks/round-0/unit.log
+      - checks/round-0.txt
+      - review/checks.json
+      - review/diff.patch
+      - review/issue.md
+      - review/spec/checklists/requirements.md
+      - review/spec/contracts/calendar-page-ui.md
+    Engine-internal artifact files (not listed): 45
+    Artifact list truncated at the display cap
+  Leave-behind:
+    Branch: claude/f2-calendar
+    Worktree: /root/.archon/workspaces/yogex/lab/worktrees/claude/f2-calendar (live)
+    Artifacts (28 files under $ARTIFACTS_DIR):
+      - checks/round-0.txt
+      - checks/latest/checks.json
+      - checks/latest/e2e.log
+      - checks/latest/install.log
+      - checks/latest/lint.log
+      - checks/latest/secrets.log
+      - checks/latest/typecheck.log
+      - checks/latest/unit.log
+      - checks/round-0/checks.json
+      - checks/round-0/e2e.log
+      - checks/round-0/install.log
+      - checks/round-0/lint.log
+      - checks/round-0/secrets.log
+      - checks/round-0/typecheck.log
+      - checks/round-0/unit.log
+      - review/checks.json
+      - review/diff.patch
+      - review/issue.md
+      - review/spec/data-model.md
+      - review/spec/plan.md
+      …
+    Engine-internal artifact files (not listed): 45
+  Nodes:
+    ✓ specify (1m14s)
+        Output: I wrote the spec for issue #6. All six acceptance criteria are copied word for word, each one is linked to user stories, edge cases and requirements, and nothing was committed.
+
+The spec leaves two qu...
+    ✓ clarify-ask (17.3s)
+        Output: {"spec_dir":"specs/002-due-dates-calendar","questions":[{"id":"Q1","question":"In the first and last week rows, how should cells for days in the previous or next month appear?","options":["A: Show the...
+    ✓ clarify-answer (19.2s)
+        Output: {"text":"Q1: A -- each todo shows in exactly one cell; simpler grid tests.\nQ2: A -- wrap, nothing hidden; note F3 (#7) owns the phone calendar layout and may change it.\nQ3: A -- ISO YYYY-MM-DD in a ...
+    ✓ clarify-apply (22.5s)
+        Output: I recorded all three answers in `specs/002-due-dates-calendar/spec.md`, and the spec has no `[NEEDS CLARIFICATION]` markers left. I didn't commit; the spec folder is still untracked.
+
+**New Clarificat...
+    ✓ plan (2m40s)
+        Output: I've written the implementation plan for `specs/002-due-dates-calendar` (due dates and a month calendar), plus the research, data model, contracts and quickstart that go with it. No code has been writ...
+    ✓ tasks (1m58s)
+        Output: I've written `specs/002-due-dates-calendar/tasks.md`. It has 28 tasks, and each one cites the AC(s) it serves. I checked the format by hand: every task has a checkbox, an ID, a story label where it be...
+    ✓ spec-commit (109ms)
+        Output: {"spec_dir":"specs/002-due-dates-calendar","sha":"7e50451dd3ec8c47fa525748a36d723eb28ee1af","open_tasks":28}
+    ✓ spec-approval (15.4s)
+        Output: {"decision":"approve","text":"Approved. T027 manual browser walkthrough cannot run headless; rely on Playwright desktop+phone."}
+    - spec-rejected (condition: $spec-approval.output.decision == 'reject')
+    ✓ implement (17m23s)
+        Output: All 28 tasks in `specs/002-due-dates-calendar/tasks.md` are done and marked `[X]`, and `scripts/checks.sh` passes in full: install, typecheck, lint, unit, Playwright desktop + phone, and the secret sc...
+    ✓ ship__checks (41.7s)
+        Output: {"ok":true,"checks":[{"check":"install","status":"pass","seconds":1},{"check":"typecheck","status":"pass","seconds":2},{"check":"lint","status":"pass","seconds":2},{"check":"unit","status":"pass","sec...
+    - ship__fix (condition: $ship__checks.output.ok == false)
+    ✓ ship__checks-final (27ms)
+        Output: {"ok":true,"checks":[{"check":"install","status":"pass","seconds":1},{"check":"typecheck","status":"pass","seconds":2},{"check":"lint","status":"pass","seconds":2},{"check":"unit","status":"pass","sec...
+    - ship__blocked (condition: $ship__checks-final.output.ok == false)
+    ✓ ship__review-pack (516ms)
+        Output: {"dir":"/root/.archon/workspaces/yogex/lab/artifacts/runs/2c1c1235-05e6-464f-864d-fbd30bd6e957/review","diff_lines":3112}
+    ✓ ship__review (39.4s)
+        Output: {"verdict":"approve","ac_coverage":[{"ac":"AC1: optional dueDate field (date only) with migration; existing todos keep working","status":"met","evidence":"todo-cal/src/collections/Todos.ts adds a non-...
+    - ship__address (condition: $ship__review.output.verdict == 'changes_requested')
+    - ship__recheck (upstream skipped: ship__address)
+    - ship__review-2 (upstream skipped: ship__address)
+    ✓ ship__verdict (48ms)
+        Output: {"from":"none (review did not run)","pass":false}
+    - ship__push (condition: $ship__verdict.output.pass == true)
+    ◌ ship__review-failed (running)

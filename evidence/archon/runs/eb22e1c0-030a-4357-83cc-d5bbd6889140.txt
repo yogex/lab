@@ -1,0 +1,49 @@
+  ID:     eb22e1c0-030a-4357-83cc-d5bbd6889140
+  Name:   bengine-build
+  Path:   (none)
+  Start:  (not recorded)
+  Definitions: origin/simulation/claude at e8a02b82261b
+  Transcript: /root/.archon/workspaces/yogex/lab/logs/eb22e1c0-030a-4357-83cc-d5bbd6889140.jsonl
+  Status: failed
+  Reason: **Error:** worktree.postCreate command 1 (cd todo-cal && pnpm install --frozen-lockfile) failed (spawn): Setup process group termination failed; could not terminate subprocess tree: Setup process gro…
+  Age:    6h 4m
+  Usage (recorded totals; completeness unknown):
+    Cost: unknown
+    Input tokens: unknown
+    Output tokens: unknown
+  Error:  **Error:** worktree.postCreate command 1 (cd todo-cal && pnpm install --frozen-lockfile) failed (spawn): Setup process group termination failed; could not terminate subprocess tree: Setup process group 9867 is still running
+
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +693
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 693, reused 693, downloaded 0, added 693, done
+
+dependencies:
++ @payloadcms/db-sqlite 3.94.2
++ @payloadcms/next 3.94.2
++ @payloadcms/richtext-lexical 3.94.2
++ @payloadcms/ui 3.94.2
++ cross-env 10.1.0
++ graphql 16.15.0
++ next 16.4.6
++ payload 3.94.2
++ react 19.2.9
++ react-dom 19.2.9
+
+devDependencies:
++ @playwright/test 1.63.0
++ @types/node 22.19.9
++ @types/react 19.2.14
++ @types/react-dom 19.2.3
++ eslint 9.39.5
++ eslint-config-next 16.4.6
++ typescript 5.7.3
++ vitest 4.0.18
+
+Done in 1.8s using pnpm v10.28.0 The incomplete workspace at /root/.archon/workspaces/yogex/lab/worktrees/claude/f1-todos was left behind (stdout maxBuffer length exceeded); remove it after inspecting it and preserving any changes before retrying.
+  Terminal record:
+    Selected return: unavailable
+    Artifacts observed: 0
+    Inventory limitation: root_unavailable ()
+  Leave-behind:
