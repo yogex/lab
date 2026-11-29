@@ -1,0 +1,9 @@
+Release binary: BLOCKED. curl -sI https://github.com/coleam00/Archon/releases -> 403 (agent proxy); api.github.com -> 403
+Source install: git clone https://github.com/coleam00/Archon ; git checkout v0.17.1 (4bc397da7dd503be5de8822a6d868f394cacc205); bun 1.4.4 (engines pin 1.4.5); bun install -> 944 packages
+$ archon version -> Archon CLI v0.17.1  Build: source (bun)  Database: sqlite  Git commit: 4bc397d
+ARCHON_TELEMETRY_DISABLED=1 set in wrapper /root/.local/bin/archon ; doctor: "Telemetry: disabled"
+$ archon ai default claude -> Default assistant set to 'claude'.
+$ archon doctor -> 1 check(s) failed: "pi: Pi backend credentials ... Pi provider requires a model" (pi unused); "Assistant login: claude: usable"
+$ archon workflow run pf-bash --no-worktree -> run 83f847dc-e1fa-47e7-aafc-28308291aa98  "preflight-bash-ok" Workflow completed successfully.
+$ archon workflow run pf-gate --no-worktree -> run 4b63e94e-91f6-4b00-bfba-f9b04ec6f790 "Workflow paused — waiting for an answer"
+$ archon workflow approve 4b63e94e-... "preflight approve" -> Workflow completed successfully.

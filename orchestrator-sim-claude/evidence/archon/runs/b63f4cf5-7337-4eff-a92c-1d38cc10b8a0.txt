@@ -1,0 +1,88 @@
+  ID:     b63f4cf5-7337-4eff-a92c-1d38cc10b8a0
+  Name:   bengine-ship
+  Path:   /root/.archon/workspaces/yogex/lab/worktrees/claude/f1-todos
+  Start:  58482e5789ef40fc72966111a2f60279dc160f70 (dirty: 0 staged, 0 unstaged, 1 untracked)
+  Transcript: /root/.archon/workspaces/yogex/lab/logs/b63f4cf5-7337-4eff-a92c-1d38cc10b8a0.jsonl
+  Status: completed
+  Age:    5h 46m
+  Usage (recorded totals; completeness unknown):
+    Cost: $1.668242
+    Input tokens: 868305
+    Output tokens: 14939
+  Terminal record:
+    Selected return: unavailable
+    Artifacts observed: 65
+      - checks/latest/checks.json
+      - checks/latest/e2e.log
+      - checks/latest/install.log
+      - checks/latest/lint.log
+      - checks/latest/secrets.log
+      - checks/latest/typecheck.log
+      - checks/latest/unit.log
+      - checks/round-0/checks.json
+      - checks/round-0/e2e.log
+      - checks/round-0/install.log
+      - checks/round-0/lint.log
+      - checks/round-0/secrets.log
+      - checks/round-0/typecheck.log
+      - checks/round-0/unit.log
+      - checks/round-0.txt
+      - checks/round-review/checks.json
+      - checks/round-review/e2e.log
+      - checks/round-review/install.log
+      - checks/round-review/lint.log
+      - checks/round-review/secrets.log
+    Engine-internal artifact files (not listed): 30
+    Artifact list truncated at the display cap
+  Leave-behind:
+    Branch: claude/f1-todos
+    Worktree: /root/.archon/workspaces/yogex/lab/worktrees/claude/f1-todos (live)
+    Artifacts (35 files under $ARTIFACTS_DIR):
+      - checks/round-0.txt
+      - checks/round-review.txt
+      - checks/latest/checks.json
+      - checks/latest/e2e.log
+      - checks/latest/install.log
+      - checks/latest/lint.log
+      - checks/latest/secrets.log
+      - checks/latest/typecheck.log
+      - checks/latest/unit.log
+      - checks/round-0/checks.json
+      - checks/round-0/e2e.log
+      - checks/round-0/install.log
+      - checks/round-0/lint.log
+      - checks/round-0/secrets.log
+      - checks/round-0/typecheck.log
+      - checks/round-0/unit.log
+      - checks/round-review/checks.json
+      - checks/round-review/e2e.log
+      - checks/round-review/install.log
+      - checks/round-review/lint.log
+      …
+    Engine-internal artifact files (not listed): 30
+  Nodes:
+    ✓ checks (22.9s)
+        Output: {"ok":true,"checks":[{"check":"install","status":"pass","seconds":1},{"check":"typecheck","status":"pass","seconds":2},{"check":"lint","status":"pass","seconds":1},{"check":"unit","status":"pass","sec...
+    - fix (condition: $checks.output.ok == false)
+    ✓ checks-final (19ms)
+        Output: {"ok":true,"checks":[{"check":"install","status":"pass","seconds":1},{"check":"typecheck","status":"pass","seconds":2},{"check":"lint","status":"pass","seconds":1},{"check":"unit","status":"pass","sec...
+    - blocked (condition: $checks-final.output.ok == false)
+    ✓ review-pack (362ms)
+        Output: {"dir":"/root/.archon/workspaces/yogex/lab/artifacts/runs/b63f4cf5-7337-4eff-a92c-1d38cc10b8a0/review","diff_lines":1778}
+    ✓ review (52.5s)
+        Output: {"verdict":"changes_requested","ac_coverage":[{"ac":"AC1: Payload collection `todos` with `title` (text, required, max 200) and `completed` (checkbox, default false), plus a migration","status":"parti...
+    ✓ address (1m41s)
+        Output: I added T027–T029 to `specs/001-todo-list/tasks.md`, did all three, and committed them as `b29d594`. `scripts/checks.sh` passed every gate: install, typecheck, lint, unit, e2e on desktop and phone, an...
+    ✓ recheck (23.9s)
+        Output: {"ok":true,"checks":[{"check":"install","status":"pass","seconds":1},{"check":"typecheck","status":"pass","seconds":2},{"check":"lint","status":"pass","seconds":1},{"check":"unit","status":"pass","sec...
+    ✓ review-2 (41.6s)
+        Output: {"verdict":"approve","findings":[{"severity":"minor","issue":"AC1 / Constitution III: the migration snapshot `todo-cal/src/migrations/20261129_034046_todos.json` is not in diff.patch. Only the `.ts` a...
+    ✓ verdict (57ms)
+        Output: {"from":"review-2","pass":true}
+    - review-failed (condition: $verdict.output.pass == false)
+    ✓ push (1.7s)
+        Output: {"branch":"claude/f1-todos","sha":"b29d594821de971cf4c05dfdce99c9f0007cc8b6"}
+    ✓ pr (3m33s)
+        Output: {"text":"PR #9 CI green https://github.com/yogex/lab/actions/runs/46222576791"}
+    ✓ merge (7.4s)
+        Output: {"decision":"approve","text":"Merged PR #9 as eca4536 after CI green."}

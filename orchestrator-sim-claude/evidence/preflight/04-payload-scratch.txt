@@ -1,0 +1,8 @@
+create-payload-app: "x TTY initialization failed: uv_tty_init returned EINVAL" (2 attempts, 2nd hung on prompts, killed at 600s)
+Fallback: payloadcms/payload templates/blank @ tag v3.94.2 (d6297974e6a86dcfcd9ca11ff625d363b3ae11e9), mongodb->@payloadcms/db-sqlite 3.94.2
+(main-branch template failed: "export generatePayloadViewport was not found" -> unreleased API)
+$ pnpm build -> Route (app) / , /admin/[[...segments]], /api/[...slug], /api/graphql ...
+$ pnpm payload migrate:create init ; pnpm payload migrate -> "Migrated: 20261129_031750_init (57ms)"
+$ PORT=3100 pnpm start ; curl / -> 200
+$ POST /api/users/first-register -> {"message":"Successfully registered first user.", ...}
+Note: prod start does not push schema; migrations required (data/app.db was 0 bytes before migrate).

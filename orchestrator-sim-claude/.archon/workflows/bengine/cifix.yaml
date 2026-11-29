@@ -1,0 +1,53 @@
+name: bengine-cifix
+description: |
+  One fix round for a failure that only CI sees (e.g. WebKit, which cannot be downloaded in the
+  build container). Message = the issue text, then a line "CI LOG:", then the failing CI log.
+  Fresh builder session fixes it, local checks run, branch is pushed, PR gate waits for CI.
+  Counts as one fix round against the 2-round limit.
+provider: claude
+
+nodes:
+  - id: ci-fix
+    context: fresh
+    display: { label: "Fix round (CI-only failure)" }
+    prompt: |
+      You are the BUILDER in a FIX ROUND. Local checks pass, but GitHub CI failed. CI also runs
+      the Playwright project `phone-webkit` (iPhone 13, real WebKit), which this container
+      cannot run, so you cannot reproduce WebKit locally. Read the CI log below, find the root
+      cause from the code and the error, and fix the code (not the test, unless the test is
+      wrong about the spec). Never skip, delete, weaken a test or exclude a browser to get green.
+      Prefer standards-based fixes that behave the same in Chromium and WebKit.
+      Then run scripts/checks.sh from the repo root (Chromium projects) and commit.
+
+      $ARGUMENTS
+
+  - id: checks
+    depends_on: [ci-fix]
+    display: { label: "Local checks after CI fix" }
+    bash: |
+      mkdir -p "$ARTIFACTS_DIR/checks"
+      git add -A todo-cal specs >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: CI-only failure"
+      scripts/checks.sh "$ARTIFACTS_DIR/checks/round-ci" > "$ARTIFACTS_DIR/checks/round-ci.txt" 2>&1
+      cat "$ARTIFACTS_DIR/checks/round-ci/checks.json"
+
+  - id: blocked
+    depends_on: [checks]
+    when: "$checks.output.ok == false"
+    cancel: "Local checks fail after the CI fix round."
+
+  - id: push
+    depends_on: [checks]
+    when: "$checks.output.ok == true"
+    display: { label: "Push" }
+    bash: |
+      set -e
+      git push -q origin HEAD
+      echo "{\"sha\":\"$(git rev-parse HEAD)\"}"
+
+  - id: pr
+    depends_on: [push]
+    display: { label: "Gate: CI result" }
+    wait:
+      form: message
+      attention: |
+        Pushed $push.output. Reply "CI <green|red> <run url>".

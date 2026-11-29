@@ -1,0 +1,3 @@
+$ timeout 90 claude -p "Reply with exactly: PONG"
+PONG
+=> verifier runs as a new headless session (claude -p)

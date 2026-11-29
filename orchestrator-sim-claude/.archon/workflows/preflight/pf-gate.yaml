@@ -1,0 +1,14 @@
+name: pf-gate
+description: Preflight - bash, approval gate, bash
+nodes:
+  - id: before
+    bash: echo before-gate
+  - id: gate
+    depends_on: [before]
+    wait:
+      form: approval
+      attention: "Preflight gate. Approve to continue."
+  - id: after
+    depends_on: [gate]
+    when: "$gate.output.decision == 'approve'"
+    bash: echo after-gate-approved

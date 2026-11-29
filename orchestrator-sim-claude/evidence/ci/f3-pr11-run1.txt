@@ -1,0 +1,3 @@
+F3 PR #11 head 140d4df; CI run 46242936835 conclusion=failure: e2e fail (129s); local round-0 checks all pass (Chromium only). Artifact download blocked by proxy (productionresultssa31.blob.core.windows.net 403); job log had only the summary line.
+F3 PR #11: CI run 46242936835 (head 140d4df) failure; run 46243633078 (head 22408da, base merged) failure: phone-webkit calendar.spec.ts:306 'no error' - aborted RSC prefetch console errors. Fix round 1 = Archon run e70cc8cf-af35-48ba-9853-bc0331458c69, commit 147beac.
+F3 PR #11 CI run 46244414747 (head 147beac) success; merged as 47a1ba0
