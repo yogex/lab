@@ -2,6 +2,8 @@
 // All calendar arithmetic uses Date.UTC / getUTC*, so the result never depends
 // on the process time zone. Only `todayIso` reads the local date, on purpose.
 
+import { isRealIsoDate } from './dueDate'
+
 export type YearMonth = { year: number; month: number /* 1–12 */ }
 
 export type CalendarDay = { date: string /* YYYY-MM-DD */; day: number; inMonth: boolean }
@@ -93,4 +95,26 @@ export function buildMonthGrid({ year, month }: YearMonth): CalendarDay[][] {
     weeks[weeks.length - 1].push({ date: toIsoDate(y, m, day), day, inMonth: y === year && m === month })
   }
   return weeks
+}
+
+/** English day label, e.g. `14 November 2026` (parsed from the string, zone-independent). */
+export function dayLabel(iso: string): string {
+  const { year, month } = monthOf(iso)
+  return `${Number(iso.slice(8, 10))} ${MONTH_NAMES[month - 1]} ${year}`
+}
+
+/** Link that selects `iso` while showing `shown`, e.g. `/calendar?month=2026-11&day=2026-11-14`. */
+export function dayHref(shown: YearMonth, iso: string): string {
+  return `/calendar?month=${formatMonth(shown)}&day=${iso}`
+}
+
+/**
+ * The selected day from a raw `?day=` value: a real `YYYY-MM-DD` inside the shown
+ * month, else `null`. For an array only the first value is checked.
+ */
+export function parseSelectedDay(raw: unknown, shown: YearMonth): string | null {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (typeof value !== 'string' || !isRealIsoDate(value)) return null
+  const { year, month } = monthOf(value)
+  return year === shown.year && month === shown.month ? value : null
 }

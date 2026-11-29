@@ -9,11 +9,12 @@ export const dynamic = 'force-dynamic'
 
 export const metadata = { title: 'Calendar · Todo + Calendar' }
 
-type Props = { searchParams: Promise<{ month?: string | string[] }> }
+type Props = { searchParams: Promise<{ month?: string | string[]; day?: string | string[] }> }
 
 export default async function CalendarPage({ searchParams }: Props) {
-  const { month: rawMonth } = await searchParams
+  const { month: rawMonth, day: rawDay } = await searchParams
   const month = Array.isArray(rawMonth) ? rawMonth[0] : rawMonth
+  const day = Array.isArray(rawDay) ? rawDay[0] : rawDay
 
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
@@ -30,7 +31,7 @@ export default async function CalendarPage({ searchParams }: Props) {
   return (
     <main className="app">
       <h1>Calendar</h1>
-      <CalendarView todos={todos} month={month ?? null} />
+      <CalendarView todos={todos} month={month ?? null} day={day ?? null} />
     </main>
   )
 }
