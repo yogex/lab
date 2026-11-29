@@ -1,0 +1,9 @@
+$ uv tool install specify-cli --from git+https://github.com/github/spec-kit.git
+Installed 1 executable: specify      CLI Version 1.4.6.dev0
+$ specify init --here --ai claude ...  -> "No such option: --ai"   (attempt 1)
+$ specify init --here --integration claude --script sh --ignore-agent-tools --non-interactive --force  (attempt 2) -> OK
+  created .claude/skills/speckit-{specify,clarify,plan,tasks,implement,converge,analyze,checklist,constitution}/SKILL.md
+Invocation is /speckit-<command> (hyphen), NOT /speckit.<command> as in SETUP.
+$ claude -p "/speckit-specify A tiny CLI that prints hello..." --permission-mode bypassPermissions -> DENIED by auto-mode classifier
+$ claude -p "/speckit-specify ..." --permission-mode acceptEdits --allowedTools "Bash(.specify/scripts/bash/*)" ... -> OK
+  wrote specs/001-hello-cli/spec.md, specs/001-hello-cli/checklists/requirements.md

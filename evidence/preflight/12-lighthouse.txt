@@ -1,0 +1,2 @@
+$ npx -y lighthouse@12 http://localhost:3100/ --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility
+lighthouseVersion 12.8.2  performance=0.99 accessibility=1
