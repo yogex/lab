@@ -212,14 +212,21 @@ A gap is a question the spec doesn't answer, found by Codex while building. Clar
 | Medium | The orchestrator decides. Log it with a reason. |
 | High, or any big gap | Park it in `decisions/PENDING.md` with the options, recommendation, risk and trade-offs. That feature waits; the others continue. |
 
-For Low and Medium, the orchestrator appends the decision to a "Decisions during build" section of the spec and resumes the build. It records decisions there; it does not rewrite the spec.
+For Low and Medium, the orchestrator writes the decision to `specs/<feature>/decisions.md` and resumes the build. The spec stays exactly as approved at the spec gate.
+
+`decisions.md` has one line per decision: the decision, its log ID in `decisions/SIMULATED.md` (`D<n>`) and the gap ID (`G<n>`). The reasoning stays in the log, so the two files don't repeat each other. Two rules:
+
+- Where `decisions.md` conflicts with `spec.md`, `decisions.md` wins.
+- A restart folds `decisions.md` into the new spec, then clears it.
+
+The implement prompt, the review pack and the restart input all include it.
 
 **3. You decide parked gaps.**
 
-- **Small:** you reply with a choice. The orchestrator appends it to the spec and Codex resumes.
+- **Small:** you reply with a choice. The orchestrator writes it to `decisions.md` and Codex resumes.
 - **Big:** you shape it with Superpowers `brainstorming` as a follow-up, in the daytime, then pick a path:
   - **Narrow and ship:** the feature ships without the unclear part. The follow-up issue holds the rest.
-  - **Restart:** the spec is updated and spec and plan re-run (`claudex-design`, then `claudex-build`).
+  - **Restart:** the spec is updated, with `decisions.md` folded in and cleared, and spec and plan re-run (`claudex-design`, then `claudex-build`).
 
 **4. Big gaps become tracked follow-ups.**
 
@@ -251,7 +258,7 @@ For Low and Medium, the orchestrator appends the decision to a "Decisions during
 | Resume after a forced interruption | works from `CHECKPOINT.md` alone |
 | Metered cost per feature, Claude + Codex | reported side by side with the Claude run's, not claimed as a saving until measured |
 | Laptop replay | the same commit runs F0 on WSL with only the adapters changed |
-| Gaps Codex guessed past instead of asking | 0 (checked by the reviewer against the spec's decisions section) |
+| Gaps Codex guessed past instead of asking | 0 (checked by the reviewer against `spec.md` and `decisions.md`) |
 | `gaps_mid_build` per feature | reported; no target yet. A falling count across runs means briefs are getting clearer. |
 
 ## 10. Open questions

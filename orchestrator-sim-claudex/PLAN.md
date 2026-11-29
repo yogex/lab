@@ -42,16 +42,16 @@ Goal: the workflows are correct before any real feature touches them.
 1. Write `AGENTS.md` (Codex reads it), `CLAUDE.md` containing `@AGENTS.md`, the Spec Kit constitution, the issue template, and the CI workflow.
 2. Write `.archon/scripts/`:
    - `checks.sh`: frozen-lockfile install, typecheck, lint, unit tests, Playwright (desktop and phone, Chromium and WebKit), `--repeat-each=3` on changed specs, Gitleaks. Writes `checks.json`. In CI it prints failing logs.
-   - `review-pack.sh`: issue, spec, plan, full diff including migrations, `checks.json`, and the list of test files changed by fix rounds.
+   - `review-pack.sh`: issue, spec, `decisions.md`, plan, full diff including migrations, `checks.json`, and the list of test files changed by fix rounds.
    - `forge.sh`: `pr-create`, `pr-checks`, `merge`, `issue-create`, with the `gh` and request-file backends.
    - `checkpoint.sh`: writes and commits `CHECKPOINT.md`.
    - `brief.sh`: reads the input (an issue number or a `specs/briefs/*.md` path) into `brief.md`, so every later node has one format.
    - `secret-guard.sh`: masks generated secrets and fails CI if one shows in its own output.
    - `impact.sh`: keyword rule, then a Haiku node, returns Low/Medium/High per question. It can raise a rating, never lower one.
    - `triage.sh`: Haiku node that turns a failing log tail into `{check, failing_tests, kind, first_error_line}`.
-   - `gap.sh`: validates a gap file, rates it with `impact.sh`, then either appends the decision to the spec (Low, Medium) or writes the `decisions/PENDING.md` entry and, for a big gap, the `gap` issue request. Updates the gap counts in `CHECKPOINT.md`.
+   - `gap.sh`: validates a gap file, rates it with `impact.sh`, then either writes the decision line to `specs/<feature>/decisions.md` (Low, Medium) or writes the `decisions/PENDING.md` entry and, for a big gap, the `gap` issue request. Updates the gap counts in `CHECKPOINT.md`.
 3. Write the workflows under `.archon/workflows/claudex/`: `design`, `build`, `ship` (or `ship-fix` + `ship-review`), `cifix`, `eval`. Each ends with `checkpoint.sh`. No `postCreate`.
-4. Prompts: the Claude design nodes load Spec Kit `specify`/`clarify` and Superpowers `writing-plans` by path. The Codex nodes load TDD, verification and debugging. The implement prompt tells Codex to stop and write a gap file (DESIGN.md section 8a) when the spec doesn't answer something, never to guess past it. The review node gets the pack inline and the requesting-code-review template.
+4. Prompts: the Claude design nodes load Spec Kit `specify`/`clarify` and Superpowers `writing-plans` by path. The Codex nodes load TDD, verification and debugging. The implement prompt includes `decisions.md` and tells Codex to stop and write a gap file (DESIGN.md section 8a) when the spec doesn't answer something, never to guess past it. The review node gets the pack inline and the requesting-code-review template.
 5. Set model and effort per node as in DESIGN.md section 5a.
 6. **F0 smoke feature**: a one-line change (for example, a footer with the app version). Run it through every workflow four ways: clean; with a forced check failure; with a forced review rejection; with a forced gap (a brief that leaves one choice open), checked through to the spec decision and the resume. Then interrupt a run and resume from `CHECKPOINT.md`.
 7. CI runs the F0 smoke on any change to `.archon/`.
@@ -67,7 +67,7 @@ For real features later, start with a daytime shaping session: Superpowers `brai
 For each feature:
 
 1. `claudex-design` → clarify gate → spec gate (orchestrator answers by impact rule; High parks).
-2. `claudex-build` (Codex). If Codex writes a gap file, run `gap.sh`: Low and Medium are decided, appended to the spec and the build resumes; High or big parks the feature and the next feature starts.
+2. `claudex-build` (Codex). If Codex writes a gap file, run `gap.sh`: Low and Medium are decided, written to `decisions.md` and the build resumes; High or big parks the feature and the next feature starts.
 3. `claudex-ship`: checks, up to 2 Codex fix rounds, Claude review, up to 1 Codex address round, re-review, PR.
 4. CI green and review approved → merge normal-tier PRs. F4 stays open with a test checklist.
 5. A third failure labels the issue `blocked` and moves on.
@@ -109,5 +109,5 @@ Exit: F0 passes on the laptop at the same commit with no workflow edits.
 | Codex cost not recorded by Archon | Cost split can't be proven | Parse `codex exec --json`; else report N/A, not an estimate |
 | Superpowers plan is longer than Spec Kit's | Higher Claude cost | F2 decision point; move plan to Codex |
 | Usage limit on either provider | Pause | Checkpoint after every workflow; scheduled resume |
-| Codex guesses past a gap instead of asking | A wrong behaviour ships quietly | Gap rule in the implement prompt; the reviewer checks behaviour the spec doesn't cover against the spec's decisions section |
+| Codex guesses past a gap instead of asking | A wrong behaviour ships quietly | Gap rule in the implement prompt; the reviewer checks behaviour the spec doesn't cover against `spec.md` and `decisions.md` |
 | Orchestrator cost dominates | Saving smaller than hoped | Thin orchestrator; report its cost if the platform exposes it |
