@@ -7,3 +7,4 @@
 | Low | Is the Mode B specification handoff complete? | Acknowledge the committed Spec Kit artifacts. | The worktree held the issue, spec, plan and tasks at the recorded head. | `72faa438-785a-466a-9074-8ce65cf5047c` |
 | Medium | Approve the F1 specification for implementation? | Approve. | The plan covers all six acceptance criteria, a migration and persistence checks. | `72faa438-785a-466a-9074-8ce65cf5047c` |
 | Low | Is the implementation handoff ready for checks? | Acknowledge the committed candidate. | The schema, migration, UI, tests and task record are in the feature worktree. | `72faa438-785a-466a-9074-8ce65cf5047c` |
+| Low | Confirm the repair handoff is ready? | Acknowledge the candidate with an explicitly typed validator input. | The fix addresses TS7006 and leaves all assertions intact. | `33be6832-9264-47e7-9037-41b6cb2df4c8` |
