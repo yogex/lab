@@ -21,3 +21,7 @@
 [Likely] Apply the Payload migrations before a production scratch start and repeat the collection read. The separate Claude scratch run recorded success after explicitly migrating. [Separate scratch evidence](https://github.com/yogex/lab/blob/2499bf1f95c728efcae7cc6b3a892b30ecf4c60c/evidence/preflight/04-payload-scratch.txt)
 
 [Codex NO-GO issue](https://github.com/yogex/lab/issues/3) · [Actions probe](https://github.com/yogex/lab/actions/runs/46220253069)
+
+## 2026-11-29 resume
+
+**NO-GO.** Non-interactive scaffolding and migration passed. The generated app built and returned HTTP 200 for its migrated collection. Chromium passed. WebKit could not launch with the installed system libraries, and the archived verifier lock SHA could not be resolved. [Resume evidence and fixes](evidence/preflight-resume.md)
