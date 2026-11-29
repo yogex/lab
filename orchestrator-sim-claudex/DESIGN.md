@@ -1,0 +1,161 @@
+# Design: an SDLC orchestrator with Claude Code and Codex
+
+Status: design, not yet built or tested. Written 2026-11-29 from the evidence of the Claude run (`../orchestrator-sim-claude/`) and the two blocked Codex preflights (branches `simulation/codex-blocked` and `simulation/codex`).
+
+Confidence tags: [Certain] verified in this repo; [Likely] strong inference; [Guessing] untested. Numbers come from the Claude run's Archon history (`../orchestrator-sim-claude/eval/history.json`) unless marked otherwise.
+
+## 1. The split
+
+Claude Code designs, decides and orchestrates. Codex CLI does the work that burns the most tokens. Archon runs the workflow, the gates, the bash checks and the worktrees.
+
+| Step | Who | Why |
+|---|---|---|
+| Spec (what to build) and clarify questions | Claude | High leverage and small. Spec writing plus clarify cost 12% of the Claude run's metered agent cost. The clarify questions were the most useful human touchpoint (F4 got 5 security questions). |
+| Implementation plan | Claude | It is the design. A precise plan makes the cheaper executor reliable. See section 4 for the option to move it to Codex. |
+| Implement (task loop) | Codex | The largest single cost: 40% of metered cost and 53–69% of active minutes per feature. |
+| Fix rounds after failed checks | Codex | Same context as implement. Uses the debugging skill. |
+| Address review findings | Codex | Same. |
+| Review | Claude, fresh context, no tools | A different model family from the builder catches different mistakes. [Likely] Cheap: under 1.5 min per review in the Claude run. |
+| Gates (simulated human), harness fixes, PR and merge, report | Claude orchestrator session | Judgement and GitHub access. Never product code. |
+| Final independent verifier | Codex, fresh `codex exec` | The report is written by Claude, so a Codex verifier is independent of the author. |
+
+Hard rule: the orchestrator writes no product code, specs-by-hand or reviews. Each time it has to, that's counted (`orchestrator_steps_that_wrote_product_code`), because the count is the main proof that the split works.
+
+## 2. Where the money went in the Claude run
+
+Archon metered $25.29 of agent cost across the build, ship and CI-fix runs [Certain]. By node:
+
+| Node | Cost (USD) | Share |
+|---|---|---|
+| implement | 10.02 | 39.6% |
+| review + review-2 | 4.51 | 17.9% |
+| plan | 3.55 | 14.0% |
+| tasks | 3.37 | 13.3% |
+| specify | 1.57 | 6.2% |
+| clarify (ask + apply) | 1.53 | 6.0% |
+| address + ci-fix | 0.73 | 2.9% |
+
+Two things follow:
+
+- Moving only implement and fix work to Codex shifts about 43% of the metered cost [Certain, from the table]. That is the floor of the saving, not the whole of it.
+- The orchestrating session itself was not metered by Archon. Its cost is unknown, and over a multi-hour run it may be larger than all the nodes together [Guessing]. So keeping the orchestrator thin is the second big lever (section 5).
+
+## 3. Architecture
+
+```
+            ┌───────────────────── Claude Code session (orchestrator) ─────────────────────┐
+            │ reads CHECKPOINT.md → starts Archon runs → answers gates → PR/merge via forge │
+            └───────────────┬──────────────────────────────────────────────────────────────┘
+                            │ archon workflow run / approve / resume  (small JSON in, small JSON out)
+   ┌────────────────────────▼────────────────────────────────────────────────────────────────┐
+   │ Archon                                                                                   │
+   │  claudex-design   specify → clarify-ask → [gate] → clarify-apply → plan → [spec gate]    │  provider: claude
+   │  claudex-build    implement loop (until plan checkboxes done)                            │  provider: codex
+   │  claudex-ship     checks → fix loop ≤2 (codex) → review pack → review (claude, no tools)  │  mixed, or split
+   │                   → address ≤1 (codex) → recheck → re-review → push → [PR gate] → [merge] │
+   │  claudex-cifix    CI log → fix (codex) → local checks → re-review                        │
+   │  claudex-eval     build app → journeys → Lighthouse → read run history → scorecard       │
+   └──────────────────────────────────────────────────────────────────────────────────────────┘
+   Each workflow commits CHECKPOINT.md in its last node. Each is safe to re-run.
+```
+
+Why four workflows instead of one: in the Claude run, a single bug late in the build workflow cancelled 16.6 minutes of good work (F1, run `1e299a9e`), and the fix was to split out `bengine-ship` [Certain]. Small phases mean a failure costs one phase. The orchestrator chains them using the checkpoint.
+
+**Per-node provider.** If Archon lets each node pick its provider, `claudex-ship` stays one workflow. If not, it splits into `ship-fix` (codex) and `ship-review` (claude) and the orchestrator chains them. Preflight decides which [Guessing: I have not confirmed per-node `provider:` in Archon v0.17.1].
+
+## 4. Spec Kit, Superpowers or both
+
+The full evaluation is in [SKILLS-EVAL.md](SKILLS-EVAL.md). The decision:
+
+- **Spec (what):** Spec Kit `specify` and `clarify`, run by Claude. Proven in the Claude run, including the three-node clarify (ask → gate → apply) needed because a headless node can't ask questions.
+- **Plan (how):** Superpowers `writing-plans`, run by Claude. It replaces Spec Kit `plan` + `tasks` (27% of metered cost in the Claude run). Its plans name exact files, interfaces and tests, and include a "Review Focus" list of likely failure modes. That suits a separate executor with no context better than Spec Kit's task list (F4's `tasks.md` had 50 tasks, too long to approve on a phone).
+- **Execution discipline:** Superpowers `test-driven-development` and `verification-before-completion` in Codex's implement prompt; `systematic-debugging` in fix rounds; the reviewer template from `requesting-code-review` merged into the review prompt.
+- **Not used:** Superpowers `subagent-driven-development`, `executing-plans`, `using-git-worktrees`, `finishing-a-development-branch` and `brainstorming`. They orchestrate inside one agent session, which is Archon's job here. Running both would double the orchestration and the token spend.
+- **Constitution:** keep Spec Kit's constitution as the one place for project rules; `AGENTS.md` points to it.
+
+Both are vendored into the repo at a pinned commit, and every node reads skills by path. That avoids per-tool plugin installs (Spec Kit's install failed in the Codex run because Git could not clone `github/spec-kit`) and keeps Claude and Codex reading the same text.
+
+Decision point after F2: if the Spec Kit spec plus the Superpowers plan duplicate each other, drop Spec Kit and use a headless version of `brainstorming`. Measure it, don't guess.
+
+**Next cost lever, not on by default:** Codex writes the plan and Claude reviews it at the spec gate. Up to 27% of metered cost moves to Codex, at the risk that the design leaves Claude's hands. Try it on one normal-tier feature after F2.
+
+## 5. Cost controls
+
+| Lever | How | Confidence |
+|---|---|---|
+| Codex does implement and fix | Section 1 | [Certain] it moves ~43% of the metered cost; what it saves depends on Codex pricing, which I have not checked |
+| Thin orchestrator | It never reads diffs or full logs. Archon nodes return small JSON (`checks.json`, review verdict, clarify questions). The orchestrator reads only those and `CHECKPOINT.md`. | [Likely] the biggest unmetered saving |
+| One plan step | Superpowers `writing-plans` replaces Spec Kit `plan` + `tasks` | [Guessing] how much it saves; measure |
+| Clarify by tier | Skip clarify for low-risk features when the issue has full acceptance criteria | [Guessing] |
+| Reviewer pack inlined | No file tools: the pack (issue, spec, diff, check results, test-edit list) goes in the prompt. Cheaper than letting it browse, and it enforces the boundary. | [Likely] |
+| Model tiers | Strongest Claude model for spec and plan on high-tier features; a cheaper Claude model for review and normal-tier spec. Codex model per Codex's own presets. | [Guessing]; measure per node |
+| Budget caps | `maxBudgetUsd` on Claude nodes; a token or time cap on Codex nodes | [Likely] for Claude nodes; Codex cap method unknown |
+| Caches | pnpm store and Playwright browsers installed once by the bootstrap script, not per worktree | [Likely] saves wall time, not tokens |
+| Login type | Laptop: Codex with a ChatGPT plan login (flat price). Cloud: API key (pay per token, no rotation problem). | [Likely] |
+
+## 6. Reliability: lessons turned into rules
+
+Each row comes from a failure in the Claude or Codex runs.
+
+| # | What went wrong | Rule in this design |
+|---|---|---|
+| R1 | Codex login broke twice: "access token could not be refreshed". A ChatGPT refresh token is single-use, so a copied `auth.json` dies when another copy refreshes. [Likely] | Cloud: API key through the environment's credential store. Laptop: log in on that machine only. Never copy `auth.json`. Set `CODEX_HOME` to a writable folder. |
+| R2 | Codex's sandbox made its own state folder read-only, and blocked network. | Codex runs with `--sandbox workspace-write` inside the worktree. All installs and network steps happen in Archon bash nodes, never inside Codex. |
+| R3 | Three of my own workflow bugs each cost a cancelled run or a false finding (missing `mkdir`, node-id namespacing, migrations left out of the review diff). | Harness smoke test before features: a tiny feature "F0" through every workflow, plus a forced check failure and a forced review rejection. Harness changes run it in CI. |
+| R4 | Usage limit stopped the run for 3h32m with no checkpoint written. | The last node of every workflow commits `CHECKPOINT.md` (done, next, exact resume commands). The orchestrator schedules a wake-up at the reset time. |
+| R5 | WebKit ran only in CI, so a CI-only failure cost 18.5 min. | The bootstrap script installs WebKit's system libraries. Local checks run `phone-webkit`. If it still can't run, it's a recorded substitute, not a silent gap. |
+| R6 | A flaky test passed one CI run and failed the next. | New or changed e2e specs run with `--repeat-each=3` locally and in CI. |
+| R7 | A generated `PAYLOAD_SECRET` was printed in three public CI logs. | `::add-mask::` before first use, plus a CI step that greps its own log output for every generated secret and fails if found. |
+| R8 | The reviewer's file boundary was only a prompt instruction, and it did not rule on a fix round's test edit. | Pack inlined, no tools. The pack lists every test file a fix round changed, and the verdict schema requires a ruling on each. |
+| R9 | Archon read workflow definitions from `origin/<base>`, and `--workflow-source` did not cover scripts outside `.archon/`, so an eval used stale scripts. | All harness scripts live under `.archon/scripts/`. Every run passes `--workflow-source`. |
+| R10 | Archon `postCreate` with `pnpm install` failed to tear down its process group. | No `postCreate`. The checks script installs with a frozen lockfile. |
+| R11 | `gh` was unauthenticated in the cloud, so Archon bash nodes could not open PRs. | A forge adapter (section 7). |
+| R12 | `create-payload-app` needed a TTY and hung for 600 s. | Scaffold once from a pinned template with explicit `--db` flags and stdin from `/dev/null`. |
+| R13 | The preflight was so strict that substitutes counted as failures. | Preflight lists allowed substitutes, as in the merged Codex brief. |
+
+## 7. Cloud now, laptop later
+
+One bootstrap script installs everything, pinned, in both places. The differences are isolated behind three small adapters.
+
+| Concern | Claude Code cloud | Laptop (WSL2 Linux) |
+|---|---|---|
+| Orchestrator | Claude Code cloud session | Claude Code CLI in WSL |
+| Install | Environment setup script runs `bootstrap.sh` | Run `bootstrap.sh` once |
+| Codex login | API key in the environment's credential store, injected by the proxy | `codex login` on that machine (ChatGPT plan or API key) |
+| GitHub writes (forge adapter) | `gh` not authenticated. Bash node writes a request file; the PR/merge gate is answered by the orchestrator with the GitHub connector. | `gh auth login`. Bash node calls `gh` directly. |
+| Network | Proxy with allowlist; some hosts need adding (Playwright CDN, Archon release assets, `api.openai.com`) [Guessing exact hosts] | Open |
+| Wake-up after usage limit (scheduler adapter) | Scheduled message back into the session | `cron` or a systemd timer in WSL (needs `systemd=true` in `/etc/wsl.conf`) [Likely] |
+| Browsers | WebKit libraries may be missing; fallback CI-only | `npx playwright install --with-deps` |
+| State that must survive | Git only: the container is reclaimed | Git, plus Archon's SQLite history at `~/.archon/archon.db` |
+| Sleep and power | Not an issue | Laptop sleep stops the run. Keep it on mains with sleep off. |
+
+The forge adapter is one script, `.archon/scripts/forge.sh`, with `pr-create`, `pr-checks`, `merge` and `issue-create`. It picks `gh` when `gh auth status` passes, and otherwise writes `forge-request.json` and pauses at a gate. The workflows don't change between environments.
+
+## 8. Gates and the simulated human
+
+Use the impact rule the Claude run proposed after its verification (C59):
+
+- **Low** (wording, layout, ordering, defaults): the orchestrator answers and logs.
+- **Medium** (user-facing behaviour, data model, the engine's own checks): answers with a reason, for later review.
+- **High** (sign-in, sessions, access to data, secrets, hard to undo, or high-tier merge): parked in `decisions/PENDING.md`. That feature waits; others continue.
+
+Rate by the question, not the feature tier.
+
+## 9. What "it works" means
+
+| Measure | Target |
+|---|---|
+| `orchestrator_steps_that_wrote_product_code` | 0 |
+| Features issue → PR in one run with no harness failure | 3 of 4 (the Claude run managed 1 of 4) |
+| Secrets in logs | 0 |
+| Flaky tests merged | 0 |
+| Resume after a forced interruption | works from `CHECKPOINT.md` alone |
+| Metered cost per feature, Claude + Codex | reported side by side with the Claude run's, not claimed as a saving until measured |
+| Laptop replay | the same commit runs F0 on WSL with only the adapters changed |
+
+## 10. Open questions
+
+1. Does Archon v0.17.1 allow a provider per node? (Decides 3 vs 4 ship workflows.)
+2. Does Archon record Codex token use or cost? The Codex preflight showed "unknown" totals. Fallback: parse `codex exec --json` usage events. [Guessing that they carry token counts]
+3. What does Codex cost per feature at the chosen model? Not checked; no price is assumed here.
+4. Can Codex take a hard tool restriction per node, the way Claude nodes take `allowed_tools`? Only matters if Codex is ever the reviewer.
