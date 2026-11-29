@@ -7,7 +7,7 @@ test('adds, orders, completes, reopens and deletes todos with persisted state', 
   const title = page.getByRole('textbox', { name: 'New todo' })
   await title.fill('   ')
   await page.getByRole('button', { name: 'Add' }).click()
-  await expect(page.getByRole('alert')).toHaveText('Enter a todo title.')
+  await expect(page.getByRole('region', { name: 'Todos' }).getByRole('alert')).toHaveText('Enter a todo title.')
 
   await page.evaluate(() => document.documentElement.dataset.beforeAdd = 'present')
   await title.fill('Write the brief')
