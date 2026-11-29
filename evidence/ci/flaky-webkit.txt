@@ -1,0 +1,7 @@
+Flaky WebKit e2e test (from F2, merged in PR #10):
+  [phone-webkit] tests/e2e/calendar.spec.ts:279 "AC4: invalid month params ... no error"
+  Error: expect(errors).toEqual([]) received ["/localhost:3100/?_rsc=mWV8wEws7KV318sq due to access control checks."]
+Same app code (simulation/claude + harness PR #12):
+  run 46243273806 (head 9879524) -> failure, 1 failed / 185 passed
+  run 46243310743 (head bcb630c) -> success
+F2's own PR CI run 46224921621 passed, so the flake slipped past both local checks (no WebKit locally) and PR CI.
