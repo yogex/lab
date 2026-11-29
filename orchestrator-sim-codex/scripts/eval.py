@@ -10,6 +10,14 @@ import sys
 from engine import ROOT, REMOTE, STATE, gh_json, invoke, read, result, save
 
 
+def product_tests(suites):
+    for suite in suites:
+        for spec in suite.get("specs", []):
+            if Path(spec["file"]).name != "smoke.spec.ts":
+                yield from spec.get("tests", [])
+        yield from product_tests(suite.get("suites", []))
+
+
 def journeys():
     output = STATE / "eval-checks"
     output.mkdir(parents=True, exist_ok=True)
@@ -18,9 +26,14 @@ def journeys():
                            cwd=ROOT, limit=1000, log=log, check=False)
     checks = read(output / "checks.json") if (output / "checks.json").exists() else {}
     report = output / "playwright.json"
-    stats = read(report).get("stats", {}) if report.exists() else {}
-    save(STATE / "eval-journeys.json", {"exit": completed.returncode, "stats": stats, "checks": checks})
-    result("complete", checks_ok=checks.get("ok"), stats=stats)
+    data = read(report) if report.exists() else {}
+    stats = data.get("stats", {})
+    tests = list(product_tests(data.get("suites", [])))
+    products = {"total": len(tests), "passed": sum(
+        test.get("status") == "expected" and test.get("expectedStatus") == "passed" for test in tests)}
+    save(STATE / "eval-journeys.json", {"exit": completed.returncode, "stats": stats, "checks": checks,
+                                      "product_journeys": products})
+    result("complete", checks_ok=checks.get("ok"), stats=stats, product_journeys=products)
 
 
 def history():
@@ -77,7 +90,8 @@ def feature_metrics(feature, workflows):
                                 and event.get("execution", {}).get("node", {}).get("kind") != "wait") / 60000, 3),
         "wall_min": wall,
         "cost_usd": None,
-        "first_run_clean": False,
+        "first_run_clean": bool(feature["pr"] and len(run_records) == 1
+                                and run_records[0]["status"] == "completed" and not rounds.exists()),
         "tests_passed": last_stats.get("expected"),
     }
 
@@ -98,8 +112,8 @@ def scorecard():
         "preflight": {"result": "GO", "mode": "B", "verifier_method": None, "runs_from_folder": "yes"},
         "features": features,
         "eval": {
-            "journeys_passed": 0,
-            "journeys_total": 0,
+            "journeys_passed": check_data["product_journeys"]["passed"],
+            "journeys_total": check_data["product_journeys"]["total"],
             "lighthouse": lighthouse_scores,
         },
         "run": {
@@ -121,7 +135,8 @@ def scorecard():
         "",
         f"Integrated browser check attempts with expected result: {stats.get('expected', 'N/A')}.",
         f"Integrated failed and flaky attempts: {stats.get('unexpected', 'N/A')} and {stats.get('flaky', 'N/A')}.",
-        "The smoke checks cover the baseline. Product-journey coverage is measured separately.",
+        f"Integrated product journeys: {metrics['eval']['journeys_passed']} of "
+        f"{metrics['eval']['journeys_total']}. The baseline smoke test is excluded from this count.",
         "",
         "| Feature | Issue | PR | Merged | Workflow runs | Local failures | CI failures | Result |",
         "|---|---|---|---|---|---|---|---|",
