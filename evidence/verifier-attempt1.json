@@ -1,0 +1,8 @@
+{
+  "is_error": true,
+  "result": "You've hit your 5-hour limit · resets 1:10pm (UTC)",
+  "total_cost_usd": 2.4535945999999997,
+  "duration_api_ms": 254548,
+  "session_id": "c2d62bd6-635a-444d-8004-640dd57d7a02",
+  "permission_denials": 17
+}

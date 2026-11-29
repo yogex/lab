@@ -1,32 +1,30 @@
-# Checkpoint
+# Checkpoint (stopped on usage limit)
 
-Kept current during the run, so a usage limit that stops the session mid-turn still leaves resume steps on disk. The first limit hit at 04:40 UTC and lifted at 08:10 UTC (evidence/archon/f3-usage-limit.txt).
+The verifier (attempt 1, new `claude -p` session, started 09:54 UTC) hit the provider's 5-hour limit before writing `verification/FINDINGS.md`: "You've hit your 5-hour limit · resets 1:10pm (UTC)" (`evidence/verifier-attempt1.json`). It also had 17 tool calls refused by its permission allowlist, mostly `curl`/`python3` calls to the GitHub API.
 
 ## Done
-- Stage 0 preflight: GO, MODE A (PREFLIGHT.md).
-- Harness merged into `simulation/claude` (PR #4).
-- F1 #5: merged (PR #9). F2 #6: merged (PR #10). F3 #7: merged (PR #11) after 1 CI-only fix round.
-- Harness update 2 merged (PR #12), update 3 merged (PR #14).
-- F4 #8: PR #13 open, not merged (high tier).
-- Eval: run c70e1eeb, scorecard issue #15.
+- Stage 0: GO, MODE A (`PREFLIGHT.md`).
+- Stage 1: F1–F3 merged (PRs #9, #10, #11); F4 PR #13 open, not merged (high tier), green CI.
+- Stage 2: eval run c70e1eeb; scorecard issue #15.
+- Stage 3 step 1: `SIMULATION-REPORT.md` + `EVIDENCE.md` drafted and committed (178c30c).
+- Verifier prompt unchanged since the lock commit 8e3f16f (`evidence/verifier-prompt-check.txt`).
 
-## In progress
-- Stage 3: report drafted; verifier next.
-
-## Next
-1. F4 #8 (high tier): run bengine-build, open the PR, do NOT merge, reject the merge gate, add a test checklist.
-3. Stage 2: run bengine-eval, open eval/SCORECARD.md as an issue.
-4. Stage 3: SIMULATION-REPORT.md + EVIDENCE.md, verifier (`claude -p "$(cat verification/VERIFIER_PROMPT.md)"`), author's response, "Simulation report" issue.
+## Next (after 13:10 UTC)
+1. Run the verifier: a new session from the repo root, with the prompt as its only input.
+2. Push the verifier's "Verifier findings" commit.
+3. Add "Verification" (quote the counts, link FINDINGS.md) and "Author's response" sections to the report, commit and push.
+4. Open the report as the issue "Simulation report". Its first paragraph gives the verification counts and the top 3 problems.
 
 ## Resume commands
 ```bash
-export PATH=/root/.local/bin:$PATH ARCHON_TELEMETRY_DISABLED=1   # archon wrapper (source install, v0.17.1)
+export PATH=/root/.local/bin:$PATH ARCHON_TELEMETRY_DISABLED=1
 cd /home/user/lab
-archon workflow status --all                       # find paused / waiting runs
-archon workflow resume <run-id>                     # after a quota pause
-archon workflow wait <run-id> --json                # see which gate it needs
-archon workflow answer <run-id> --occurrence <occ> --as simulated-human --text "..."   # message gates
-archon workflow approve <run-id> "..."              # approval gates
-archon workflow run bengine-build --workflow-source /home/user/lab --branch claude/f4-auth --detach --json "$(cat evidence/runs/f4.txt)"
+git diff 8e3f16fc09c95c8d5bfeec56bb2bf43d3a033575 HEAD -- verification/VERIFIER_PROMPT.md   # must be empty
+claude -p "$(cat verification/VERIFIER_PROMPT.md)" --permission-mode acceptEdits \
+  --allowedTools "Read" "Glob" "Grep" "Write" "Edit" "Bash(git:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(jq:*)" \
+  "Bash(sqlite3:*)" "Bash(bun scripts/eval/*)" "Bash(archon workflow get:*)" "Bash(sha256sum:*)" "Bash(gitleaks:*)" \
+  "Bash(scripts/checks.sh:*)" "Bash(curl:*)" "Bash(python3:*)" --output-format json > /tmp/verifier.json
+git log --oneline -1    # expect "Verifier findings"
+git push -u origin claude/build-eval-engine-sim-ej65nh
 ```
-Each issue's run message is its body with first line `ISSUE #<n> TIER <normal|high>`.
+Note: this container has no authenticated GitHub access for a child session (`gh` token invalid; api.github.com reachable only unauthenticated, if at all), so the verifier may mark PR, CI and issue claims Unverified.
