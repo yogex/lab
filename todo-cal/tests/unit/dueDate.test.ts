@@ -59,3 +59,10 @@ describe('due date rule', () => {
     expect(validateDueDate('2100-02-29')).toBe(DUE_DATE_MESSAGE)
   })
 })
+
+describe('due date normalisation of non-strings', () => {
+  test('AC1: a non-string is kept as is by normalizeDueDate so validation rejects it', () => {
+    expect(normalizeDueDate(42 as unknown)).toBe(42)
+    expect(validateDueDate(normalizeDueDate(42 as unknown))).toBe(DUE_DATE_MESSAGE)
+  })
+})

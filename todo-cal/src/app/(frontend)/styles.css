@@ -35,6 +35,14 @@ body {
   padding: 4px 0;
   border-bottom: 1px solid #e5e5e5;
 }
+.todo-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+}
 .todo-title {
   flex: 1 1 auto;
   min-width: 0;
@@ -51,6 +59,7 @@ body {
 .todo-form-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: 8px;
 }
 .todo-input {
@@ -119,4 +128,44 @@ li[data-completed] .todo-title {
 .todo-delete:disabled {
   opacity: 0.6;
   cursor: default;
+}
+.app-nav {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.app-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+.todo-due-field {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.todo-due-label {
+  font-size: 0.875rem;
+  color: #444;
+  margin-bottom: 2px;
+}
+.todo-due-input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  border: 1px solid #888;
+  border-radius: 6px;
+  background: #fff;
+}
+.todo-due {
+  flex: 0 0 auto;
+  color: #555;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

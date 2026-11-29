@@ -373,3 +373,207 @@ test.describe('Polish', () => {
     await expect(todoItems(page).first().locator('b')).toHaveCount(0)
   })
 })
+
+// ---------------------------------------------------------------------------
+// F2 (issue #6): due dates. AC numbers below are F2's.
+// ---------------------------------------------------------------------------
+
+const DUE_DATE_MESSAGE = 'Due date must be a valid date (YYYY-MM-DD)'
+const dueDateInput = (page: Page) => page.getByLabel('Due date (optional)')
+const itemByTitle = (page: Page, title: string) =>
+  todoItems(page).filter({ has: page.locator('.todo-title', { hasText: new RegExp(`^${escapeRegExp(title)}$`) }) })
+
+test.describe('F2 US1 due date API', () => {
+  test.beforeEach(async ({ request }) => {
+    await clearTodos(request)
+  })
+
+  test('AC1: POST without dueDate, with null and with "" saves dueDate null (201)', async ({
+    request,
+  }) => {
+    const bodies = [{ title: 'none' }, { title: 'null', dueDate: null }, { title: 'empty', dueDate: '' }]
+    for (const data of bodies) {
+      const res = await request.post('/api/todos', { data })
+      expect(res.status(), data.title).toBe(201)
+      const { doc } = (await res.json()) as { doc: { dueDate?: string | null } }
+      expect(doc.dueDate ?? null, data.title).toBeNull()
+    }
+    const { docs } = await listTodos(request)
+    expect(docs).toHaveLength(3)
+    for (const doc of docs) expect(doc.dueDate ?? null).toBeNull()
+  })
+
+  test('AC1: POST with dueDate 2026-12-01 returns exactly "2026-12-01"', async ({ request }) => {
+    const res = await request.post('/api/todos', { data: { title: 'Pay rent', dueDate: '2026-12-01' } })
+    expect(res.status()).toBe(201)
+    const { doc } = (await res.json()) as { doc: { id: number; dueDate: string } }
+    expect(doc.dueDate).toBe('2026-12-01')
+    const read = await request.get(`/api/todos/${doc.id}`)
+    expect(((await read.json()) as { dueDate: string }).dueDate).toBe('2026-12-01')
+  })
+
+  test('AC1: POST rejects 2026-02-30, 2026-13-01, 12/01/2026, a full timestamp and 42 with 400 and the dueDate message, and creates nothing', async ({
+    request,
+  }) => {
+    for (const dueDate of ['2026-02-30', '2026-13-01', '12/01/2026', '2026-12-01T00:00:00Z', 42]) {
+      const res = await request.post('/api/todos', { data: { title: 'Bad date', dueDate } })
+      expect(res.status(), String(dueDate)).toBe(400)
+      const body = (await res.json()) as ErrorBody
+      const errors = body.errors.flatMap((e) => e.data?.errors ?? [])
+      expect(errors, String(dueDate)).toContainEqual(
+        expect.objectContaining({ path: 'dueDate', message: DUE_DATE_MESSAGE }),
+      )
+    }
+    expect((await listTodos(request)).totalDocs).toBe(0)
+  })
+
+  test('AC1: PATCH { completed } leaves dueDate unchanged', async ({ request }) => {
+    const todo = await createTodo(request, 'Dated', { dueDate: '2026-12-01' })
+    const res = await request.patch(`/api/todos/${todo.id}`, { data: { completed: true } })
+    expect(res.ok()).toBeTruthy()
+    const { doc } = (await res.json()) as { doc: { completed: boolean; dueDate: string } }
+    expect(doc.completed).toBe(true)
+    expect(doc.dueDate).toBe('2026-12-01')
+  })
+
+  test('AC1: a todo without a due date can still be completed, un-completed and deleted via the UI', async ({
+    page,
+    request,
+  }) => {
+    await createTodo(request, 'Undated')
+    await page.goto('/')
+    const item = itemByTitle(page, 'Undated')
+    await expect(item).toHaveCount(1)
+    await expect(item.locator('time')).toHaveCount(0)
+    const checkbox = page.getByRole('checkbox', { name: 'Mark "Undated" complete' })
+    await checkbox.click()
+    await expect(checkbox).toBeChecked()
+    await expect(checkbox).toBeEnabled()
+    await checkbox.click()
+    await expect(checkbox).not.toBeChecked()
+    await expect(checkbox).toBeEnabled()
+    await page.getByRole('button', { name: 'Delete "Undated"' }).click()
+    await expect(todoItems(page)).toHaveCount(0)
+    expect((await listTodos(request)).totalDocs).toBe(0)
+  })
+})
+
+test.describe('F2 US1 due date UI', () => {
+  test.beforeEach(async ({ request }) => {
+    await clearTodos(request)
+  })
+
+  async function addTodo(page: Page, title: string, dueDate?: string) {
+    await newTodoInput(page).fill(title)
+    if (dueDate) await dueDateInput(page).fill(dueDate)
+    await addButton(page).click()
+    await expect(itemByTitle(page, title)).toHaveCount(1)
+  }
+
+  test('AC2: adding "Pay rent" with due date 2026-12-01 shows 2026-12-01 next to its title in time[datetime="2026-12-01"]', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await addTodo(page, 'Pay rent', '2026-12-01')
+    const time = itemByTitle(page, 'Pay rent').locator('time.todo-due')
+    await expect(time).toHaveAttribute('datetime', '2026-12-01')
+    await expect(time).toHaveText('2026-12-01')
+    await expect(appAlert(page)).toHaveCount(0)
+  })
+
+  test('AC2: adding "Read book" with no due date shows no time element', async ({ page, request }) => {
+    await page.goto('/')
+    await addTodo(page, 'Read book')
+    await expect(itemByTitle(page, 'Read book').locator('time')).toHaveCount(0)
+    const { docs } = await listTodos(request)
+    expect(docs[0].dueDate ?? null).toBeNull()
+  })
+
+  test('AC2: title and due-date inputs are both cleared after a successful add and the title input is refocused', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await addTodo(page, 'Pay rent', '2026-12-01')
+    await expect(newTodoInput(page)).toHaveValue('')
+    await expect(dueDateInput(page)).toHaveValue('')
+    await expect(newTodoInput(page)).toBeFocused()
+  })
+
+  test('AC2: due date survives a reload without shifting a day', async ({ page }) => {
+    await page.goto('/')
+    await addTodo(page, 'Pay rent', '2026-12-01')
+    await page.reload()
+    const time = itemByTitle(page, 'Pay rent').locator('time.todo-due')
+    await expect(time).toHaveAttribute('datetime', '2026-12-01')
+    await expect(time).toHaveText('2026-12-01')
+  })
+
+  for (const timezoneId of ['America/Los_Angeles', 'Pacific/Kiritimati']) {
+    test.describe(`in ${timezoneId}`, () => {
+      test.use({ timezoneId })
+
+      test(`AC2: due date does not shift in America/Los_Angeles and Pacific/Kiritimati (${timezoneId})`, async ({
+        page,
+      }) => {
+        await page.goto('/')
+        await addTodo(page, 'Zone check', '2026-12-01')
+        await expect(itemByTitle(page, 'Zone check').locator('time.todo-due')).toHaveText('2026-12-01')
+        await page.reload()
+        const time = itemByTitle(page, 'Zone check').locator('time.todo-due')
+        await expect(time).toHaveAttribute('datetime', '2026-12-01')
+        await expect(time).toHaveText('2026-12-01')
+      })
+    })
+  }
+
+  test("AC2: due-date input is at least 44px tall and the home page has no horizontal scroll at the project's width with a dated long title", async ({
+    page,
+    request,
+  }) => {
+    await createTodo(request, 'w'.repeat(200), { dueDate: '2026-12-01' })
+    await page.goto('/')
+    await expect(todoItems(page)).toHaveCount(1)
+    const box = await dueDateInput(page).boundingBox()
+    expect(box, 'due-date input is rendered').not.toBeNull()
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+    const check = async () => {
+      const o = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }))
+      expect(o.scrollWidth).toBeLessThanOrEqual(o.clientWidth)
+    }
+    await check()
+    await page.setViewportSize({ width: 375, height: 812 })
+    await check()
+    await expect(todoItems(page).first().locator('time.todo-due')).toBeVisible()
+  })
+
+  test('AC2: the home page has a "Calendar" link to /calendar', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('link', { name: 'Calendar', exact: true })).toHaveAttribute(
+      'href',
+      '/calendar',
+    )
+  })
+
+  test('AC1: an invalid due date from the server is shown in the alert', async ({ page }) => {
+    // Browsers only emit valid dates; force a 400 to prove the message path.
+    await page.route('**/api/todos', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      await route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          errors: [{ name: 'ValidationError', data: { errors: [{ path: 'dueDate', message: DUE_DATE_MESSAGE }] } }],
+        }),
+      })
+    })
+    await page.goto('/')
+    await newTodoInput(page).fill('Pay rent')
+    await dueDateInput(page).fill('2026-12-01')
+    await addButton(page).click()
+    await expect(appAlert(page)).toHaveText(DUE_DATE_MESSAGE)
+    await expect(todoItems(page)).toHaveCount(0)
+  })
+})

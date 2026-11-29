@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 
+import { DUE_DATE_MESSAGE, normalizeDueDate, validateDueDate } from '@/lib/dueDate'
 import { normalizeTodoTitle, validateTodoTitle } from '@/lib/todoTitle'
 import type { Todo } from '@/payload-types'
 
@@ -24,6 +25,8 @@ async function firstFieldMessage(res: Response): Promise<string | undefined> {
 export function TodoList({ initialTodos }: Props) {
   const [todos, setTodos] = useState<Todo[]>(initialTodos)
   const [title, setTitle] = useState('')
+  // `YYYY-MM-DD` from <input type="date">, or '' for no due date.
+  const [dueDate, setDueDate] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   // Guards against a second submit before the disabled state has rendered.
@@ -51,6 +54,10 @@ export function TodoList({ initialTodos }: Props) {
       setError(valid)
       return
     }
+    if (validateDueDate(dueDate) !== true) {
+      setError(DUE_DATE_MESSAGE)
+      return
+    }
 
     creatingRef.current = true
     setCreating(true)
@@ -58,13 +65,14 @@ export function TodoList({ initialTodos }: Props) {
       const res = await fetch('/api/todos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: normalizeTodoTitle(title) }),
+        body: JSON.stringify({ title: normalizeTodoTitle(title), dueDate: normalizeDueDate(dueDate) }),
       })
       if (res.ok) {
         const json = (await res.json()) as { doc: Todo }
         setTodos((current) => [json.doc, ...current])
         setError(null)
         setTitle('')
+        setDueDate('')
         refocusRef.current = true
       } else if (res.status === 400) {
         setError((await firstFieldMessage(res)) ?? SAVE_FAILED)
@@ -137,6 +145,19 @@ export function TodoList({ initialTodos }: Props) {
             disabled={creating}
             autoComplete="off"
           />
+          <span className="todo-due-field">
+            <label htmlFor="new-todo-due" className="todo-due-label">
+              Due date (optional)
+            </label>
+            <input
+              id="new-todo-due"
+              type="date"
+              className="todo-due-input"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              disabled={creating}
+            />
+          </span>
           <button type="submit" className="todo-add" disabled={creating}>
             Add
           </button>
@@ -164,7 +185,14 @@ export function TodoList({ initialTodos }: Props) {
                 onChange={() => handleToggle(todo)}
               />
             </label>
-            <span className="todo-title">{todo.title}</span>
+            <span className="todo-text">
+              <span className="todo-title">{todo.title}</span>
+              {todo.dueDate ? (
+                <time className="todo-due" dateTime={todo.dueDate}>
+                  {todo.dueDate}
+                </time>
+              ) : null}
+            </span>
             <button
               type="button"
               className="todo-delete"

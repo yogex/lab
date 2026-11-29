@@ -8,10 +8,16 @@ export const DUE_DATE_MESSAGE = 'Due date must be a valid date (YYYY-MM-DD)'
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 
-/** `undefined`, `null`, `''` and whitespace mean "no due date" (null). Strings are trimmed. */
-export function normalizeDueDate(value: unknown): string | null {
+/**
+ * `undefined`, `null`, `''` and whitespace mean "no due date" (null). Strings are
+ * trimmed. Any other type is not a date at all: it is kept as is so that
+ * `validateDueDate` rejects it instead of it silently becoming "no due date".
+ */
+export function normalizeDueDate(value: string | null | undefined): string | null
+export function normalizeDueDate(value: unknown): unknown
+export function normalizeDueDate(value: unknown): unknown {
   if (value === undefined || value === null) return null
-  if (typeof value !== 'string') return value as never
+  if (typeof value !== 'string') return value
   const trimmed = value.trim()
   return trimmed === '' ? null : trimmed
 }
