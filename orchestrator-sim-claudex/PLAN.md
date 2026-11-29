@@ -49,13 +49,14 @@ Goal: the workflows are correct before any real feature touches them.
    - `secret-guard.sh`: masks generated secrets and fails CI if one shows in its own output.
    - `impact.sh`: keyword rule, then a Haiku node, returns Low/Medium/High per question. It can raise a rating, never lower one.
    - `triage.sh`: Haiku node that turns a failing log tail into `{check, failing_tests, kind, first_error_line}`.
+   - `gap.sh`: validates a gap file, rates it with `impact.sh`, then either appends the decision to the spec (Low, Medium) or writes the `decisions/PENDING.md` entry and, for a big gap, the `gap` issue request. Updates the gap counts in `CHECKPOINT.md`.
 3. Write the workflows under `.archon/workflows/claudex/`: `design`, `build`, `ship` (or `ship-fix` + `ship-review`), `cifix`, `eval`. Each ends with `checkpoint.sh`. No `postCreate`.
-4. Prompts: the Claude design nodes load Spec Kit `specify`/`clarify` and Superpowers `writing-plans` by path. The Codex nodes load TDD, verification and debugging. The review node gets the pack inline and the requesting-code-review template.
+4. Prompts: the Claude design nodes load Spec Kit `specify`/`clarify` and Superpowers `writing-plans` by path. The Codex nodes load TDD, verification and debugging. The implement prompt tells Codex to stop and write a gap file (DESIGN.md section 8a) when the spec doesn't answer something, never to guess past it. The review node gets the pack inline and the requesting-code-review template.
 5. Set model and effort per node as in DESIGN.md section 5a.
-6. **F0 smoke feature**: a one-line change (for example, a footer with the app version). Run it through every workflow three ways: clean; with a forced check failure; with a forced review rejection. Then interrupt a run and resume from `CHECKPOINT.md`.
+6. **F0 smoke feature**: a one-line change (for example, a footer with the app version). Run it through every workflow four ways: clean; with a forced check failure; with a forced review rejection; with a forced gap (a brief that leaves one choice open), checked through to the spec decision and the resume. Then interrupt a run and resume from `CHECKPOINT.md`.
 7. CI runs the F0 smoke on any change to `.archon/`.
 
-Exit: F0 passes all three paths and the resume, locally and in CI. Harness merged into the integration branch through a PR.
+Exit: F0 passes all four paths and the resume, locally and in CI. Harness merged into the integration branch through a PR.
 
 ## Phase 2: features F1 to F4
 
@@ -66,11 +67,12 @@ For real features later, start with a daytime shaping session: Superpowers `brai
 For each feature:
 
 1. `claudex-design` → clarify gate → spec gate (orchestrator answers by impact rule; High parks).
-2. `claudex-build` (Codex).
+2. `claudex-build` (Codex). If Codex writes a gap file, run `gap.sh`: Low and Medium are decided, appended to the spec and the build resumes; High or big parks the feature and the next feature starts.
 3. `claudex-ship`: checks, up to 2 Codex fix rounds, Claude review, up to 1 Codex address round, re-review, PR.
 4. CI green and review approved → merge normal-tier PRs. F4 stays open with a test checklist.
 5. A third failure labels the issue `blocked` and moves on.
 6. Log every gate in `decisions/SIMULATED.md` with impact rating.
+7. After each feature, check the gap thresholds (DESIGN.md section 8a). If one is hit, send one message asking for clearer briefs.
 
 **Decision point after F2** (record the answer in `decisions/`):
 - Did the Spec Kit spec and the Superpowers plan repeat each other? Compare their token counts and overlap.
@@ -82,8 +84,8 @@ Exit: F1–F3 merged or blocked with a reason; F4 PR open; `CHECKPOINT.md` curre
 ## Phase 3: eval and report
 
 1. `claudex-eval`: build the integrated app, run journeys and Lighthouse, read Archon history, write `eval/SCORECARD.md` and `eval/METRICS.json`.
-2. Metrics add, per node: provider, model, tokens, cost. Per run: `orchestrator_steps_that_wrote_product_code`. Orchestrator session cost is N/A unless the platform exposes it.
-3. `SIMULATION-REPORT.md` with a claim ledger, as in the Claude run, plus a "Division of work" section.
+2. Metrics add, per node: provider, model, tokens, cost. Per run: `orchestrator_steps_that_wrote_product_code`. Per feature: `gaps_at_clarify`, `gaps_mid_build`, and how each gap was settled (accepted, decided, parked, narrowed, restarted). Orchestrator session cost is N/A unless the platform exposes it.
+3. `SIMULATION-REPORT.md` with a claim ledger, as in the Claude run, plus a "Division of work" section and a list of open `gap` issues.
 4. Verifier: a fresh `codex exec` with only `verification/VERIFIER_PROMPT.md`.
 5. Screenshots script, readout page, cleanup, secret scan of tree and history.
 
@@ -107,4 +109,5 @@ Exit: F0 passes on the laptop at the same commit with no workflow edits.
 | Codex cost not recorded by Archon | Cost split can't be proven | Parse `codex exec --json`; else report N/A, not an estimate |
 | Superpowers plan is longer than Spec Kit's | Higher Claude cost | F2 decision point; move plan to Codex |
 | Usage limit on either provider | Pause | Checkpoint after every workflow; scheduled resume |
+| Codex guesses past a gap instead of asking | A wrong behaviour ships quietly | Gap rule in the implement prompt; the reviewer checks behaviour the spec doesn't cover against the spec's decisions section |
 | Orchestrator cost dominates | Saving smaller than hoped | Thin orchestrator; report its cost if the platform exposes it |

@@ -51,7 +51,7 @@ Two things follow:
    ┌────────────────────────▼────────────────────────────────────────────────────────────────┐
    │ Archon                                                                                   │
    │  claudex-design   specify → clarify-ask → [gate] → clarify-apply → plan → [spec gate]    │  provider: claude
-   │  claudex-build    implement loop (until plan checkboxes done)                            │  provider: codex
+   │  claudex-build    implement loop (until plan checkboxes done, or a gap file) → [gap gate]│  provider: codex
    │  claudex-ship     checks → fix loop ≤2 (codex) → review pack → review (claude, no tools)  │  mixed, or split
    │                   → address ≤1 (codex) → recheck → re-review → push → [PR gate] → [merge] │
    │  claudex-cifix    CI log → fix (codex) → local checks → re-review                        │
@@ -187,6 +187,59 @@ Use the impact rule the Claude run proposed after its verification (C59):
 
 Rate by the question, not the feature tier.
 
+## 8a. Gaps during build
+
+A gap is a question the spec doesn't answer, found by Codex while building. Clarify catches gaps before the build; this rule covers the ones it missed.
+
+**1. Codex stops and asks.** It stops the implement loop and writes `specs/<feature>/gaps/G<n>.json`:
+
+```json
+{"question": "...",
+ "options": [{"id": "a", "summary": "...", "tradeoff": "..."},
+             {"id": "b", "summary": "...", "tradeoff": "..."}],
+ "recommendation": "a",
+ "risk_if_wrong": "...",
+ "size": "small | big"}
+```
+
+2 to 3 options. **Small** means a one-line answer closes it. **Big** means scope or behaviour is unclear. Codex does not guess past a gap. The build loop ends on the gap file and the workflow pauses at the gap gate.
+
+**2. The orchestrator triages.** Impact comes from the keyword rule, then Haiku, which may only raise it (section 5a).
+
+| Rating | What happens |
+|---|---|
+| Low | Accept the recommendation. Log it in `decisions/SIMULATED.md`. |
+| Medium | The orchestrator decides. Log it with a reason. |
+| High, or any big gap | Park it in `decisions/PENDING.md` with the options, recommendation, risk and trade-offs. That feature waits; the others continue. |
+
+For Low and Medium, the orchestrator appends the decision to a "Decisions during build" section of the spec and resumes the build. It records decisions there; it does not rewrite the spec.
+
+**3. You decide parked gaps.**
+
+- **Small:** you reply with a choice. The orchestrator appends it to the spec and Codex resumes.
+- **Big:** you shape it with Superpowers `brainstorming` as a follow-up, in the daytime, then pick a path:
+  - **Narrow and ship:** the feature ships without the unclear part. The follow-up issue holds the rest.
+  - **Restart:** the spec is updated and spec and plan re-run (`claudex-design`, then `claudex-build`).
+
+**4. Big gaps become tracked follow-ups.**
+
+- Each one becomes a GitHub issue labelled `gap`, linked to the feature issue and its PR (through the forge adapter).
+- The decision row names that issue number.
+- The report lists open `gap` issues.
+- A PR that went "narrow and ship" says so in its description, with the `gap` issue link.
+
+**5. The orchestrator keeps the count.**
+
+- Per feature it counts `gaps_at_clarify` (questions the clarify step raised) and `gaps_mid_build` (gap files Codex wrote). Both go in `CHECKPOINT.md` and `eval/METRICS.json`.
+- It asks you for clearer briefs when any of these happens:
+  - 2 or more mid-build gaps on one feature
+  - any big gap
+  - mid-build gaps on two features in a row
+
+  These thresholds are a starting guess. Tune them after a few runs.
+- It sends one message, not one per gap. The message lists the gaps, which part of the brief was thin, what to add to briefs from now on, and whether features not yet started should wait for revised briefs.
+- Features already being built carry on.
+
 ## 9. What "it works" means
 
 | Measure | Target |
@@ -198,6 +251,8 @@ Rate by the question, not the feature tier.
 | Resume after a forced interruption | works from `CHECKPOINT.md` alone |
 | Metered cost per feature, Claude + Codex | reported side by side with the Claude run's, not claimed as a saving until measured |
 | Laptop replay | the same commit runs F0 on WSL with only the adapters changed |
+| Gaps Codex guessed past instead of asking | 0 (checked by the reviewer against the spec's decisions section) |
+| `gaps_mid_build` per feature | reported; no target yet. A falling count across runs means briefs are getting clearer. |
 
 ## 10. Open questions
 
