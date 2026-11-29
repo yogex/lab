@@ -50,3 +50,8 @@ Run the complete G1 matrix in [PREFLIGHT.md](PREFLIGHT.md) with fresh disposable
 - Shared baseline checks pass after correcting the generated Next ESLint configuration. Stub rehearsal covered NO-GO, eligible merge, rejected review, red CI, fix handoff, F4 park and eval.
 - Live local fixture run `10fea9cc-31c3-4d08-8da0-f95a757666d4` paused at `spec-handoff`. Its fixture spec files are committed in the local disposable worktree. Resume with `SIM_STATE=/workspace/scratch/codex-g1-rerun/resume-rehearsal scripts/archon.sh approve 10fea9cc-31c3-4d08-8da0-f95a757666d4 'Fixture specification ready'`.
 - Rehearsal run `10fea9cc-31c3-4d08-8da0-f95a757666d4` resumed the original run, completed `spec`, and paused at `spec-approval`. Reject this local fixture before G3 with `SIM_STATE=/workspace/scratch/codex-g1-rerun/resume-rehearsal scripts/archon.sh reject 10fea9cc-31c3-4d08-8da0-f95a757666d4 'End local rehearsal'`.
+
+## G3 feature dispatch
+
+- F1 issue [#28](https://github.com/yogex/lab/issues/28), branch `simulation/codex-f1-28`, worktree at `/workspace/scratch/codex-g1-rerun/f1/worktree`, base `2599bc5`. Archon build run `72faa438-785a-466a-9074-8ce65cf5047c` paused at the Mode B specification handoff. Current integration is `2599bc5`.
+- Resume the F1 gate with `SIM_STATE=/workspace/scratch/codex-g1-rerun/f1 scripts/archon.sh approve 72faa438-785a-466a-9074-8ce65cf5047c 'Spec Kit artifacts committed'` after verifying the three spec files are committed in the feature worktree.
