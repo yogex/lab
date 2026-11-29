@@ -1,37 +1,27 @@
 import type { CollectionConfig } from 'payload'
 
+import { ownTodos, signedIn } from '../access/todos'
 import { normalizeDueDate, validateDueDate } from '../lib/dueDate'
+import { restoreValidationErrorShape } from '../lib/errorShape'
+import { relationId, resolveOwner } from '../lib/owner'
 import { normalizeTodoTitle, TODO_TITLE_MAX, validateTodoTitle } from '../lib/todoTitle'
 
 export const Todos: CollectionConfig = {
   slug: 'todos',
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'completed', 'dueDate', 'createdAt'],
+    defaultColumns: ['title', 'completed', 'dueDate', 'owner', 'createdAt'],
   },
   defaultSort: ['-createdAt', '-id'],
   hooks: {
-    // In the production build Payload's error formatter can fail its
-    // `instanceof ValidationError` check and drop the field messages. Restore the
-    // documented 400 shape so clients see e.g. "Title is required".
-    afterError: [
-      ({ error }) => {
-        const err = error as { name?: string; message?: string; status?: number; data?: Record<string, unknown> }
-        if (err?.name !== 'ValidationError' || !err.data) return
-        return {
-          response: { errors: [{ name: err.name, data: err.data, message: err.message ?? '' }] },
-          status: err.status ?? 400,
-        }
-      },
-    ],
+    afterError: [restoreValidationErrorShape],
   },
-  // Open access: there is no sign-in yet, so everyone shares one list (FR-009).
-  // F4 replaces these with owner-only rules.
+  // F4: only the owner can read, change or delete a todo (research.md R6).
   access: {
-    read: () => true,
-    create: () => true,
-    update: () => true,
-    delete: () => true,
+    create: signedIn,
+    read: ownTodos,
+    update: ownTodos,
+    delete: ownTodos,
   },
   fields: [
     {
@@ -59,6 +49,31 @@ export const Todos: CollectionConfig = {
         beforeValidate: [({ value }) => normalizeDueDate(value)],
       },
       validate: (value: unknown) => validateDueDate(value),
+    },
+    {
+      // Set by the server only: the signed-in user on create, unchanged on update.
+      // Nullable in the database so pre-F4 rows survive the migration with no
+      // owner (and stay invisible to everyone). Research.md R5.
+      name: 'owner',
+      type: 'relationship',
+      relationTo: 'users',
+      hasMany: false,
+      index: true,
+      required: false,
+      admin: { readOnly: true, position: 'sidebar' },
+      hooks: {
+        beforeValidate: [
+          ({ operation, req, originalDoc, value }) =>
+            resolveOwner({ operation, userId: req.user?.id, originalOwner: originalDoc?.owner, value }),
+        ],
+      },
+      validate: (value: unknown, { event }: { event?: 'onChange' | 'submit' }) => {
+        if (relationId(value) !== null) return true
+        // The admin form validates before the server hook fills the owner in;
+        // the real check runs in the create/update operation (no `event`).
+        if (event) return true
+        return 'Owner is required'
+      },
     },
   ],
 }

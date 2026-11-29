@@ -1,4 +1,7 @@
 import React from 'react'
+
+import { getSessionUser } from '@/lib/session'
+
 import { SiteHeader } from './SiteHeader'
 import './styles.css'
 
@@ -7,11 +10,12 @@ export const metadata = {
   title: 'Todo + Calendar',
 }
 
-export default function RootLayout(props: { children: React.ReactNode }) {
+export default async function RootLayout(props: { children: React.ReactNode }) {
+  const user = await getSessionUser()
   return (
     <html lang="en">
       <body>
-        <SiteHeader />
+        <SiteHeader userEmail={user?.email ?? null} />
         {props.children}
       </body>
     </html>
