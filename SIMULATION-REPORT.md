@@ -5,7 +5,7 @@ Overnight, unsupervised run on 2026-11-29 (UTC) in a Claude Code cloud container
 ## Summary
 
 - [C1] F1, F2 and F3 were built, reviewed and merged into `simulation/claude` (PRs #9, #10, #11). F4, the high-tier feature, has PR #13 open with green CI and a test checklist. It was not merged.
-- [C2] Archon ran every agent step itself (MODE A). The verifier ran as a new headless `claude -p` session.
+- [C2] Archon ran every agent step itself (MODE A). The operator opened PRs, watched CI and merged, through Archon gates and GitHub MCP, so those steps were not Archon steps. The verifier ran as a new headless `claude -p` session on the second attempt; the first hit the usage limit (see Verification).
 - [C3] Of the four features, only F4 went from issue to PR in a single Archon run with no failures. F1 and F2 were each cancelled once by a bug in my workflow, and F3 needed one CI-only fix round.
 - [C4] One flaky WebKit test and one secret printed in a CI log got past the plain checks. Neither was caught by the reviewer.
 - [C5] The eval engine runs on Archon as bash and bun-script nodes that read Archon's own SQLite history. It needed workarounds for CI data and for opening issues.
@@ -39,7 +39,8 @@ Times are UTC. Durations come from Archon node records (`evidence/archon/runs/`)
 | F2 #6 | 2c1c1235 | specify 1m14s, plan 2m40s, tasks 1m58s, implement 17m23s; checks 41.7 s pass; review 39.4 s approved. The verdict step misread the namespaced node id (my bug), so the run cancelled. | cancelled [C18] |
 | | 47c9c76c (ship) | checks 40.5 s pass; independent review 43.5 s approved | PR #10 merged [C19] |
 | F3 #7 | c14a9d76 | specify 1m9s, plan 4m22s. `tasks` hit the usage limit at 04:40:18, and Archon paused the run. Resumed at 08:12:55: tasks 2m13s, implement 12m27s, checks 1m18s pass, review 49.7 s approved. | PR #11 opened [C20] |
-| | CI | Runs 46242936835 and 46243633078 failed on `phone-webkit` | CI red [C21] |
+| | CI | Runs 46242936835 and 46243633078 both failed. Run 46243633078's log names `phone-webkit`; run 46242936835's log shows only `e2e fail (129s)`, so its project is inferred. | CI red [C21] |
+| | 2046e217 (cifix) | Refused after 3 s: the build run still held the worktree | cancelled [C22] |
 | | e70cc8cf (cifix) | Fix round 1: ci-fix 4m6s, local checks 1m12s. CI run 46244414747 green. | fixed [C22] |
 | | 223590aa (ship) | Fresh re-review 36.8 s approved | PR #11 merged [C23] |
 | F4 #8 | c5ed186e | specify 1m33s, 5 clarify questions, plan 4m38s, tasks 3m4s (50 tasks), implement 25m44s (1 iteration), checks 2m43s pass, review 1m13s approved. CI run 46248355236 green. | PR #13 **open, not merged** [C24] |
@@ -61,7 +62,7 @@ Times are UTC. Durations come from Archon node records (`evidence/archon/runs/`)
 - [C29] Local plain checks passed in round 0 for every feature, so the engine's own fix loop never ran. The only fix round was F3's CI-only failure (e70cc8cf).
 - [C30] **Slipped past local checks:** WebKit. Its download is blocked in the build container, so local checks ran only on Chromium. F3's day links made an F2 test fail on WebKit, because WebKit logs every Next.js prefetch request that is cancelled on navigation. CI caught it.
 - [C31] **Slipped past PR CI:** that same F2 test was already flaky. It passed F2's CI run 46224921621, then failed on unchanged code in run 46243273806, then passed again in run 46243310743.
-- [C32] **Slipped past every check:** the generated `PAYLOAD_SECRET` appeared in plain text in the harness CI log (run 46220496099). The secret scanner, gitleaks, scans git, not CI logs. I fixed it with `::add-mask::` in the next commit.
+- [C32] **Slipped past every check:** a generated `PAYLOAD_SECRET` appeared in plain text in the CI logs of **three** harness PR #4 runs: 46220448595, 46220494107 and 46220496099. Each was a different throwaway value generated for that run only. The logs are still public. The secret scanner, gitleaks, scans git, not CI logs. I fixed it with `::add-mask::` in ffa923e. I first reported one run; the verifier found the other two.
 - [C33] Before harness PR #12, a CI-only failure was opaque from the container. The job log had only the summary line, and downloading the artifact was blocked (403). `checks.sh` now prints failing logs in CI.
 - [C34] No issue was labelled `blocked`, since no feature reached a third failure.
 
@@ -96,7 +97,7 @@ Archon + Spec Kit together (**judgement**): they fit. Spec Kit's interactive cla
 
 ## Eval engine: can Archon carry it?
 
-Yes for running it and reading its own history. No for CI data and issues without help [C5].
+Yes for running it and reading its own history. No for CI data and issues without help [C5]. The final eval covered `simulation/claude` @ 2499bf1, which holds F1–F3 only. F4 is unmerged, so its auth tests and pages are not in the scorecard.
 - **Worked as-is** [C44]: bash nodes build the integrated app and run the Playwright journeys (160 tests, desktop + phone) and Lighthouse. A bun script reads `~/.archon/archon.db` (`remote_agent_workflow_events`, which has per-node `durationMs`, cost, tokens and `loop_iteration_*` events). From that it computes steps run, fix rounds, review rounds, active time, wall time and cost per feature, then writes `eval/SCORECARD.md`.
 - **Needed workarounds** [C45]:
   - CI results aren't in Archon's history, so the operator supplies `eval/ci-runs.json`.
@@ -141,14 +142,50 @@ Needs a proper screen:
    - After: the review pack lists every test file a fix round changed, which the reviewer must rule on. The reviewer runs with a sandboxed filesystem, or gets the pack inlined with no file tools at all.
    - Why: weakened tests in fix rounds are the classic way to get to green.
 5. **Plan for usage limits.**
-   - Before: the limit stopped both Archon and this session for 3h32m, with no checkpoint written [C38].
-   - After: CHECKPOINT.md is updated after every gate (done from 08:20 onwards). A scheduled wake-up at the reset time runs `archon workflow resume`, and a `maxBudgetUsd` cap sits on big nodes such as F4's 25-minute implement.
+   - Before: the limit stopped both Archon and this session for 3h32m, with no checkpoint written [C38]. It also stopped the first verifier attempt.
+   - After: CHECKPOINT.md is committed after every gate. I only partly did this: it was committed 4 times from 08:15 onwards, not after every gate. A scheduled wake-up at the reset time runs `archon workflow resume`, and a `maxBudgetUsd` cap sits on big nodes such as F4's 25-minute implement.
    - Why: a long unsupervised run will hit the limit again.
 
 ## Verification
 
-Filled in after the verifier runs.
+[C48] An independent verifier ran as a new headless `claude -p` session from the repo root. Its only prompt was the contents of `verification/VERIFIER_PROMPT.md`, which is unchanged since the lock commit 8e3f16f (`evidence/verifier-prompt-check.txt`, empty `git diff`).
+- Attempt 1 (09:54 UTC) hit the provider's usage limit and produced nothing (`evidence/verifier-attempt1.json`).
+- Attempt 2 (11:56 UTC) ran 476 s of API time, cost $3.88, and committed `verification/FINDINGS.md` as 90d64b0 (`evidence/verifier-attempt2.json`).
+
+The verifier's counts, quoted from [FINDINGS.md](verification/FINDINGS.md):
+
+| Status | Count |
+|---|---|
+| Verified | 42 |
+| Overstated | 2 |
+| Contradicted | 0 |
+| Unverified | 7 |
+| **Total rows** | **51** |
+
+It split C8, C41 and C42 into a fact row and an estimate row, and added X1, which is an unnumbered claim in Top-5 change #5. It also listed 12 omissions.
 
 ## Author's response
 
-Filled in after the verifier runs.
+**Overstated claims, both now corrected in the report:**
+- **C2.** The verifier is right on both counts. When the draft was written, the verifier had not run successfully. And the PR, CI-watching and merge steps were done by me as operator through Archon gates and GitHub MCP, not by Archon. C2 and the summary now say both.
+- **C21.** Right. Run 46242936835's log shows only `e2e fail (129s)`, because `checks.sh` printed failing logs only after PR #12. C21 now says that run's project is inferred.
+
+**Unverified claims:**
+- **C8b, C41b, C42b.** These are time estimates, and the report labels them "estimate". The verifier is right that no log backs the minutes, so I leave them as labelled estimates and add no new numbers.
+- **C43.** The `archon validate workflows` warning ("'skills' is not supported on this node type (loop) — it is ignored at run time") was seen in my session but not saved. Saved now in `evidence/archon/validate-loop-skills.txt`.
+- **C46, C47.** Labelled judgement; no change.
+- **X1.** Right. CHECKPOINT.md was committed 4 times, not after every gate. Change #5 now says so.
+
+**Omissions:**
+1. Secret in 3 CI runs, not 1. Corrected in C32. Each value was a random throwaway generated for that run and never used elsewhere. You may still want to delete those three runs' logs in GitHub's Actions UI. I have no tool that deletes logs.
+2. Verification wasn't done when the report was drafted. Fixed by this section.
+3. PR/CI/merge ran outside Archon. Added to C2. It belongs on the "workarounds" list too: Archon in this container had no GitHub write path.
+4. Harness PRs #12 and #14 were merged into the base mid-run, and PR #12 was merged into the F3 branch, with no decision rows. Added as D26 and D27 in `decisions/SIMULATED.md`.
+5. Gate answers without decision rows: `pr` gate replies, the F3 build run's `merge` reject (handed to cifix), and the eval `open-issue` gate. These were mechanical (reporting a PR number or CI result), so I didn't log them as decisions. Covered in D28.
+6. Cancelled cifix launch 2046e217. Added to the timeline.
+7. The eval left out F4. Added to the eval section.
+8. Open items (PR #13, issues #8, #15, #3). These are expected: F4 is high tier and waits for you. Issue #3 belongs to the parallel Codex run.
+9. The preflight branch is still there, but the evidence note said it was deleted. Note corrected in `evidence/preflight/01-github.txt`.
+10. Wrong pointers for C6 and C38. Fixed: event timestamps are now exported to `evidence/archon/f3-c14a9d76-events.csv`.
+11. `checks.sh` was not re-run on the integrated base. The push CI on `simulation/claude` (run 46249370095) passed, as the verifier noted.
+12. Attempt 2 found an unstaged edit to `evidence/verifier-prompt-check.txt`. That was my log line recording attempt 2's prompt check, written just before launch. It touched no prompt or report file.

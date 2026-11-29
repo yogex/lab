@@ -1,0 +1,4 @@
+Recorded at 2026-11-29 03:27 UTC from 'archon validate workflows' on the first build.yaml draft (skills: on the implement loop):
+  bengine-build                            WARNINGS
+    WARNING [parse_warning] Node 'implement': 'skills' is not supported on this node type (loop) — it is ignored at run time.
+Copied from the session transcript; the live file no longer has skills on the loop node, so re-running validate on HEAD will not show it.
