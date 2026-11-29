@@ -19,3 +19,4 @@ Paths are relative to this folder. Claude results come from the referenced maste
 | C13 | Tool-restricted review, test list and exact-head gates | [Review scope](evidence/f1/review-scope.json), [Engine](scripts/engine.py), [Ship workflow](.archon/workflows/codex-ship.yaml) |
 | C14 | Activity and wall timing, usage and roles | [Run history](eval/archon-runs.json), [Feature metrics](eval/METRICS.json), [Usage](USAGE.md), [Local check durations](evidence/f1/check-1.json) |
 | C15 | Claude comparison and limits | [Claude README](https://github.com/yogex/lab/blob/ea83947350278b3149e28dad0926c05607d6d8c4/orchestrator-sim-claude/README.md), [Claude scorecard](https://github.com/yogex/lab/blob/ea83947350278b3149e28dad0926c05607d6d8c4/orchestrator-sim-claude/eval/SCORECARD.md) |
+| C16 | Redacted scans, scratch and probe cleanup | [Cleanup evidence](evidence/cleanup.txt), [Checkpoint](CHECKPOINT.md), [G1 run](PREFLIGHT.md) |

@@ -4,3 +4,4 @@ Integrated production Chromium: 4 expected, 0 unexpected, 0 flaky, 0 skipped.
 Integrated product journeys: 0. These are baseline smoke checks only.
 Mobile Lighthouse at /: performance 0.97 and accessibility 1.00.
 Archon Bash published the scorecard as issue #32.
+Readout tested at 390 px in Chromium. Four rows, keyboard tabs, adaptive recommendation and body overflow checks passed.

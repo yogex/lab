@@ -46,3 +46,5 @@ Archon elapsed intervals come from the read-only [run records](evidence/prefligh
 The rehearsal routes are stubbed and have no agent usage. The live local fixture is included above. The F1 restricted reviewer failed before a completed model turn.
 
 The G5 interactive verification attempt ran in fresh Codex session `01a22937-825a-7811-a18b-e3af29707949`. The turn failed at authentication. Tokens and cost are N/A.
+
+The verifier stderr window was 21:30:33.290–21:30:34.550 UTC. Full provider latency is N/A.

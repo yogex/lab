@@ -104,3 +104,4 @@ scripts/archon.sh run codex-ship --json
 ```
 
 The ship route may reuse the recorded green checks only at the exact clean F1 head. It still requires fresh review, a PR into `simulation/codex` and required green CI at that head before any normal-tier merge. Keep F4 parked for the owner.
+- G5 readout interaction passed on Chromium at 390 px. Screenshot manifest verified. Gitleaks scanned the archived tracked tree, all local Git refs and the archived simulation evidence with zero matches. See `evidence/cleanup.txt`. Next external transition is creating or reusing the report issue and opening the review PR into `master` after validating its allowed paths.
