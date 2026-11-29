@@ -48,3 +48,5 @@ The rehearsal routes are stubbed and have no agent usage. The live local fixture
 The G5 interactive verification attempt ran in fresh Codex session `01a22937-825a-7811-a18b-e3af29707949`. The turn failed at authentication. Tokens and cost are N/A.
 
 The verifier stderr window was 21:30:33.290–21:30:34.550 UTC. Full provider latency is N/A.
+
+Orchestrating Cloud rerun elapsed through the review handoff checkpoint was 40m 0s. Full Cloud session tokens and cost are N/A.
