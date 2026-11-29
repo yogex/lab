@@ -170,6 +170,85 @@ li[data-completed] .todo-title {
   text-decoration-thickness: 3px;
   text-underline-offset: 6px;
 }
+.site-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.site-user {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #444;
+}
+.site-sign-out {
+  margin: 0;
+}
+.site-sign-out button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  border: 1px solid #888;
+  border-radius: 6px;
+  background: #fff;
+  color: #111;
+  cursor: pointer;
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+}
+.auth-form label {
+  margin-top: 8px;
+  font-weight: 600;
+}
+.auth-form input:not([type='hidden']) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  border: 1px solid #888;
+  border-radius: 6px;
+}
+.auth-hint {
+  margin: 0;
+  color: #555;
+  font-size: 0.9em;
+}
+.auth-alert {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: 1px solid #b91c1c;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+.auth-submit {
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 8px 16px;
+  font: inherit;
+  border: 1px solid #1d4ed8;
+  border-radius: 6px;
+  background: #1d4ed8;
+  color: #fff;
+  cursor: pointer;
+}
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.auth-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #1d4ed8;
+}
 .todo-due-field {
   display: flex;
   flex: 0 1 auto;
