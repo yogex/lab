@@ -24,7 +24,7 @@ Plain React server and client components with plain CSS. No UI framework unless 
 
 ## Workflow
 
-- One issue → one branch → one git worktree → one PR. PRs only; never push to `master`.
+- One issue → one branch → one git worktree → one PR. PRs only, into the integration branch `simulation/claude`; never push to it directly.
 - Roles run in separate fresh sessions: spec writer, builder, reviewer. The reviewer sees only the issue, spec, diff and check results.
 - A failing check gets at most 2 fix rounds. A third failure marks the issue `blocked`.
 - High-risk-tier PRs are never merged by the engine; a human merges them.

@@ -5,7 +5,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/.checks}"
-BASE="${CHECKS_BASE:-origin/master}"
+BASE="${CHECKS_BASE:-origin/simulation/claude}"
 mkdir -p "$OUT"
 cd "$ROOT/todo-cal"
 
