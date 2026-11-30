@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMonthParam, monthGrid, monthLabel, parseMonthParam, shiftMonth } from '@/lib/calendar'
+import { formatMonthParam, monthGrid, monthLabel, parseMonthParam, shiftMonth, todoCountLabel } from '@/lib/calendar'
 
 describe('month grid', () => {
   it('pads a Sunday start with six days from the previous month', () => {
@@ -80,5 +80,16 @@ describe('month parameters', () => {
   it('formats the URL parameter and the heading', () => {
     expect(formatMonthParam({ year: 2027, month: 1 })).toBe('2027-01')
     expect(monthLabel({ year: 2026, month: 12 })).toBe('December 2026')
+  })
+})
+
+describe('todo count labels', () => {
+  it.each([
+    [0, 'No todos'],
+    [1, '1 todo'],
+    [2, '2 todos'],
+    [12, '12 todos'],
+  ])('labels %s todos', (count, label) => {
+    expect(todoCountLabel(count)).toBe(label)
   })
 })
