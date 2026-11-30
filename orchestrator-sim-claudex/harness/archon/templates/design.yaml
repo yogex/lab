@@ -141,6 +141,8 @@ nodes:
         the app has a UI. Any schema change has a migration task.
       - Tech, commands and paths come from AGENTS.md and the config named in AGENTS.md.
       - Include the Global Constraints and Review Focus sections.
+      - No conditional steps ("if X, do Y"): every checkbox is an action the builder takes. Open
+        questions belong in the spec's [NEEDS CLARIFICATION] markers, not in the plan.
       Read the spec, its Clarifications, and decisions.md if present. Ask nothing.
 
   - id: spec-commit

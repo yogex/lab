@@ -32,7 +32,12 @@ nodes:
         d=$setup.output.spec_dir
         git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "build: $(basename "$d"), $(grep -c '^\s*- \[x\]' "$d/plan.md") tasks done"
         [ -n "$(harness/scripts/gaps.sh unsettled "$d")" ] && exit 0
-        ! grep -q '^\s*- \[ \]' "$d/plan.md"
+        grep -q '^\s*- \[ \]' "$d/plan.md" || exit 0
+        # No-progress guard: two iterations with no new ticks and no new commit end the loop.
+        now="$(grep -c '^\s*- \[x\]' "$d/plan.md")-$(git rev-parse HEAD)"; f="$ARTIFACTS_DIR/progress"
+        if [ "$(cat "$f" 2>/dev/null)" = "$now" ]; then s=$(( $(cat "$f.same" 2>/dev/null || echo 0) + 1 )); else s=0; fi
+        echo "$now" > "$f"; echo "$s" > "$f.same"; [ "$s" -ge 1 ] && exit 0
+        exit 1
       prompt: |
         You are the BUILDER. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
         Read AGENTS.md, then in $setup.output.spec_dir: spec.md, plan.md and
@@ -40,7 +45,8 @@ nodes:
         Follow harness/vendor/superpowers/skills/test-driven-development/SKILL.md and
         harness/vendor/superpowers/skills/verification-before-completion/SKILL.md.
         Work through unchecked tasks in plan.md in order. Mark each "- [x]" only after its tests
-        pass and you have run them. Do not run package installs: dependencies are installed.
+        pass and you have run them. If a step no longer applies (its condition is false, or a
+        decision settled it), mark it "- [x] (n/a: <reason>)". Do not run package installs: dependencies are installed.
         Never skip, delete or weaken a test. Never commit or edit .env or *.db files.
         GAPS: if the spec, plan and decisions don't answer something you need, do not guess.
         Write $setup.output.spec_dir/gaps/G<next number>.json with fields question, options (2-3,
