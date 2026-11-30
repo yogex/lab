@@ -8,7 +8,9 @@ export default defineConfig({
   testDir: './tests/e2e',
   forbidOnly: !!process.env.CI,
   retries: 0, // a retry would hide a flaky test; flakes must fail
-  workers: process.env.CI ? 2 : undefined,
+  // All four projects share one SQLite file.
+  workers: 1,
+  fullyParallel: false,
   reporter: [['list'], ['json', { outputFile: 'test-results/e2e.json' }]],
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
   projects: [

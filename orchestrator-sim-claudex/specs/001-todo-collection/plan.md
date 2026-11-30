@@ -79,9 +79,9 @@ Serves AC6; FR-012.
 **Interfaces:**
 - Produces: `export async function resetTodos(): Promise<void>` (deletes every todo via local API); `export async function seedTodos(items: { title: string; completed?: boolean }[]): Promise<void>` (creates them in array order, so the last item is newest; waits 5 ms between creates so `createdAt` differs). Both use `getPayload({ config })` with `../../src/payload.config.js`, like `seedUser.ts`.
 
-- [ ] **Step 1: Implement** the two helpers and the config change as above.
-- [ ] **Step 2: Run** `pnpm typecheck && pnpm lint` — Expected: no errors.
-- [ ] **Step 3: Mark boxes `- [x]` and commit** `git add todo-cal/tests/helpers todo-cal/playwright.config.ts && git commit -m "test(todos): e2e db helpers, serial workers"`
+- [x] **Step 1: Implement** the two helpers and the config change as above.
+- [x] **Step 2: Run** `pnpm typecheck && pnpm lint` — Expected: no errors.
+- [x] **Step 3: Mark boxes `- [x]` and commit** `git add todo-cal/tests/helpers todo-cal/playwright.config.ts && git commit -m "test(todos): e2e db helpers, serial workers"`
 
 ### Task 4: Home page list and add (UI)
 
