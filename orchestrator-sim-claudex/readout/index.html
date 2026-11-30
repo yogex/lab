@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claudex readout: Claude orchestrates, Codex builds</title>
+<style>
+:root{
+  /* Same palette as orchestrator-sim-claude/readout/claude-readout.html; system fonts only. */
+  --bg:#f2f5f7; --surface:#ffffff; --ink:#14202b; --muted:#566473; --line:#d8dfe6;
+  --accent:#0b6b6b; --accent-ink:#ffffff; --accent-soft:#dcefee;
+  --good:#17703f; --good-soft:#e0f2e7; --warn:#8f5200; --warn-soft:#fbecd2; --bad:#a8231b; --bad-soft:#fbe3e0;
+  --mono:ui-monospace,Menlo,Consolas,monospace; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0d1318; --surface:#151d25; --ink:#e5ebf0; --muted:#9aa8b5; --line:#293541;
+  --accent:#52c4be; --accent-ink:#05201f; --accent-soft:#12302f;
+  --good:#62d092; --good-soft:#12301f; --warn:#f0b255; --warn-soft:#33260f; --bad:#ff8f86; --bad-soft:#38181a; color-scheme:dark}}
+*{box-sizing:border-box} html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 system-ui,"Segoe UI",sans-serif}
+a{color:var(--accent)} h1,h2,h3{line-height:1.2;margin:0} h1{font-size:clamp(1.6rem,4.5vw,2.2rem)} h2{font-size:1.35rem} h3{font-size:1.05rem}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header{padding:24px 0 14px;display:grid;gap:8px} header p{color:var(--muted);max-width:70ch}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:6px;padding-bottom:6px}
+nav button{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;min-height:44px}
+nav button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+section{display:none;padding:20px 0 40px} section.on{display:grid;gap:16px}
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:4px}
+.tile .n{font-size:1.8rem;font-weight:700} .tile .l{color:var(--muted);font-size:.92rem}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
+table{border-collapse:collapse;width:100%;font-size:.94rem} th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top} th{color:var(--muted);font-weight:600}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:.78rem;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.good{background:var(--good-soft);color:var(--good);border-color:transparent} .warn{background:var(--warn-soft);color:var(--warn);border-color:transparent} .bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.mono{font-family:var(--mono);font-size:.88em}
+ul{margin:0;padding-left:20px} li{margin:4px 0}
+.q{display:grid;gap:6px} .q label{font-weight:600} .opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{font-weight:400;border:1px solid var(--line);background:var(--surface);padding:8px 12px;border-radius:10px;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px}
+#recs li{margin:8px 0}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Claude orchestrates, Codex builds: readout</h1>
+  <p>Simulation run on 2026-11-29 and 2026-11-30 (UTC). Four features of a todo and calendar app went through an Archon build engine: Claude wrote specs, plans and reviews; Codex built; the orchestrator answered gates. Numbers come from Archon's run history, GitHub and the eval run; opinions are tagged <span class="tag">judgement</span>. Source: <span class="mono">orchestrator-sim-claudex/</span>, report and verifier findings.</p>
+</header>
+<nav><div class="wrap" role="tablist" aria-label="Readout sections">
+  <button role="tab" aria-selected="true" aria-controls="t1" id="b1">Outcome</button>
+  <button role="tab" aria-selected="false" aria-controls="t2" id="b2">Trade-offs</button>
+  <button role="tab" aria-selected="false" aria-controls="t3" id="b3">Improvements</button>
+  <button role="tab" aria-selected="false" aria-controls="t4" id="b4">Path forward</button>
+  <button role="tab" aria-selected="false" aria-controls="t5" id="b5">Apply to the real startup</button>
+</div></nav>
+<main class="wrap">
+
+<section id="t1" class="on" role="tabpanel" aria-labelledby="b1">
+  <div class="cards">
+    <div class="tile"><span class="n">3 / 4</span><span class="l">features merged (F1 to F3); F4 high tier open for the owner, PR #46</span></div>
+    <div class="tile"><span class="n">$8.28</span><span class="l">Claude cost Archon recorded for F1 to F4; Codex on the ChatGPT plan (tokens only)</span></div>
+    <div class="tile"><span class="n">220 / 220</span><span class="l">Playwright test executions passed on F1 to F3, desktop and phone, Chromium and WebKit</span></div>
+    <div class="tile"><span class="n">0</span><span class="l">failed CI runs on feature PRs</span></div>
+    <div class="tile"><span class="n">54 / 79</span><span class="l">claims Verified by the independent verifier; 6 Contradicted and 13 Overstated, all answered</span></div>
+  </div>
+  <div class="box scroll">
+    <h2>Per feature</h2>
+    <table>
+      <thead><tr><th>Feature</th><th>Tier</th><th>PR</th><th>Fix rounds</th><th>Review rounds</th><th>Active min</th><th>Claude cost</th><th>Clarify questions</th></tr></thead>
+      <tbody>
+        <tr><td>F1 todos</td><td>normal</td><td>#43 merged</td><td>0</td><td>1</td><td>28.4</td><td>$0.86</td><td>4</td></tr>
+        <tr><td>F2 due dates, calendar</td><td>normal</td><td>#44 merged</td><td>1</td><td>1</td><td>35.1</td><td>$0.88</td><td>5</td></tr>
+        <tr><td>F3 responsive, journeys</td><td>normal</td><td>#45 merged</td><td>0</td><td>1</td><td>35.7</td><td>$0.83</td><td>5</td></tr>
+        <tr><td>F4 sign-in, own todos</td><td>high</td><td>#46 open</td><td>1</td><td>3</td><td>130.7</td><td>$5.71</td><td>4</td></tr>
+      </tbody>
+    </table>
+    <p class="tag">Source: eval/SCORECARD.md, eval/METRICS.json</p>
+  </div>
+  <div class="box">
+    <h2>Top problems</h2>
+    <ul>
+      <li><span class="tag bad">restarts</span> The machine restarted when the session went idle, killing builds; F4 was resumed twice from Archon's history.</li>
+      <li><span class="tag warn">keyword rule</span> Four non-risky questions were rated High by substring matches and went to the owner.</li>
+      <li><span class="tag warn">parallel work</span> F4 conflicted with F3; about 80 minutes to resolve and re-review. The re-review caught an access gap the first review missed.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="t2" role="tabpanel" aria-labelledby="b2">
+  <div class="box">
+    <h2>What the split bought, and what it cost</h2>
+    <table>
+      <thead><tr><th>Choice</th><th>Gain</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Codex builds, Claude designs and reviews</td><td>Claude spend $8.28 for four features; review by a different model family than the builder</td><td>Codex cost is not metered by Archon; one Codex run had to happen outside Archon</td></tr>
+        <tr><td>Sonnet for normal tier, Opus for high tier</td><td>Normal features cost under $0.90 each in Claude</td><td>F4 alone cost $5.71; its first Opus review still missed an access gap</td></tr>
+        <tr><td>Park every High question for the owner</td><td>All 11 owner Highs answered by a person, including four on sign-in and data access</td><td>Four of them were false Highs from the keyword rule</td></tr>
+        <tr><td>Start features before the previous one merges</td><td>F3 started while F2 waited on CI</td><td>F4 conflicted with F3; spec numbers collided</td></tr>
+        <tr><td>WebKit in local checks</td><td>F2's WebKit failure was caught before CI</td><td>F4's checks took 14 to 17 minutes</td></tr>
+      </tbody>
+    </table>
+    <p class="tag">judgement on gains and costs; numbers from the report</p>
+  </div>
+</section>
+
+<section id="t3" role="tabpanel" aria-labelledby="b3">
+  <div class="box">
+    <h2>Top 5 changes</h2>
+    <ul>
+      <li><strong>Keep the host awake while builds run.</strong> Wait in the foreground, or run on a host that doesn't sleep, and resume from Archon's history on start.</li>
+      <li><strong>Fix the impact keyword rule.</strong> Whole-word matches; a keyword hit gets a second model check that can confirm Low with a logged reason.</li>
+      <li><strong>Handle stacked features.</strong> A conflict workflow (merge base, Codex resolves, fresh ship) and spec folders found from the feature's own state.</li>
+      <li><strong>Two reviews on high-tier work</strong>, one per model family, before the PR.</li>
+      <li><strong>Make conflict and gap paths first-class</strong>: a conflict workflow in Archon, and a gap smoke test in CI.</li>
+    </ul>
+    <p class="tag">proposals; not tested in this run</p>
+  </div>
+</section>
+
+<section id="t4" role="tabpanel" aria-labelledby="b4">
+  <div class="box">
+    <h2>Path forward</h2>
+    <ul>
+      <li><strong>Now (owner):</strong> review and test PR #46 with its checklist; decide on GraphQL, CSRF and sign-in timing before merging.</li>
+      <li><strong>Next run:</strong> apply the top 5 changes, then run the same four features again and compare against this scorecard.</li>
+      <li><strong>Reuse:</strong> install the harness into a second repo (PLAN.md Phase 5) using what this run taught.</li>
+      <li><strong>Laptop:</strong> replay on WSL2 (PLAN.md Phase 4), where the host doesn't sleep with the session.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="t5" role="tabpanel" aria-labelledby="b5">
+  <div class="box">
+    <h2>Apply to your startup</h2>
+    <p>Answer what you know. Nothing is assumed about your product; recommendations come only from your answers and this run's evidence.</p>
+    <form id="apply">
+      <div class="q"><label>Does a feature touch sign-in, payments or other people's data?</label>
+        <div class="opts"><label><input type="radio" name="risk" value="often"> Often</label><label><input type="radio" name="risk" value="some"> Sometimes</label><label><input type="radio" name="risk" value="rare"> Rarely</label></div></div>
+      <div class="q"><label>Who can answer High questions, and how fast?</label>
+        <div class="opts"><label><input type="radio" name="owner" value="fast"> Someone within an hour</label><label><input type="radio" name="owner" value="day"> Within a day</label><label><input type="radio" name="owner" value="none"> Nobody during runs</label></div></div>
+      <div class="q"><label>Where will the orchestrator run?</label>
+        <div class="opts"><label><input type="radio" name="host" value="cloud"> Cloud session</label><label><input type="radio" name="host" value="laptop"> Laptop or always-on machine</label></div></div>
+      <div class="q"><label>Do features usually build on each other?</label>
+        <div class="opts"><label><input type="radio" name="dep" value="yes"> Yes</label><label><input type="radio" name="dep" value="no"> Mostly independent</label></div></div>
+      <div class="q"><label>Do you have browser tests that must pass on Safari?</label>
+        <div class="opts"><label><input type="radio" name="safari" value="yes"> Yes</label><label><input type="radio" name="safari" value="no"> No</label></div></div>
+    </form>
+    <h3>Recommendations</h3>
+    <ul id="recs"><li>Answer a question to see recommendations.</li></ul>
+  </div>
+</section>
+</main>
+<script>
+const tabs=[...document.querySelectorAll('[role=tab]')];
+tabs.forEach(t=>t.addEventListener('click',()=>{tabs.forEach(x=>{x.setAttribute('aria-selected',x===t);document.getElementById(x.getAttribute('aria-controls')).classList.toggle('on',x===t)})}));
+const form=document.getElementById('apply'), recs=document.getElementById('recs');
+form.addEventListener('change',()=>{
+  const a=Object.fromEntries(new FormData(form)); const r=[];
+  if(a.risk==='often') r.push('Treat most features as high tier: Opus for spec, plan and review, two reviews before the PR, never auto-merge. In this run one high-tier feature cost $5.71 in Claude and needed a second review to catch an access gap.');
+  if(a.risk==='some') r.push('Rate each feature by the impact questions, not by type; fix the keyword rule first, or expect owner interruptions for wording that only sounds risky (4 of 4 features hit this here).');
+  if(a.risk==='rare') r.push('Normal tier with Sonnet worked here at under $0.90 of Claude per feature; keep the impact rule for the rare risky question.');
+  if(a.owner==='none') r.push('With nobody to answer, High questions park the feature. Shape briefs in daytime (Superpowers brainstorming) so clarify raises fewer questions; this run raised 4 to 5 per feature.');
+  if(a.owner==='day') r.push('Batch High questions per feature and send one message; expect a feature to wait up to a day at its clarify gate.');
+  if(a.owner==='fast') r.push('Keep parking High questions; with a fast answer they cost minutes, as in this run.');
+  if(a.host==='cloud') r.push('Make sure the session stays active while builds run; here the host restarted when idle and killed builds. Resume works from Archon history, but lost time adds up.');
+  if(a.host==='laptop') r.push('An always-on host avoids the idle restarts seen here; Codex device login then lives on that machine only.');
+  if(a.dep==='yes') r.push('Run dependent features in order, or add a conflict workflow before stacking; stacking cost about 80 minutes on one feature here.');
+  if(a.dep==='no') r.push('Independent features can run in parallel; give each its own spec number from its state, not from folder order.');
+  if(a.safari==='yes') r.push('Run WebKit locally, not only in CI; it caught a failure before CI here, at the cost of longer checks.');
+  recs.innerHTML=r.length?r.map(x=>'<li>'+x+'</li>').join(''):'<li>Answer a question to see recommendations.</li>';
+});
+</script>
+</body>
+</html>
