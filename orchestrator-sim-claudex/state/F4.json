@@ -1,9 +1,9 @@
 {
   "feature": "F4",
-  "state": "cifix-done",
-  "next": "re-run claudex-ship-high for a fresh review",
+  "state": "reviewed",
+  "next": "PR and merge gates",
   "branch": "simulation/claudex-f4",
-  "head": "200bd4e498a0fa96d9d4c02dbedcc205c6241a68",
+  "head": "1f6bfb6330d418c9a2429f7bbd3b952682b9aecd",
   "gaps_mid_build": 0,
-  "at": "2026-11-30T20:19:14Z"
+  "at": "2026-11-30T20:36:18Z"
 }
