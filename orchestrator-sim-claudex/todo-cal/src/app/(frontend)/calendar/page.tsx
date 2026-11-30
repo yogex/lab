@@ -1,6 +1,6 @@
 import { connection } from 'next/server'
 import { getPayload } from 'payload'
-import { monthGrid, parseMonthParam } from '@/lib/calendar'
+import { formatMonthParam, monthGrid, parseMonthParam } from '@/lib/calendar'
 import config from '@/payload.config'
 import { CalendarView, type CalendarTodo } from './CalendarView'
 
@@ -32,5 +32,7 @@ export default async function CalendarPage({
     todos.push({ id, title, completed: Boolean(completed) })
   }
 
-  return <CalendarView ym={ym} weeks={weeks} todosByDate={todosByDate} />
+  return (
+    <CalendarView key={formatMonthParam(ym)} ym={ym} weeks={weeks} todosByDate={todosByDate} />
+  )
 }

@@ -53,3 +53,9 @@ export function monthGrid({ year, month }: YearMonth): GridDay[][] {
 export function monthLabel({ year, month }: YearMonth): string {
   return `${monthNames[month - 1]} ${year}`
 }
+
+export function todoCountLabel(count: number): string {
+  if (count === 0) return 'No todos'
+  if (count === 1) return '1 todo'
+  return `${count} todos`
+}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { calendarDayContent } from '../helpers/phone'
 import { resetTodos } from '../helpers/resetTodos'
 import { seedTodos } from '../helpers/seedTodos'
 
@@ -37,7 +38,7 @@ for (const { timezoneId, clock, currentMonth, currentLabel, today } of scenarios
       await page.clock.setFixedTime(clock)
     })
 
-    test('navigates over the year boundary and keeps the month in the URL', async ({ page }) => {
+    test('navigates over the year boundary and keeps the month in the URL', async ({ page }, testInfo) => {
       await page.goto('/calendar?month=2026-12')
       await expectMonth(page, '2026-12', 'December 2026')
 
@@ -45,7 +46,8 @@ for (const { timezoneId, clock, currentMonth, currentLabel, today } of scenarios
       await expect(next).toBeVisible()
       await next.click()
       await expectMonth(page, '2027-01', 'January 2027')
-      await expect(page.getByText('New year', { exact: true })).toBeVisible()
+      const newYearDay = await calendarDayContent(page, testInfo, '10 January 2027')
+      await expect(newYearDay.getByText('New year', { exact: true })).toBeVisible()
       await expect(page.getByText('Pay rent', { exact: true })).toHaveCount(0)
 
       const previous = page.getByRole('link', { name: 'Previous month' })
@@ -107,11 +109,13 @@ for (const { timezoneId, clock, currentMonth, currentLabel, today } of scenarios
 
     test('links the todo list and the calendar in both directions', async ({ page }) => {
       await page.goto('/')
-      const calendar = page.getByRole('link', { name: 'Calendar', exact: true })
+      const nav = page.getByRole('navigation', { name: 'Main' })
+      await expect(page.locator('[data-hydrated="true"]')).toBeAttached()
+      const calendar = nav.getByRole('link', { name: 'Calendar', exact: true })
       await expect(calendar).toBeVisible()
       await calendar.click()
       await expectMonth(page, currentMonth, currentLabel)
-      await page.getByRole('link', { name: 'Todos', exact: true }).click()
+      await nav.getByRole('link', { name: 'Todos', exact: true }).click()
       await expect(page).toHaveURL(/\/$/)
       await expect(page.getByRole('heading', { name: 'Todos', exact: true })).toBeVisible()
     })
