@@ -1,5 +1,5 @@
 const greetingWords = new Map([
-  ['fr', 'Bonjur'],
+  ['fr', 'Bonjour'],
   ['en', 'Hello'],
 ])
 
