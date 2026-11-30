@@ -95,7 +95,7 @@ Serves AC2, AC3, AC6; FR-003 to FR-008, FR-014, FR-006.
 - Consumes: `Todo` type, `validateTitle`.
 - Produces: `HomePage` server component: `payload.find({ collection: 'todos', sort: ['-createdAt', '-id'], pagination: false, overrideAccess: false })`, rendering `<h1>Todos</h1>` and `<TodoApp initialTodos={docs} />`. `TodoApp({ initialTodos }: { initialTodos: Todo[] })`: state `todos`, `pending`, `titleError`, `actionError`. Accessible structure (tests rely on it): a `form` with a text input labelled "Title" (`aria-invalid` and `aria-describedby` pointing at the inline error `<p role="alert">` when invalid), a button named "Add"; a `<ul>` of `<li>` items each showing the title as text; when empty, a `<p>` "No todos yet. Add your first one above." and no `<ul>` items. The root element gets `data-hydrated="true"` after mount (`useEffect`) so tests can wait for it. Submit handler: `validateTitle` → on failure set `titleError` and send nothing; on success `POST /api/todos` `{ title: value }`, and only on a 2xx response prepend `doc` to `todos` and clear the input; on non-2xx or network failure show `actionError` ("Could not add the todo. Try again.") in a `role="alert"` element. Add is `disabled` while a request is pending, and the handler returns early if `pending` is already true.
 
-- [ ] **Step 1: Write the failing tests** in `todos-list-add.e2e.spec.ts`. `beforeEach`: `resetTodos()` (and `seedTodos` where noted), `page.goto('/')`, `await expect(page.locator('[data-hydrated="true"]')).toBeAttached()`. Tests, using only `getByRole`/`getByLabel`/`getByText`:
+- [x] **Step 1: Write the failing tests** in `todos-list-add.e2e.spec.ts`. `beforeEach`: `resetTodos()` (and `seedTodos` where noted), `page.goto('/')`, `await expect(page.locator('[data-hydrated="true"]')).toBeAttached()`. Tests, using only `getByRole`/`getByLabel`/`getByText`:
   - empty state: `getByText('No todos yet. Add your first one above.')` visible and `getByRole('listitem')` count 0;
   - list order: seed `['first','second','third']`, reload, `getByRole('listitem')` texts are third, second, first;
   - add by Enter: fill label "Title" with `Buy milk`, press Enter → listitem "Buy milk" is first; navigation did not occur (set `window.__marker = 1` before and assert it survives); input is cleared; empty-state text gone;
@@ -106,10 +106,10 @@ Serves AC2, AC3, AC6; FR-003 to FR-008, FR-014, FR-006.
   - `<b>bold</b>` title is shown as the literal text `<b>bold</b>` and the page contains no `b` element inside the list;
   - double submit: `page.getByRole('button',{name:'Add'}).dblclick()` after filling creates exactly one listitem;
   - the inline error clears after a subsequent valid add.
-- [ ] **Step 2: Run** `pnpm build && pnpm test:e2e` — Expected: the new tests FAIL (no UI yet).
-- [ ] **Step 3: Implement** `page.tsx` and `TodoApp.tsx` per Interfaces; add minimal responsive CSS (single column, input and button stack/shrink under 600px, no horizontal scroll at 375px).
-- [ ] **Step 4: Run** `pnpm typecheck && pnpm lint && pnpm build && pnpm test:e2e` — Expected: all PASS on all four projects.
-- [ ] **Step 5: Mark boxes `- [x]` and commit** `git add todo-cal/src todo-cal/tests && git commit -m "feat(todos): list and add on home page"`
+- [x] **Step 2: Run** `pnpm build && pnpm test:e2e` — Expected: the new tests FAIL (no UI yet).
+- [x] **Step 3: Implement** `page.tsx` and `TodoApp.tsx` per Interfaces; add minimal responsive CSS (single column, input and button stack/shrink under 600px, no horizontal scroll at 375px).
+- [x] **Step 4: Run** `pnpm typecheck && pnpm lint && pnpm build && pnpm test:e2e` — Expected: all PASS on all four projects.
+- [x] **Step 5: Mark boxes `- [x]` and commit** `git add todo-cal/src todo-cal/tests && git commit -m "feat(todos): list and add on home page"`
 
 ### Task 5: Complete, un-complete and delete (UI)
 
