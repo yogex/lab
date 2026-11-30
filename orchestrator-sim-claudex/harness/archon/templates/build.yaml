@@ -19,10 +19,12 @@ nodes:
       mkdir -p "$d/gaps"
       # Installs need the network, which Codex's sandbox doesn't have: do them here.
       harness/scripts/checks.sh "$ARTIFACTS_DIR/setup-checks" > "$ARTIFACTS_DIR/setup-checks.txt" 2>&1 || true
-      jq -nc --arg d "$d" --argjson open "$(grep -c '^\s*- \[ \]' "$d/plan.md" || true)" '{spec_dir:$d,open_tasks:$open}'
+      un=$(harness/scripts/gaps.sh unsettled "$d" | grep -c . || true)
+      jq -nc --arg d "$d" --argjson open "$(grep -c '^\s*- \[ \]' "$d/plan.md" || true)" --argjson un "$un" '{spec_dir:$d,open_tasks:$open,unsettled_gaps:$un}'
 
   - id: implement
     depends_on: [setup]
+    when: "$setup.output.unsettled_gaps == 0"
     loop:
       fresh_context: true
       max_iterations: 8
@@ -48,7 +50,7 @@ nodes:
     model: {{BUILD_MODEL}}
 
   - id: gap-detect
-    depends_on: [implement]
+    depends_on: [implement, setup]
     trigger_rule: all_done
     bash: |
       d=$setup.output.spec_dir
