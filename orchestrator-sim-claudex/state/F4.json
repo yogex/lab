@@ -3,7 +3,7 @@
   "state": "reviewed",
   "next": "PR and merge gates",
   "branch": "simulation/claudex-f4",
-  "head": "143d5314f23d63147066731934904f068ff345b0",
+  "head": "8116ea580fbf3ad8828ece8deccdff1f08e5c54a",
   "gaps_mid_build": 0,
-  "at": "2026-11-30T14:47:18Z"
+  "at": "2026-11-30T16:08:54Z"
 }
