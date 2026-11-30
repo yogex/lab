@@ -1,0 +1,9 @@
+{
+  "feature": "F4",
+  "state": "spec-approved",
+  "next": "run claudex-build-high",
+  "branch": "simulation/claudex-f4",
+  "head": "58b18a44da795f4f0ee320b01bb3ecd8dea9bd7e",
+  "gaps_mid_build": 0,
+  "at": "2026-11-30T13:01:03Z"
+}
