@@ -6,7 +6,7 @@
 
 **Tech Stack:** Next.js 16 (TypeScript), Payload CMS 3.94.2, SQLite (`@payloadcms/db-sqlite`), pnpm, Vitest (`tests/int/**/*.int.spec.ts`, jsdom, one shared SQLite file), Playwright (`tests/e2e/*.e2e.spec.ts`, 4 projects: desktop and phone on Chromium and WebKit, one worker, production build).
 
-**Spec:** `specs/003-auth-own-todos/spec.md`. Its Clarifications (D24-D27) apply, and `decisions.md` wins wherever it exists and disagrees with the spec. App folder: `todo-cal/`. Run every command from `todo-cal/` after `set -a; . ./.env; set +a`.
+**Spec:** `specs/004-auth-own-todos/spec.md`. Its Clarifications (D24-D27) apply, and `decisions.md` wins wherever it exists and disagrees with the spec. App folder: `todo-cal/`. Run every command from `todo-cal/` after `set -a; . ./.env; set +a`.
 
 ## Global Constraints
 
