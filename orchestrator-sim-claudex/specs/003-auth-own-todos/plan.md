@@ -60,7 +60,7 @@ Serves AC1; FR-003, FR-004, FR-013 and FR-014.
   - `export function validateEmail(value: unknown): CredentialResult`. Non-strings and empty values fail with `EMAIL_ERROR`. Otherwise it normalizes and requires a match of `/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/` and length ≤ 254, and its `value` is the normalized email.
   - `export function validatePassword(value: unknown): CredentialResult`. It fails with `PASSWORD_LENGTH_ERROR` for a non-string or fewer than 8 code points, and with `PASSWORD_BLANK_ERROR` for a whitespace-only value of 8 or more characters. Its `value` is the input, unchanged.
 
-- [ ] **Step 1: Write the failing test.** In `credentials.int.spec.ts`, assert:
+- [x] **Step 1: Write the failing test.** In `credentials.int.spec.ts`, assert:
   - `normalizeEmail(' Alice@Example.COM ')` gives `'alice@example.com'`.
   - `validateEmail(' A@Example.com ')` gives `{ ok: true, value: 'a@example.com' }`.
   - `validateEmail` returns `{ ok: false, error: 'Enter a valid email address.' }` for each of `''`, `'   '`, `'not-an-email'`, `'a@b'`, `'a b@example.com'`, `'<b>x</b>@example.com'`, `undefined`, `42`, and `'a'.repeat(250) + '@example.com'`.
@@ -69,10 +69,10 @@ Serves AC1; FR-003, FR-004, FR-013 and FR-014.
   - `validatePassword('😀'.repeat(7))` fails and `validatePassword('😀'.repeat(8))` passes.
   - `validatePassword('        ')` fails with `'Password cannot be only spaces.'`.
   - `SIGN_IN_ERROR === 'Email or password is incorrect'`.
-- [ ] **Step 2: Run** `pnpm test:unit tests/int/credentials.int.spec.ts`. Expected: FAIL (module not found).
-- [ ] **Step 3: Implement** `src/lib/credentials.ts` per the Interfaces block.
-- [ ] **Step 4: Run** `pnpm test:unit tests/int/credentials.int.spec.ts`. Expected: PASS.
-- [ ] **Step 5: Mark this task's boxes `- [x]` and commit:** `git add todo-cal/src/lib todo-cal/tests/int && git commit -m "feat(auth): email and password rules"`
+- [x] **Step 2: Run** `pnpm test:unit tests/int/credentials.int.spec.ts`. Expected: FAIL (module not found).
+- [x] **Step 3: Implement** `src/lib/credentials.ts` per the Interfaces block.
+- [x] **Step 4: Run** `pnpm test:unit tests/int/credentials.int.spec.ts`. Expected: PASS.
+- [x] **Step 5: Mark this task's boxes `- [x]` and commit:** `git add todo-cal/src/lib todo-cal/tests/int && git commit -m "feat(auth): email and password rules"`
 
 ### Task 2: Lock down the `users` collection
 
