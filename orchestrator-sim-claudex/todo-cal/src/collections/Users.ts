@@ -1,13 +1,25 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig } from 'payload'
+import { usersAfterError, usersBeforeOperation } from './usersHooks'
 
-export const Users: CollectionConfig = {
+const ownAccount: Access = ({ req: { user } }) => (user ? { id: { equals: user.id } } : false)
+
+export const Users: CollectionConfig<'users'> = {
   slug: 'users',
   admin: {
     useAsTitle: 'email',
   },
-  auth: true,
-  fields: [
-    // Email added by default
-    // Add more fields as needed
-  ],
+  auth: { maxLoginAttempts: 5, lockTime: 600_000 },
+  access: {
+    admin: () => false,
+    unlock: () => false,
+    create: () => true,
+    read: ownAccount,
+    update: ownAccount,
+    delete: ownAccount,
+  },
+  hooks: {
+    beforeOperation: [usersBeforeOperation],
+    afterError: [usersAfterError],
+  },
+  fields: [],
 }

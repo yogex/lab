@@ -40,6 +40,7 @@ body {
 }
 
 .add-todo input,
+.auth-form input,
 .todo-page button {
   box-sizing: border-box;
   min-height: 2.75rem;
@@ -49,7 +50,8 @@ body {
   font: inherit;
 }
 
-.add-todo input {
+.add-todo input,
+.auth-form input {
   width: 100%;
   min-width: 0;
   background: #fff;
@@ -151,6 +153,26 @@ body {
   max-width: 70rem;
 }
 
+.auth-page {
+  max-width: 28rem;
+}
+
+.auth-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.session-actions {
+  margin-bottom: 1rem;
+}
+
 .site-header {
   background: #e5eee8;
 }
@@ -173,8 +195,7 @@ body {
   font-weight: 700;
   text-decoration: underline;
 }
-
-
+.auth-actions a,
 .calendar-controls a {
   color: #245c49;
   font-weight: 600;
@@ -282,6 +303,7 @@ body {
     gap: 0.5rem;
   }
 
+  .session-actions button,
   .todos button,
   .add-todo button {
     min-width: 2.75rem;

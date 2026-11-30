@@ -1,10 +1,18 @@
 import { expect, test } from '@playwright/test'
+import type { User } from '../../src/payload-types'
+import { createAccount, resetAccounts, userA } from '../helpers/accounts'
+import { signIn } from '../helpers/signIn'
 import { resetTodos } from '../helpers/resetTodos'
 import { seedTodos } from '../helpers/seedTodos'
 
 const emptyMessage = 'No todos yet. Add your first one above.'
 
+let owner: User
+
 test.beforeEach(async ({ page }) => {
+  await resetAccounts()
+  owner = await createAccount(userA)
+  await signIn(page, userA)
   await resetTodos()
   await page.goto('/')
   await expect(page.locator('[data-hydrated="true"]')).toBeAttached()
@@ -16,7 +24,7 @@ test('shows the empty message without list items', async ({ page }) => {
 })
 
 test('lists all todos newest first', async ({ page }) => {
-  await seedTodos([{ title: 'first' }, { title: 'second' }, { title: 'third' }])
+  await seedTodos(owner, [{ title: 'first' }, { title: 'second' }, { title: 'third' }])
   await page.reload()
 
   const items = page.getByRole('listitem')
@@ -39,7 +47,7 @@ test('adds by Enter without navigating and clears the input', async ({ page }) =
 })
 
 test('adds by button at the top and persists after reload', async ({ page }) => {
-  await seedTodos([{ title: 'Existing todo' }])
+  await seedTodos(owner, [{ title: 'Existing todo' }])
   await page.reload()
   await expect(page.locator('[data-hydrated="true"]')).toBeAttached()
 
@@ -164,7 +172,8 @@ test('shows an error and keeps the title when adding fails', async ({ page }) =>
   await expect(page.getByRole('listitem')).toHaveCount(0)
 })
 
-test('REST rejects whitespace-only and overlong titles without storing them', async ({ request }) => {
+test('REST rejects whitespace-only and overlong titles without storing them', async ({ page }) => {
+  const { request } = page
   for (const title of ['   ', 'a'.repeat(201)]) {
     const response = await request.post('/api/todos', { data: { title } })
     expect(response.status()).toBe(400)
@@ -175,7 +184,8 @@ test('REST rejects whitespace-only and overlong titles without storing them', as
   expect((await response.json()).totalDocs).toBe(0)
 })
 
-test('server rejection shows inline error and stores nothing', async ({ page, request }) => {
+test('server rejection shows inline error and stores nothing', async ({ page }) => {
+  const { request } = page
   await page.route('**/api/todos', (route) => route.fulfill({
     status: 400,
     json: {

@@ -170,6 +170,7 @@ export interface Media {
  */
 export interface Todo {
   id: number;
+  owner?: (number | null) | User;
   title: string;
   completed?: boolean | null;
   dueDate?: string | null;
@@ -300,6 +301,7 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "todos_select".
  */
 export interface TodosSelect<T extends boolean = true> {
+  owner?: T;
   title?: T;
   completed?: T;
   dueDate?: T;

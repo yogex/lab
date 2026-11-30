@@ -1,6 +1,7 @@
 import { connection } from 'next/server'
 import { getPayload } from 'payload'
 import { formatMonthParam, monthGrid, parseMonthParam } from '@/lib/calendar'
+import { requireUser } from '@/lib/session'
 import config from '@/payload.config'
 import { CalendarView, type CalendarTodo } from './CalendarView'
 
@@ -10,6 +11,7 @@ export default async function CalendarPage({
   searchParams: Promise<{ month?: string | string[] }>
 }) {
   await connection()
+  const user = await requireUser()
   const ym = parseMonthParam((await searchParams).month)
   if (!ym) return <CalendarView ym={null} />
 
@@ -22,6 +24,7 @@ export default async function CalendarPage({
     where: { dueDate: { greater_than_equal: firstDate, less_than_equal: lastDate } },
     sort: ['createdAt', 'id'],
     pagination: false,
+    user,
     overrideAccess: false,
   })
 
