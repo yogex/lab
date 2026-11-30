@@ -107,11 +107,13 @@ for (const { timezoneId, clock, currentMonth, currentLabel, today } of scenarios
 
     test('links the todo list and the calendar in both directions', async ({ page }) => {
       await page.goto('/')
-      const calendar = page.getByRole('link', { name: 'Calendar', exact: true })
+      const nav = page.getByRole('navigation', { name: 'Main' })
+      await expect(page.locator('[data-hydrated="true"]')).toBeAttached()
+      const calendar = nav.getByRole('link', { name: 'Calendar', exact: true })
       await expect(calendar).toBeVisible()
       await calendar.click()
       await expectMonth(page, currentMonth, currentLabel)
-      await page.getByRole('link', { name: 'Todos', exact: true }).click()
+      await nav.getByRole('link', { name: 'Todos', exact: true }).click()
       await expect(page).toHaveURL(/\/$/)
       await expect(page.getByRole('heading', { name: 'Todos', exact: true })).toBeVisible()
     })

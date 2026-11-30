@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { connection } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
@@ -17,10 +16,6 @@ export default async function HomePage() {
   return (
     <section className="todo-page">
       <h1>Todos</h1>
-      <div className="page-links">
-        {/* Calendar prefetch can race with a page reload in WebKit. */}
-        <Link href="/calendar" prefetch={false}>Calendar</Link>
-      </div>
       <TodoApp initialTodos={docs} />
     </section>
   )

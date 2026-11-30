@@ -57,21 +57,21 @@ export function CalendarView({ ym, weeks, todosByDate }: CalendarViewProps) {
   return (
     <section className="todo-page calendar-page" data-hydrated={today ? 'true' : undefined}>
       <h1>Calendar</h1>
-      <div className="page-links"><Link href="/">Todos</Link></div>
       {ym === null ? (
         <p role="status">Loading the current month…</p>
       ) : (
         <>
           <h2 id="calendar-month">{monthLabel(ym)}</h2>
           <nav className="calendar-controls" aria-label="Month navigation">
+            {/* Month prefetch can race with a page reload in WebKit. */}
             {previous ? (
-              <Link href={monthHref(formatMonthParam(previous))}>Previous month</Link>
+              <Link href={monthHref(formatMonthParam(previous))} prefetch={false}>Previous month</Link>
             ) : (
               <span aria-disabled="true">Previous month</span>
             )}
             <button type="button" onClick={goToToday}>Today</button>
             {next ? (
-              <Link href={monthHref(formatMonthParam(next))}>Next month</Link>
+              <Link href={monthHref(formatMonthParam(next))} prefetch={false}>Next month</Link>
             ) : (
               <span aria-disabled="true">Next month</span>
             )}
