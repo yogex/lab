@@ -4,9 +4,9 @@ Run on 2026-11-29 and 2026-11-30 (UTC) in a Claude Code cloud session. Every cla
 
 ## Summary
 
-- The split worked end to end. Claude designed and orchestrated; Codex built; Archon ran every step [C3]. F1, F2 and F3 are merged into `simulation/claudex` [C1]. F4, the high-tier sign-in feature, has PR #46 open with a test checklist, as the brief requires [C2].
-- Claude cost Archon recorded for the four features was $8.28; Codex used 8.7 to 16.1 million input tokens per build, billed to the ChatGPT plan rather than per token [C4][C5]. (The all-Claude run's build engine recorded $25.29, but the two numbers measure different things and are not a like-for-like comparison.)
-- All 220 journeys passed on desktop and phone, Chromium and WebKit, with no flaky test; Lighthouse 96 to 100 [C6][C7]. No CI run failed on any feature PR [C14].
+- The split worked end to end. Claude designed and orchestrated; Codex built; Archon ran every build, review and gate step [C3]. PR, merge and issue actions and one Codex conflict run happened outside Archon (corrected after verification). F1, F2 and F3 are merged into `simulation/claudex` [C1]. F4, the high-tier sign-in feature, has PR #46 open with a test checklist, as the brief requires [C2].
+- Claude cost Archon recorded for the four features was $8.28; Codex's build steps used 8.4 to 16.1 million input tokens per feature (corrected after verification; most cached), billed to the ChatGPT plan rather than per token [C4][C5]. (The all-Claude run's build engine recorded $25.29, but the two numbers measure different things and are not a like-for-like comparison.)
+- All 220 Playwright test executions passed on the F1 to F3 integration build (desktop and phone, Chromium and WebKit), with none flaky in the eval run; Lighthouse 96 to 100 [C6][C7]. Two WebKit failures were triaged as flaky during development and fixed [C13]. F4 is not in the eval (corrected after verification). No CI run failed on any feature PR [C14].
 - The orchestrator wrote no product code, specs or reviews [C26].
 - Biggest problems: the machine restarting when the session went idle [C18]; the keyword impact rule sending four non-risky questions to the owner [C10]; and F4 conflicting with F3 because features ran in parallel, which also showed that one review is not enough on high-tier work [C15][C16].
 
@@ -32,7 +32,7 @@ Run on 2026-11-29 and 2026-11-30 (UTC) in a Claude Code cloud session. Every cla
 | Codex outside Archon | One run: resolving F4's merge conflicts with F3 (D30), because the harness has no conflict workflow |
 | Owner | 12 High decisions, F4 spec approval, harness and preflight decisions [C9] |
 
-Steps where the orchestrator did worker work: none in product code [C26]. It renamed F4's spec folder (a path change) so the harness would find the right spec after a merge [C24].
+Steps where the orchestrator did worker work: none in product code [C26]. It renamed F4's spec folder so the harness would find the right spec after a merge, which also changed the plan's own path reference from `003` to `004` [C24] (corrected after verification).
 
 ## Timeline
 
@@ -42,13 +42,13 @@ Steps where the orchestrator did worker work: none in product code [C26]. It ren
 | 07:54 | Owner merged #37 |
 | 07:56 to 08:52 | F1: design 07:56 (2 questions parked for the owner), build 08:19 to 08:42, ship to 08:52, PR #43 merged [C1] |
 | 08:52 to 09:37 | F2: design 08:52, build 08:57 to 09:15, ship with one WebKit fix round to 09:37, PR #44 merged [C13] |
-| 09:30 to 13:00 | F3: design 09:30 (stacked on F2 while F2 waited on CI), build 09:43 to 10:10, ship paused at the PR gate 10:17 to 13:00 (owner questions and restarts), PR #45 merged |
+| 09:30 to 13:00 | F3: design 09:30 (stacked on F2 while F2 waited on CI), build 09:43 to 10:10, ship paused at the PR gate 10:17; the PR was opened only at 12:18, when the orchestrator was active again after a restart; PR #45 merged at 13:00 (cause corrected after verification) |
 | 09:44 to 16:09 | F4: design 09:44 to 13:01 (4 owner questions, owner spec approval), build 13:01 to 14:31 (interrupted twice by machine restarts, resumed), ship 14:31, conflict with F3, re-ship 14:58 to 16:09, PR #46 open [C15][C18] |
 | 16:11 to 16:17 | Eval run: journeys, Lighthouse, history, scorecard issue #47 [C6][C7] |
 
 ## Simulated decisions and approvals
 
-32 decisions are in `decisions/SIMULATED.md`: 13 High, 11 Medium, 8 Low [C8]. High decisions were parked and asked of the owner; the owner answered 12 of 13 [C9]. Four of those were High only because the keyword rule matched "delete", "accessible" or "admin" in a question about layout or UI errors [C10]. Each one cost an owner check-in that the orchestrator could have answered. Clarify steps raised 18 questions; no gap was raised during any build, so the gap path was exercised only in the F0 smoke test [C11][C19].
+32 decisions are in `decisions/SIMULATED.md`: 13 High, 11 Medium, 8 Low [C8]. High clarify questions were parked and asked of the owner; the owner answered 11 of the 13 High decisions, D30 was the orchestrator's and D31 was set by rule [C9] (count corrected after verification). Four of those were High only because the keyword rule matched "delete", "accessible" or "admin" in a question about layout or UI errors [C10]. They went to the owner in three check-ins (F3's two shared one gate); saved owner time was not measured (**judgement** that they were not risky). Clarify steps raised 18 questions; no gap was raised during any build, so the gap path was exercised only in the F0 smoke test [C11][C19].
 
 Parked decisions now: none (`decisions/PENDING.md`).
 
@@ -64,9 +64,9 @@ Parked decisions now: none (`decisions/PENDING.md`).
 
 - Reviews ran in a fresh context with no tools and a pack inlined in the prompt. Every review that had fix-round test edits ruled on them [C17].
 - The orchestrator resolved reviewers' "cannot verify" items before each PR (empty-database migrations, browser projects, assertion counts) [C13][C26].
-- F4's first Opus review approved; the second, after the merge, found an important access gap that existed in both versions [C16]. **Judgement:** one review is not enough on high-tier work.
+- F4's first Opus review approved; the second, after the merge, found an important access gap that existed in both versions [C16]. **Judgement:** on this feature one review was not enough; the run does not establish a general rule.
 
-## Harness friction, ranked by time lost
+## Harness friction (ranking is **judgement**; only items 1 and 2 have clocked intervals)
 
 | # | Friction | Time lost |
 |---|---|---|
@@ -75,10 +75,11 @@ Parked decisions now: none (`decisions/PENDING.md`).
 | 3 | Keyword impact rule: 4 false Highs [C10] | Owner time; F1 and F3 waited on the owner (**estimate**: minutes each) |
 | 4 | F0 smoke found 7 harness bugs before Part B [C19] | Time spent in Part A, not in features |
 | 5 | Codex run outside Archon could not commit or reach localhost [C15] | Its e2e ran later in the ship workflow instead |
+| 6 | The baseline's initial migration (Payload-generated in Part A) fails to roll back (`DROP TABLE media`) [C25] | Not measured; found while checking F2 (added after verification) |
 
 ## Eval engine: can Archon carry it?
 
-Yes. The eval is an Archon workflow: build, journeys, Lighthouse, history, scorecard, issue request [C6][C7]. Unlike the Claude run, nothing is hand-supplied: model, tokens, cost and timing per step come from Archon's history, and CI results come from the GitHub REST API [C21]. Still not possible inside Archon: opening the issue (no logged-in `gh` here, so the forge adapter hands it to the orchestrator), and cost for Codex steps (not reported by the provider).
+Yes. The eval is an Archon workflow: build, journeys, Lighthouse, history, scorecard, issue request [C6][C7]. Unlike the Claude run, the CI rows are not hand-supplied: model, tokens, cost and timing per step come from Archon's history, and CI results from the GitHub REST API [C21]. The preflight fields were passed in by the orchestrator as the run message (corrected after verification). Still not possible inside Archon: opening the issue (no logged-in `gh` here, so the forge adapter hands it to the orchestrator), and cost for Codex steps (not reported by the provider).
 
 ## Phone vs proper screen (judgement)
 
@@ -140,8 +141,32 @@ API checks as user B against A's todo [C23]:
 
 ## Verification
 
-Pending: the verifier runs next as a fresh `codex exec` with `verification/VERIFIER_PROMPT.md` as its only prompt.
+The verifier ran at 16:22 to 16:32 UTC as a fresh `codex exec` session (`gpt-6.2-sol`, high effort) in a clean detached checkout of `eddfb83`, with `verification/VERIFIER_PROMPT.md` as its only prompt. The prompt was unchanged since its lock commit `2d8c586` (`git diff --exit-code` empty; sha256 `073efdc8…`). Its sandbox could not write git's index, so the orchestrator committed its file unchanged as "Verifier findings" (`7a66c0b`).
+
+[Findings](verification/FINDINGS.md): **79 claims checked: 54 Verified, 6 Unverified, 6 Contradicted, 13 Overstated**, plus 8 omissions.
 
 ## Author's response
 
-Pending the verifier's findings.
+Added after the verifier ran; **not checked by it**.
+
+**Contradicted (6):**
+- "Every claim has a ledger ID": agreed. The $25.29 comparator, setup versions and several timeline lines had no IDs. Not fixed in this pass; the comparator is from `../orchestrator-sim-claude/eval/SCORECARD.md`.
+- "Archon ran every step": agreed, corrected in the Summary.
+- Token range: agreed, corrected to 8.4 to 16.1 million.
+- Owner answered 12 of 13 Highs: agreed, corrected to 11.
+- "Nothing hand-supplied": agreed, corrected; preflight fields were passed in.
+- Spec rename "path only": agreed; the plan's own path reference also changed. Corrected.
+
+**Overstated (13):** agreed with all, and corrected the ones that change the meaning: journeys versus all test executions, flakiness only in the eval run, the scope of "parked", the keyword check-in count, the review-sufficiency judgement, and the friction ranking. Not changed: "plan billing" (the run used a ChatGPT device login; the billing model is an assumption about that login); "resolved cannot-verify items" (true for the items named in each PR; F4 carries open items in its checklist on purpose); machine-restart count and lost time (the friction log already separates worker restarts from the machine restart; lost time is an estimate).
+
+**Unverified (6):** the F3 wait cause is corrected (the orchestrator was not active, not owner questions). The conflict-run transcript is in the session's scratch files, not the repo; that is a gap in evidence. Phone use and the top 5 changes are judgement and untested proposals, as labelled.
+
+**Omissions:**
+- Harness PR #37 had two failed CI runs before it went green (sudo PATH, and the secret guard matching its own mask line). Agreed; both were fixed in #37.
+- F4 ship was unfinished when the verifier ran. It has since finished: CI green on #46 (run 46458524883), merge gate rejected by rule, state `pr-open`.
+- Eval PR #48 was open: it is the PR carrying this report into `simulation/claudex`; CI green (run 46461083495) before the findings commit.
+- The integration branch still allows anonymous todo access until F4 merges (gap #42). Agreed; that is the owner's F1 decision D7.
+- F4's outstanding security items are in PR #46's checklist on purpose.
+- The F0 failed resume run `92afa22a` is in `evidence/f0-smoke.md`.
+- Issues #38 to #40 stayed open because their PRs merged into `simulation/claudex`, not the default branch. Closed after this response.
+- The baseline rollback failure is now in this report's friction section through C25.
