@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { createAccount, resetAccounts, userA, userB, type TestAccount } from '../helpers/accounts'
+import { calendarDayContent } from '../helpers/phone'
 import { seedLegacyTodos, seedTodos } from '../helpers/seedTodos'
 import { signIn } from '../helpers/signIn'
 
@@ -41,10 +42,10 @@ async function openDecember(page: Page) {
   await expect(page.locator('[data-hydrated="true"]')).toBeAttached()
 }
 
-async function expectCalendarTodo(page: Page, title: string, otherTitle: string) {
+async function expectCalendarTodo(page: Page, testInfo: TestInfo, title: string, otherTitle: string) {
   await openDecember(page)
-  const cell = page.getByRole('cell', { name: /^5 December 2026\b/ })
-  await expect(cell.getByRole('listitem')).toHaveText([title])
+  const day = await calendarDayContent(page, testInfo, '5 December 2026')
+  await expect(day.getByRole('listitem')).toHaveText([title])
   await expect(page.getByText(otherTitle, { exact: true })).toHaveCount(0)
 }
 
@@ -53,7 +54,7 @@ async function signOut(page: Page) {
   await expect(page).toHaveURL(/\/sign-in$/)
 }
 
-test('each account sees only its own todos on the list and calendar', async ({ page }) => {
+test('each account sees only its own todos on the list and calendar', async ({ page }, testInfo) => {
   await page.goto('/sign-up')
   await submitAccount(page, 'Sign up', userA)
   await addDatedTodo(page, aliceTitle)
@@ -63,12 +64,12 @@ test('each account sees only its own todos on the list and calendar', async ({ p
   await submitAccount(page, 'Sign up', userB)
   await addDatedTodo(page, bobTitle)
   await expectListTodo(page, bobTitle, aliceTitle)
-  await expectCalendarTodo(page, bobTitle, aliceTitle)
+  await expectCalendarTodo(page, testInfo, bobTitle, aliceTitle)
   await signOut(page)
 
   await submitAccount(page, 'Sign in', userA)
   await expectListTodo(page, aliceTitle, bobTitle)
-  await expectCalendarTodo(page, aliceTitle, bobTitle)
+  await expectCalendarTodo(page, testInfo, aliceTitle, bobTitle)
 })
 
 test('legacy todos are hidden from both signed-in pages', async ({ page }) => {
@@ -111,7 +112,7 @@ test('a mutation from a tab left open after sign-out redirects to sign-in', asyn
   await expect(checkbox).not.toBeChecked()
 })
 
-test('back navigation after signing out on the calendar cannot restore private todos', async ({ page }) => {
+test('back navigation after signing out on the calendar cannot restore private todos', async ({ page }, testInfo) => {
   const owner = await createAccount(userA)
   await seedTodos(owner, [{ title: aliceTitle, dueDate: '2026-12-05' }])
   await signIn(page, userA)
@@ -119,7 +120,8 @@ test('back navigation after signing out on the calendar cannot restore private t
   await page.goto('/')
   await expect(page.getByText(aliceTitle, { exact: true })).toBeVisible()
   await openDecember(page)
-  await expect(page.getByText(aliceTitle, { exact: true })).toBeVisible()
+  const day = await calendarDayContent(page, testInfo, '5 December 2026')
+  await expect(day.getByText(aliceTitle, { exact: true })).toBeVisible()
   await signOut(page)
 
   await page.goBack({ waitUntil: 'commit' })

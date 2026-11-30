@@ -14,10 +14,10 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: 'test-results/e2e.json' }]],
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
   projects: [
-    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone-chromium', use: { ...devices['Pixel 7'] } },
-    { name: 'desktop-webkit', use: { ...devices['Desktop Safari'] } },
-    { name: 'phone-webkit', use: { ...devices['iPhone 14'] } },
+    { name: 'desktop-chromium', grepInvert: /@phone\b/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'phone-chromium', grepInvert: /@desktop\b/, use: { ...devices['Pixel 7'] } },
+    { name: 'desktop-webkit', grepInvert: /@phone\b/, use: { ...devices['Desktop Safari'] } },
+    { name: 'phone-webkit', grepInvert: /@desktop\b/, use: { ...devices['iPhone 14'] } },
   ],
   webServer: {
     command: `pnpm start -p ${PORT}`,

@@ -149,17 +149,6 @@ body {
   color: #475c56;
 }
 
-@media (max-width: 600px) {
-  .todo-page {
-    padding-top: 2rem;
-  }
-
-  .add-todo {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
 .calendar-page {
   max-width: 70rem;
 }
@@ -173,20 +162,40 @@ body {
   gap: 1rem;
 }
 
-.auth-actions,
-.page-links {
+.auth-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
 }
 
-.page-links {
+.session-actions {
   margin-bottom: 1rem;
 }
 
+.site-header {
+  background: #e5eee8;
+}
+
+.site-header nav {
+  display: flex;
+  gap: 1rem;
+  box-sizing: border-box;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
+}
+
+.site-header a {
+  color: #245c49;
+  text-decoration: none;
+}
+
+.site-header a[aria-current='page'] {
+  font-weight: 700;
+  text-decoration: underline;
+}
 .auth-actions a,
-.page-links a,
 .calendar-controls a {
   color: #245c49;
   font-weight: 600;
@@ -266,4 +275,107 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.calendar-page .day-select,
+.day-count,
+.day-panel {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .todo-page {
+    padding-top: 2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .add-todo {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .todo-check input {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .todos li {
+    gap: 0.5rem;
+  }
+
+  .session-actions button,
+  .todos button,
+  .add-todo button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .site-header a,
+  .calendar-controls a,
+  .calendar-controls button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+  }
+
+  .calendar-page {
+    padding-inline: 0.5rem;
+  }
+
+  .calendar-page th {
+    font-size: 0.75rem;
+  }
+
+  .calendar-page td {
+    height: auto;
+    padding: 0;
+  }
+
+  .calendar-page td ul,
+  .cell-day-number {
+    display: none;
+  }
+
+  .calendar-page .day-select {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    min-height: 2.75rem;
+    border: 0;
+    padding: 0.25rem 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 400;
+  }
+
+  .calendar-page .day-select[aria-pressed='true'] {
+    outline: 2px solid #245c49;
+    outline-offset: -2px;
+    background: #e5eee8;
+  }
+
+  .day-count {
+    display: block;
+    font-size: 0.6875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .day-panel {
+    display: block;
+    margin-top: 1rem;
+    border: 1px solid #cad8d2;
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    background: #fff;
+    overflow-wrap: anywhere;
+  }
+
+  .day-panel h3 {
+    margin: 0;
+  }
 }
