@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { resetTodos } from '../helpers/resetTodos'
+import type { User } from '../../src/payload-types'
+import { createAccount, resetAccounts, userA } from '../helpers/accounts'
 import { seedTodos } from '../helpers/seedTodos'
+import { signIn } from '../helpers/signIn'
 
 async function openPage(page: Page, path: string) {
   await page.goto(path)
@@ -34,13 +36,17 @@ function headerLinks(page: Page) {
 test.describe('375px phone layout', { tag: '@phone' }, () => {
   test.use({ viewport: { width: 375, height: 800 } })
 
+  let owner: User
+
   test.beforeEach(async ({ page }) => {
-    await resetTodos()
+    await resetAccounts()
+    owner = await createAccount(userA)
+    await signIn(page, userA)
     await page.clock.setFixedTime(new Date(2026, 11, 15, 12))
   })
 
   test('list page has no horizontal overflow at 375px', async ({ page }) => {
-    await seedTodos([
+    await seedTodos(owner, [
       { title: 'x'.repeat(80) },
       { title: 'Pay rent', dueDate: '2026-12-05' },
       ...Array.from({ length: 6 }, (_, index) => ({ title: 'Todo ' + (index + 1) })),
@@ -51,7 +57,7 @@ test.describe('375px phone layout', { tag: '@phone' }, () => {
   })
 
   test('calendar has no horizontal overflow at 375px', async ({ page }) => {
-    await seedTodos(['x'.repeat(80), 'First', 'Second', 'Third', 'Fourth', 'Fifth']
+    await seedTodos(owner, ['x'.repeat(80), 'First', 'Second', 'Third', 'Fourth', 'Fifth']
       .map((title) => ({ title, dueDate: '2026-12-12' })))
     await openPage(page, '/calendar?month=2026-12')
     await expectNoHorizontalOverflow(page)
@@ -66,7 +72,7 @@ test.describe('375px phone layout', { tag: '@phone' }, () => {
   })
 
   test('touch targets are at least 44x44 on the list page', async ({ page }) => {
-    await seedTodos([{ title: 'Pay rent' }])
+    await seedTodos(owner, [{ title: 'Pay rent' }])
     await openPage(page, '/')
     for (const control of [
       page.getByRole('checkbox', { name: 'Complete: Pay rent' }),

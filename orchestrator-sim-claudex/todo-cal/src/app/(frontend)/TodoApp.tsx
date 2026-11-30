@@ -13,6 +13,13 @@ interface ValidationResponse {
   }[]
 }
 
+function redirectIfSignedOut(response: Response) {
+  if (response.status !== 401 && response.status !== 403) return false
+
+  window.location.assign('/sign-in')
+  return true
+}
+
 export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
   const [todos, setTodos] = useState(initialTodos)
   const [title, setTitle] = useState('')
@@ -52,6 +59,7 @@ export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
           ...(date.value ? { dueDate: date.value } : {}),
         }),
       })
+      if (redirectIfSignedOut(response)) return
       if (response.status === 400) {
         const failure: ValidationResponse | null = await response.json().catch(() => null)
         const errors = failure?.errors?.flatMap((error) => error.data?.errors ?? []) ?? []
@@ -102,6 +110,7 @@ export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
             }
           : { method: 'DELETE' },
       )
+      if (redirectIfSignedOut(response)) return
       if (!response.ok) {
         setActionError(error)
         return

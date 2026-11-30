@@ -130,50 +130,50 @@
    "issue": 41,
    "tier": "high",
    "pr": 46,
-   "merged": false,
-   "archon_runs": 4,
-   "steps_run": 38,
-   "fix_rounds": 1,
-   "review_rounds": 3,
+   "merged": true,
+   "archon_runs": 7,
+   "steps_run": 59,
+   "fix_rounds": 2,
+   "review_rounds": 4,
    "failed_local_check_runs": 1,
    "failed_ci_runs": 0,
-   "active_min": 130.7,
-   "wall_min": 314.4,
-   "cost_usd": 5.71,
+   "active_min": 168.0,
+   "wall_min": 668.5,
+   "cost_usd": 6.71,
    "first_run_clean": false,
    "tests_passed": null,
    "gaps_at_clarify": 4,
    "by_model": {
     "claude-opus-5-5": {
-     "input": 2311186,
-     "output": 86540,
-     "cost_usd": 5.7,
-     "steps": 7
+     "input": 2506735,
+     "output": 96305,
+     "cost_usd": 6.7,
+     "steps": 8
     },
     "claude-haiku-5-5": {
-     "input": 48363,
-     "output": 1792,
+     "input": 63640,
+     "output": 2930,
      "cost_usd": 0.01,
-     "steps": 2
+     "steps": 3
     },
     "gpt-6.2-sol": {
-     "input": 22349530,
-     "output": 73028,
+     "input": 23426754,
+     "output": 84156,
      "cost_usd": 0.0,
-     "steps": 3
+     "steps": 4
     }
    }
   }
  ],
  "eval": {
-  "journeys_passed": 220,
-  "journeys_total": 220,
+  "journeys_passed": 308,
+  "journeys_total": 308,
   "journeys_flaky": 0,
   "lighthouse": [
    {
     "page": "/",
     "form": "mobile",
-    "perf": 98,
+    "perf": 99,
     "a11y": 100,
     "best_practices": 96
    },

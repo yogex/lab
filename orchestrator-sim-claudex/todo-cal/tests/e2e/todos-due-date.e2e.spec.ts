@@ -1,8 +1,16 @@
 import { expect, test } from '@playwright/test'
+import type { User } from '../../src/payload-types'
+import { createAccount, resetAccounts, userA } from '../helpers/accounts'
+import { signIn } from '../helpers/signIn'
 import { resetTodos } from '../helpers/resetTodos'
 import { seedTodos } from '../helpers/seedTodos'
 
+let owner: User
+
 test.beforeEach(async ({ page }) => {
+  await resetAccounts()
+  owner = await createAccount(userA)
+  await signIn(page, userA)
   await resetTodos()
   await page.goto('/')
   await expect(page.locator('[data-hydrated="true"]')).toBeAttached()
@@ -24,7 +32,7 @@ test('adds a due date next to the title and clears the form', async ({ page }) =
 })
 
 test('supports existing and newly added todos without a date', async ({ page }) => {
-  await seedTodos([{ title: 'Old' }])
+  await seedTodos(owner, [{ title: 'Old' }])
   await page.reload()
   await expect(page.locator('[data-hydrated="true"]')).toBeAttached()
 
@@ -67,7 +75,8 @@ test('shows a server-side date error on the date field', async ({ page }) => {
   await expect(page.getByRole('listitem')).toHaveCount(0)
 })
 
-test('the REST endpoint rejects invalid dates without creating todos', async ({ request }) => {
+test('the REST endpoint rejects invalid dates without creating todos', async ({ page }) => {
+  const { request } = page
   for (const dueDate of [
     '2026-02-30', '2025-02-29', '2026-13-01', '26-1-1', '2026-12-05T10:00', '  ',
   ]) {

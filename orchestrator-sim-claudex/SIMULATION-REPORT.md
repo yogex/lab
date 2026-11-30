@@ -4,6 +4,8 @@ Run on 2026-11-29 and 2026-11-30 (UTC) in a Claude Code cloud session. Every cla
 
 ## Summary
 
+> **Update, 2026-11-30 21:00 UTC (added after verification; not checked by the verifier).** The owner made an exception for this exercise and delegated F4's remaining decisions (D32 to D34). Codex fixed the sign-in timing leak through the CI-fix workflow (median 88 ms vs 5 ms before, 89 ms vs 91 ms after); a fresh Opus review approved; a scripted owner test pass passed 27 of 27 checks before and after the fix. F4 is merged into `simulation/claudex` (#46, `15323d1`), and `master` was merged back into `simulation/claudex` to reconnect history after #50's squash. Re-run eval on F1 to F4: 308 of 308 Playwright test executions passed; Claude cost for the four features is now $9.28 (F4 $6.71). The text below describes the state the verifier checked.
+
 - The split worked end to end. Claude designed and orchestrated; Codex built; Archon ran every build, review and gate step [C3]. PR, merge and issue actions and one Codex conflict run happened outside Archon (corrected after verification). F1, F2 and F3 are merged into `simulation/claudex` [C1]. F4, the high-tier sign-in feature, has PR #46 open with a test checklist, as the brief requires [C2].
 - Claude cost Archon recorded for the four features was $8.28; Codex's build steps used 8.4 to 16.1 million input tokens per feature (corrected after verification; most cached), billed to the ChatGPT plan rather than per token [C4][C5]. (The all-Claude run's build engine recorded $25.29, but the two numbers measure different things and are not a like-for-like comparison.)
 - All 220 Playwright test executions passed on the F1 to F3 integration build (desktop and phone, Chromium and WebKit), with none flaky in the eval run; Lighthouse 96 to 100 [C6][C7]. Two WebKit failures were triaged as flaky during development and fixed [C13]. F4 is not in the eval (corrected after verification). No CI run failed on any feature PR [C14].
@@ -206,7 +208,7 @@ Added after the verifier ran and after the final merge; **not checked by the ver
 
 ### Still open
 
-- F4, PR #46: owner test pass; decide on GraphQL access, CSRF settings and sign-in timing before merging. Merging it closes gap #42.
+- F4 is merged (D32 to D34, delegated by the owner). Carried forward from its last review: whitespace-only passwords skip the timing equalisation; a signed-in user can change their own password without the current one; no GraphQL test (the scripted pass showed GraphQL applies the owner rules); CSRF and `serverURL` to set before any deployment (the cookie is `SameSite=Lax`).
 - The baseline's first migration doesn't roll back (`DROP TABLE media`) [C25].
 - The final PR #50 was merged into `master` as a squash (`cc4a020`, one parent), although a merge commit was requested through the API; earlier merges sent the same way made merge commits. The cause is unknown. `master`'s tree matches `simulation/claudex`, but the run's individual commits are only on that branch.
 - PLAN.md Phase 4 (laptop replay on WSL) and Phase 5 (install the harness in a second repo) are not done.

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { resetTodos } from '../helpers/resetTodos'
+import { createAccount, resetAccounts, userA } from '../helpers/accounts'
 import { seedTodos } from '../helpers/seedTodos'
+import { signIn } from '../helpers/signIn'
 
 const titles = ['First', 'x'.repeat(80), '<b>bold</b>', 'Fourth', 'Fifth', 'Sixth']
 const day = '12 December 2026'
@@ -12,9 +13,11 @@ async function openMonth(page: Page, month = '2026-12') {
 }
 
 test.beforeEach(async ({ page }) => {
-  await resetTodos()
+  await resetAccounts()
+  const owner = await createAccount(userA)
+  await signIn(page, userA)
   await page.clock.setFixedTime(new Date(2026, 11, 15, 12))
-  await seedTodos(titles.map((title) => ({
+  await seedTodos(owner, titles.map((title) => ({
     title,
     dueDate: '2026-12-12',
     completed: title === 'Sixth',

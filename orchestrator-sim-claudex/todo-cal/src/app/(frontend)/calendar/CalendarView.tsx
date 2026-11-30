@@ -11,6 +11,7 @@ import {
   type GridDay,
   type YearMonth,
 } from '@/lib/calendar'
+import { SignOutButton } from '../SignOutButton'
 
 export type CalendarTodo = { id: number; title: string; completed: boolean }
 
@@ -77,6 +78,9 @@ export function CalendarView({ ym, weeks, todosByDate }: CalendarViewProps) {
   return (
     <section className="todo-page calendar-page" data-hydrated={today ? 'true' : undefined}>
       <h1>Calendar</h1>
+      <div className="session-actions">
+        <SignOutButton />
+      </div>
       {ym === null ? (
         <p role="status">Loading the current month…</p>
       ) : (

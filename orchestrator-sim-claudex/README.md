@@ -2,7 +2,7 @@
 
 A simulation of an SDLC engine where Claude Code orchestrates and Codex CLI does the build work, with Archon running the workflow. It built four features of a todo and calendar app (F1 to F4) and an eval engine, run on 2026-11-29 and 2026-11-30 in a Claude Code cloud session.
 
-**Result:** F1 to F3 merged into `simulation/claudex` (#43, #44, #45); F4, the high-tier sign-in feature, is open for the owner (#46). Claude cost Archon recorded for the four features was $8.28; 220 of 220 Playwright test executions passed on the integration build. The independent verifier checked 79 claims: 54 Verified, 6 Unverified, 6 Contradicted, 13 Overstated, all answered in the report.
+**Result:** F1 to F4 built and merged (#43, #44, #45, #46; F4 under the owner's delegation after a timing fix and a scripted test pass). Claude cost Archon recorded for the four features was $9.28; 308 of 308 Playwright test executions passed on the integration build. The independent verifier checked 79 claims: 54 Verified, 6 Unverified, 6 Contradicted, 13 Overstated, all answered in the report.
 
 ## How to read it
 

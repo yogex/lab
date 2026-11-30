@@ -1,11 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createAccount, resetAccounts, userA } from '../helpers/accounts'
+import { signIn } from '../helpers/signIn'
 import type { Todo } from '../../src/payload-types'
 import { resetTodos } from '../helpers/resetTodos'
 import { seedTodos } from '../helpers/seedTodos'
 
 test.beforeEach(async ({ page }) => {
+  await resetAccounts()
+  const owner = await createAccount(userA)
+  await signIn(page, userA)
   await resetTodos()
-  await seedTodos([{ title: 'alpha' }, { title: 'beta' }])
+  await seedTodos(owner, [{ title: 'alpha' }, { title: 'beta' }])
   await page.goto('/')
   await expect(page.locator('[data-hydrated="true"]')).toBeAttached()
 })
@@ -116,7 +121,8 @@ test('shows a failed delete and keeps the todo listed', async ({ page }) => {
   await expect(page.getByRole('listitem').getByText('beta', { exact: true })).toBeVisible()
 })
 
-test('shows errors for changes to a todo deleted elsewhere', async ({ page, request }) => {
+test('shows errors for changes to a todo deleted elsewhere', async ({ page }) => {
+  const { request } = page
   const deleteButton = page.getByRole('button', { name: 'Delete: beta' })
   const checkbox = page.getByRole('checkbox', { name: 'Complete: beta' })
   expect(await deleteButton.isVisible(), 'delete button is present').toBe(true)

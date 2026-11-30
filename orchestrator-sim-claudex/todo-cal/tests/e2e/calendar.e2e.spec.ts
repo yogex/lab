@@ -1,9 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
+import type { User } from '../../src/payload-types'
+import { createAccount, resetAccounts, userA } from '../helpers/accounts'
 import { calendarDayContent } from '../helpers/phone'
 import { resetTodos } from '../helpers/resetTodos'
 import { seedTodos } from '../helpers/seedTodos'
+import { signIn } from '../helpers/signIn'
+
+let owner: User
 
 test.beforeEach(async ({ page }) => {
+  await resetAccounts()
+  owner = await createAccount(userA)
+  await signIn(page, userA)
   await resetTodos()
   await page.clock.setFixedTime(new Date(2026, 11, 15, 12))
 })
@@ -15,7 +23,7 @@ async function openMonth(page: Page, month: string) {
 }
 
 test('shows dated todos in order and marks today in the Monday-first grid', async ({ page }, testInfo) => {
-  await seedTodos([
+  await seedTodos(owner, [
     { title: 'Pay rent', dueDate: '2026-12-05' },
     { title: 'Done thing', dueDate: '2026-12-05', completed: true },
     { title: 'No date' },
@@ -56,7 +64,7 @@ test('shows dated todos in order and marks today in the Monday-first grid', asyn
 
 test('shows every title in a busy cell and fits the viewport', async ({ page }, testInfo) => {
   const titles = ['First', 'x'.repeat(80), '<b>bold</b>', 'Fourth', 'Fifth', 'Sixth']
-  await seedTodos(titles.map((title) => ({ title, dueDate: '2026-12-12' })))
+  await seedTodos(owner, titles.map((title) => ({ title, dueDate: '2026-12-12' })))
   await openMonth(page, '2026-12')
 
   const cell = await calendarDayContent(page, testInfo, '12 December 2026')
@@ -97,7 +105,7 @@ for (const timezoneId of ['Pacific/Kiritimati', 'America/Los_Angeles']) {
     test.use({ timezoneId })
 
     test('shows an unchanged due date in the calendar grid', async ({ page }, testInfo) => {
-      await seedTodos([{ title: 'Pay rent', dueDate: '2026-12-05' }])
+      await seedTodos(owner, [{ title: 'Pay rent', dueDate: '2026-12-05' }])
       await openMonth(page, '2026-12')
 
       const cell = await calendarDayContent(page, testInfo, '5 December 2026')

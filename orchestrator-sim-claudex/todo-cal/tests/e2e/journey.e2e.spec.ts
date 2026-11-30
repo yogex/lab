@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
+import { createAccount, resetAccounts, userA } from '../helpers/accounts'
 import { calendarDayContent } from '../helpers/phone'
-import { resetTodos } from '../helpers/resetTodos'
+import { signIn } from '../helpers/signIn'
 
 const title = 'Journey todo'
 
@@ -26,7 +27,9 @@ async function calendarDay(page: Page, testInfo: TestInfo): Promise<Locator> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await resetTodos()
+  await resetAccounts()
+  await createAccount(userA)
+  await signIn(page, userA)
   await page.clock.setFixedTime(new Date(2026, 11, 15, 12))
   await page.goto('/')
   await expect(page.locator('[data-hydrated="true"]')).toBeAttached()
