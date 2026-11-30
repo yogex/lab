@@ -7,9 +7,9 @@ source "$(dirname "$0")/lib.sh"
 g="${1:?gap file}"; rating="${2:?rating}"; decision="${3:-}"; logid="${4:-D?}"
 jq -e '.question and (.options|length>=2 and length<=3) and .recommendation and .risk_if_wrong and (.size=="small" or .size=="big")' "$g" >/dev/null \
   || { echo '{"action":"invalid","why":"gap file does not match the contract"}'; exit 1; }
-gid="$(basename "$g" .json)"; size="$(jq -r .size "$g")"; spec="$(latest_spec)"
+gid="$(basename "$g" .json)"; size="$(jq -r .size "$g")"; spec="$(cd "$(dirname "$g")/.." && pwd)"
 state="$CLAUDEX_ROOT/state"; mkdir -p "$state"
-jq -nc --arg id "$gid" --arg size "$size" --arg rating "$rating" '{id:$id,size:$size,rating:$rating,at:(now|todate)}' >> "$state/gaps.jsonl"
+jq -nc --arg spec "$(basename "$spec")" --arg id "$gid" --arg size "$size" --arg rating "$rating" '{spec:$spec,id:$id,size:$size,rating:$rating,at:(now|todate)}' >> "$state/gaps.jsonl"
 if [ "$rating" != High ] && [ "$size" = small ]; then
   [ -f "$spec/decisions.md" ] || printf '# Decisions during build\n\nOne line each. This file wins where it conflicts with spec.md.\n\n' > "$spec/decisions.md"
   echo "- $decision ($logid, $gid)" >> "$spec/decisions.md"

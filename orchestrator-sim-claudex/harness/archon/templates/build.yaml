@@ -16,7 +16,7 @@ nodes:
     bash: |
       set -e
       d=$(ls -d specs/*/ | sort | tail -1); d=${d%/}
-      mkdir -p "$d/gaps"; ls "$d/gaps" > "$ARTIFACTS_DIR/gaps-before.txt"
+      mkdir -p "$d/gaps"
       # Installs need the network, which Codex's sandbox doesn't have: do them here.
       harness/scripts/checks.sh "$ARTIFACTS_DIR/setup-checks" > "$ARTIFACTS_DIR/setup-checks.txt" 2>&1 || true
       jq -nc --arg d "$d" --argjson open "$(grep -c '^\s*- \[ \]' "$d/plan.md" || true)" '{spec_dir:$d,open_tasks:$open}'
@@ -29,8 +29,7 @@ nodes:
       until_bash: |
         d=$setup.output.spec_dir
         git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "build: $(basename "$d"), $(grep -c '^\s*- \[x\]' "$d/plan.md") tasks done"
-        new=$(comm -13 "$ARTIFACTS_DIR/gaps-before.txt" <(ls "$d/gaps"))
-        [ -n "$new" ] && exit 0
+        [ -n "$(harness/scripts/gaps.sh unsettled "$d")" ] && exit 0
         ! grep -q '^\s*- \[ \]' "$d/plan.md"
       prompt: |
         You are the BUILDER. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
@@ -53,9 +52,9 @@ nodes:
     trigger_rule: all_done
     bash: |
       d=$setup.output.spec_dir
-      new=$(comm -13 "$ARTIFACTS_DIR/gaps-before.txt" <(ls "$d/gaps") | head -1)
+      new=$(harness/scripts/gaps.sh unsettled "$d" | head -1)
       open=$(grep -c '^\s*- \[ \]' "$d/plan.md" || true)
-      if [ -n "$new" ]; then jq -nc --arg f "$d/gaps/$new" --argjson open "$open" '{gap:true,file:$f,open_tasks:$open}'
+      if [ -n "$new" ]; then jq -nc --arg f "$new" --argjson open "$open" '{gap:true,file:$f,open_tasks:$open}'
       else jq -nc --argjson open "$open" '{gap:false,file:"",open_tasks:$open}'; fi
 
   - id: gap-rate
