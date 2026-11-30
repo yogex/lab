@@ -1,9 +1,9 @@
 {
   "feature": "F4",
-  "state": "built",
-  "next": "run claudex-ship-high",
+  "state": "reviewed",
+  "next": "PR and merge gates",
   "branch": "simulation/claudex-f4",
-  "head": "334878312254d9b675cad683a3f4a16957bc3795",
+  "head": "143d5314f23d63147066731934904f068ff345b0",
   "gaps_mid_build": 0,
-  "at": "2026-11-30T14:31:18Z"
+  "at": "2026-11-30T14:47:18Z"
 }
