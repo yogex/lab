@@ -19,3 +19,4 @@
 | D14 | F2 clarify Q4: many or long titles in a day cell | Show all titles, wrapped; the cell grows | Owner's choice. Rated High only by the keyword rule ("accessible" contains "access") | eb0ad91c | High (keyword; judgement: Low) | Owner, 2026-11-30 |
 | D15 | F2 clarify Q5: valid month range | Years 1900-2100; outside falls back to the current month | Recommendation; testable rule for invalid input | eb0ad91c | Low | Orchestrator |
 | D16 | F2 spec and plan approval | Approve | Plan carries D11 to D15, migration, browser-side today, 1900-2100 month window, all four Playwright projects; Review Focus covers impossible dates, time-zone shifts, odd month values, long titles | eb0ad91c | Medium | Orchestrator |
+| D17 | F2 merge into simulation/claudex | Merged PR #44 | Normal tier, CI green (run 46391151499), fresh review approved | 3f2bd1c9 | Medium | Orchestrator |
