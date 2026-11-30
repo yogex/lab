@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { connection } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
@@ -16,6 +17,7 @@ export default async function HomePage() {
   return (
     <section className="todo-page">
       <h1>Todos</h1>
+      <div className="page-links"><Link href="/calendar">Calendar</Link></div>
       <TodoApp initialTodos={docs} />
     </section>
   )

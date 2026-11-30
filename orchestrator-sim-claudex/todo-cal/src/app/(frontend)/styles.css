@@ -162,6 +162,28 @@ body {
   max-width: 70rem;
 }
 
+.page-links {
+  margin-bottom: 1rem;
+}
+
+.page-links a,
+.calendar-controls a {
+  color: #245c49;
+  font-weight: 600;
+}
+
+.calendar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.calendar-controls [aria-disabled='true'] {
+  color: #475c56;
+}
+
 .calendar-page table {
   width: 100%;
   table-layout: fixed;

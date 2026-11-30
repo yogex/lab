@@ -1,7 +1,15 @@
 'use client'
 
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { formatMonthParam, monthLabel, type GridDay, type YearMonth } from '@/lib/calendar'
+import {
+  formatMonthParam,
+  monthLabel,
+  shiftMonth,
+  type GridDay,
+  type YearMonth,
+} from '@/lib/calendar'
 
 export type CalendarTodo = { id: number; title: string; completed: boolean }
 
@@ -13,26 +21,61 @@ interface CalendarViewProps {
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
+function localDay() {
+  const now = new Date()
+  const month = formatMonthParam({ year: now.getFullYear(), month: now.getMonth() + 1 })
+  return { month, date: `${month}-${String(now.getDate()).padStart(2, '0')}` }
+}
+
+function monthHref(month: string) {
+  return `/calendar?month=${month}`
+}
+
 export function CalendarView({ ym, weeks, todosByDate }: CalendarViewProps) {
+  const router = useRouter()
   const [today, setToday] = useState<string>()
+  const needsCurrentMonth = ym === null
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const now = new Date()
-      const month = formatMonthParam({ year: now.getFullYear(), month: now.getMonth() + 1 })
-      setToday(`${month}-${String(now.getDate()).padStart(2, '0')}`)
+      const { date, month } = localDay()
+      setToday(date)
+      if (needsCurrentMonth) router.replace(monthHref(month))
     })
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [needsCurrentMonth, router])
+
+  function goToToday() {
+    const { date, month } = localDay()
+    setToday(date)
+    router.push(monthHref(month))
+  }
+
+  const previous = ym && shiftMonth(ym, -1)
+  const next = ym && shiftMonth(ym, 1)
 
   return (
     <section className="todo-page calendar-page" data-hydrated={today ? 'true' : undefined}>
       <h1>Calendar</h1>
+      <div className="page-links"><Link href="/">Todos</Link></div>
       {ym === null ? (
         <p role="status">Loading the current month…</p>
       ) : (
         <>
           <h2 id="calendar-month">{monthLabel(ym)}</h2>
+          <nav className="calendar-controls" aria-label="Month navigation">
+            {previous ? (
+              <Link href={monthHref(formatMonthParam(previous))}>Previous month</Link>
+            ) : (
+              <span aria-disabled="true">Previous month</span>
+            )}
+            <button type="button" onClick={goToToday}>Today</button>
+            {next ? (
+              <Link href={monthHref(formatMonthParam(next))}>Next month</Link>
+            ) : (
+              <span aria-disabled="true">Next month</span>
+            )}
+          </nav>
           <table aria-labelledby="calendar-month">
             <thead>
               <tr>
