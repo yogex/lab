@@ -12,3 +12,4 @@
 | D7 | F1 clarify q1: access rules for `todos` before sign-in | Open read, create, update, delete, with a code comment and gap issue #42 for F4 to tighten | Owner's choice (option c) | ea68f478 | High | Owner, 2026-11-30 |
 | D8 | F1 clarify q2: UI when a toggle or delete fails on the server | Wait for the server before updating the list; show an error on failure (no optimistic update) | Owner's choice (option b) | ea68f478 | High (keyword "delete"; judgement: Medium) | Owner, 2026-11-30 |
 | D9 | F1 spec and plan approval | Approve | All 7 ACs cited; plan carries D5 to D8, overrideAccess false, migration, four Playwright projects, Review Focus on limits, trimming, HTML, double submit, stale rows | ea68f478 | Medium | Orchestrator |
+| D10 | F1 merge into simulation/claudex | Merged PR #43 (merge commit `436697a`) | Normal tier, CI green (run 46384650061), fresh review approved, owner-approved brief allows it | cec0efcb | Medium | Orchestrator |
