@@ -57,9 +57,9 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
 
 <section id="t1" class="on" role="tabpanel" aria-labelledby="b1">
   <div class="cards">
-    <div class="tile"><span class="n">3 / 4</span><span class="l">features on <span class="mono">master</span> (F1 to F3, PR #50); F4 high tier open for the owner, PR #46</span></div>
-    <div class="tile"><span class="n">$8.28</span><span class="l">Claude cost Archon recorded for F1 to F4; Codex on the ChatGPT plan (tokens only)</span></div>
-    <div class="tile"><span class="n">220 / 220</span><span class="l">Playwright test executions passed on F1 to F3, desktop and phone, Chromium and WebKit</span></div>
+    <div class="tile"><span class="n">4 / 4</span><span class="l">features built and merged; F4 (high tier) merged under the owner&#39;s delegation after a fix and a scripted test pass (27/27)</span></div>
+    <div class="tile"><span class="n">$9.28</span><span class="l">Claude cost Archon recorded for F1 to F4, including F4&#39;s fix; Codex on the ChatGPT plan (tokens only)</span></div>
+    <div class="tile"><span class="n">308 / 308</span><span class="l">Playwright test executions passed on F1 to F4, desktop and phone, Chromium and WebKit</span></div>
     <div class="tile"><span class="n">0</span><span class="l">failed CI runs on feature PRs</span></div>
     <div class="tile"><span class="n">54 / 79</span><span class="l">claims Verified by the independent verifier; 6 Contradicted and 13 Overstated, all answered</span></div>
   </div>
@@ -71,7 +71,7 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
         <tr><td>F1 todos</td><td>normal</td><td>#43 merged</td><td>0</td><td>1</td><td>28.4</td><td>$0.86</td><td>4</td></tr>
         <tr><td>F2 due dates, calendar</td><td>normal</td><td>#44 merged</td><td>1</td><td>1</td><td>35.1</td><td>$0.88</td><td>5</td></tr>
         <tr><td>F3 responsive, journeys</td><td>normal</td><td>#45 merged</td><td>0</td><td>1</td><td>35.7</td><td>$0.83</td><td>5</td></tr>
-        <tr><td>F4 sign-in, own todos</td><td>high</td><td>#46 open</td><td>1</td><td>3</td><td>130.7</td><td>$5.71</td><td>4</td></tr>
+        <tr><td>F4 sign-in, own todos</td><td>high</td><td>#46 merged</td><td>2</td><td>4</td><td>168.0</td><td>$6.71</td><td>4</td></tr>
       </tbody>
     </table>
     <p class="tag">Source: eval/SCORECARD.md, eval/METRICS.json</p>
@@ -141,7 +141,8 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
     <h2>Path forward</h2>
     <ul>
       <li><strong>Done:</strong> F1 to F3, the harness, eval, report and verification are on <span class="mono">master</span> (PR #50, squash commit <span class="mono">cc4a020</span>; the run&#39;s individual commits are on <span class="mono">simulation/claudex</span>).</li>
-      <li><strong>Now (owner):</strong> review and test PR #46 with its checklist; decide on GraphQL, CSRF and sign-in timing before merging. Merging it closes gap #42.</li>
+      <li><strong>F4:</strong> merged under the owner&#39;s delegation (D32 to D34): timing leak fixed (89 vs 91 ms), GraphQL kept (it applies the owner rules), 27/27 scripted checks. Follow-ups: whitespace-only passwords skip the timing fix; password change without the current password; set CSRF and <span class="mono">serverURL</span> before deployment.</li>
+      <li><strong>Now (owner):</strong> test the final product, report and outcome as a whole.</li>
       <li><strong>Next run:</strong> apply the five changes on the Improvements tab, then run the same four features again and compare against this scorecard.</li>
       <li><strong>Also open:</strong> the baseline&#39;s first migration doesn&#39;t roll back (<span class="mono">DROP TABLE media</span>).</li>
       <li><strong>Reuse:</strong> install the harness into a second repo (PLAN.md Phase 5) using what this run taught.</li>

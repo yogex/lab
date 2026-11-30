@@ -1,5 +1,5 @@
 # Checkpoint
 
-**State:** Part B finished 2026-11-30. F1 to F3 merged (#43, #44, #45); F4 PR #46 open for the owner (state `pr-open`). Eval done (scorecard issue #47). Report, verifier findings and author's response committed. Final PR into `master` opened, not merged.
+**State:** done. F1 to F4 merged into `simulation/claudex` (#43 to #46); `master` merged back in to reconnect history; eval re-run on F1 to F4 (308/308). Final PR into `master` follows.
 
-Nothing to resume. Owner actions: test and decide on PR #46 with its checklist; merge the final PR into `master` with "Create a merge commit".
+Nothing to resume. Owner: test the final product, report and outcome as a whole.
