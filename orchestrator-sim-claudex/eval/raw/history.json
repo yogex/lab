@@ -1,0 +1,245 @@
+{
+ "source": "/root/.archon/archon.db",
+ "generated_at": "2026-11-30T16:17:13.376414+00:00",
+ "features": [
+  {
+   "id": "F1",
+   "issue": 38,
+   "tier": "normal",
+   "archon_runs": 3,
+   "steps_run": 27,
+   "fix_rounds": 0,
+   "review_rounds": 1,
+   "failed_local_check_runs": 0,
+   "active_min": 28.4,
+   "wall_min": 55.9,
+   "cost_usd": 0.86,
+   "gaps_at_clarify": 4,
+   "runs_failed_or_cancelled": 0,
+   "by_model": {
+    "claude-sonnet-5-5": {
+     "input": 632956,
+     "output": 21957,
+     "cost_usd": 0.86,
+     "steps": 5
+    },
+    "claude-haiku-5-5": {
+     "input": 9122,
+     "output": 793,
+     "cost_usd": 0.0,
+     "steps": 1
+    },
+    "gpt-6.2-sol": {
+     "input": 8721171,
+     "output": 41428,
+     "cost_usd": 0.0,
+     "steps": 1
+    }
+   },
+   "runs": [
+    {
+     "run": "ea68f478-2b6b-4ee6-8295-4b017f90b204",
+     "workflow": "claudex-design-normal",
+     "status": "completed",
+     "started": "2026-11-30 07:56:46",
+     "completed": "2026-11-30 08:19:50"
+    },
+    {
+     "run": "db025d5c-74ce-437b-b2d4-69f7da9c14d3",
+     "workflow": "claudex-build-normal",
+     "status": "completed",
+     "started": "2026-11-30 08:19:59",
+     "completed": "2026-11-30 08:42:26"
+    },
+    {
+     "run": "cec0efcb-1a29-4b89-9b8d-5d2a25dabda0",
+     "workflow": "claudex-ship-normal",
+     "status": "completed",
+     "started": "2026-11-30 08:42:39",
+     "completed": "2026-11-30 08:52:39"
+    }
+   ]
+  },
+  {
+   "id": "F2",
+   "issue": 39,
+   "tier": "normal",
+   "archon_runs": 3,
+   "steps_run": 29,
+   "fix_rounds": 1,
+   "review_rounds": 1,
+   "failed_local_check_runs": 1,
+   "active_min": 35.1,
+   "wall_min": 44.3,
+   "cost_usd": 0.88,
+   "gaps_at_clarify": 5,
+   "runs_failed_or_cancelled": 0,
+   "by_model": {
+    "claude-sonnet-5-5": {
+     "input": 702410,
+     "output": 26322,
+     "cost_usd": 0.88,
+     "steps": 5
+    },
+    "claude-haiku-5-5": {
+     "input": 38900,
+     "output": 1565,
+     "cost_usd": 0.01,
+     "steps": 2
+    },
+    "gpt-6.2-sol": {
+     "input": 9855263,
+     "output": 36141,
+     "cost_usd": 0.0,
+     "steps": 2
+    }
+   },
+   "runs": [
+    {
+     "run": "eb0ad91c-31d1-4f1d-8257-7210e9dd439e",
+     "workflow": "claudex-design-normal",
+     "status": "completed",
+     "started": "2026-11-30 08:52:55",
+     "completed": "2026-11-30 08:57:12"
+    },
+    {
+     "run": "186dbbec-6ce4-43fd-8f4d-7479c1398302",
+     "workflow": "claudex-build-normal",
+     "status": "completed",
+     "started": "2026-11-30 08:57:16",
+     "completed": "2026-11-30 09:15:23"
+    },
+    {
+     "run": "3f2bd1c9-da25-4b32-a284-b642b2dedca1",
+     "workflow": "claudex-ship-normal",
+     "status": "completed",
+     "started": "2026-11-30 09:15:28",
+     "completed": "2026-11-30 09:37:13"
+    }
+   ]
+  },
+  {
+   "id": "F3",
+   "issue": 40,
+   "tier": "normal",
+   "archon_runs": 3,
+   "steps_run": 27,
+   "fix_rounds": 0,
+   "review_rounds": 1,
+   "failed_local_check_runs": 0,
+   "active_min": 35.7,
+   "wall_min": 210.2,
+   "cost_usd": 0.83,
+   "gaps_at_clarify": 5,
+   "runs_failed_or_cancelled": 0,
+   "by_model": {
+    "claude-haiku-5-5": {
+     "input": 9515,
+     "output": 1090,
+     "cost_usd": 0.0,
+     "steps": 1
+    },
+    "claude-sonnet-5-5": {
+     "input": 689283,
+     "output": 27764,
+     "cost_usd": 0.83,
+     "steps": 5
+    },
+    "gpt-6.2-sol": {
+     "input": 11329312,
+     "output": 26481,
+     "cost_usd": 0.0,
+     "steps": 1
+    }
+   },
+   "runs": [
+    {
+     "run": "86edf6b8-932f-430a-a8b9-3ffda7f308df",
+     "workflow": "claudex-design-normal",
+     "status": "completed",
+     "started": "2026-11-30 09:30:40",
+     "completed": "2026-11-30 09:43:53"
+    },
+    {
+     "run": "975679c8-4953-46ec-8a5a-f57f0008db90",
+     "workflow": "claudex-build-normal",
+     "status": "completed",
+     "started": "2026-11-30 09:43:57",
+     "completed": "2026-11-30 10:10:25"
+    },
+    {
+     "run": "9b20b134-97ca-4b37-a360-7b5b23bc63a8",
+     "workflow": "claudex-ship-normal",
+     "status": "completed",
+     "started": "2026-11-30 10:10:31",
+     "completed": "2026-11-30 13:00:54"
+    }
+   ]
+  },
+  {
+   "id": "F4",
+   "issue": 41,
+   "tier": "high",
+   "archon_runs": 4,
+   "steps_run": 38,
+   "fix_rounds": 1,
+   "review_rounds": 3,
+   "failed_local_check_runs": 1,
+   "active_min": 130.7,
+   "wall_min": 314.4,
+   "cost_usd": 5.71,
+   "gaps_at_clarify": 4,
+   "runs_failed_or_cancelled": 1,
+   "by_model": {
+    "claude-opus-5-5": {
+     "input": 2311186,
+     "output": 86540,
+     "cost_usd": 5.7,
+     "steps": 7
+    },
+    "claude-haiku-5-5": {
+     "input": 48363,
+     "output": 1792,
+     "cost_usd": 0.01,
+     "steps": 2
+    },
+    "gpt-6.2-sol": {
+     "input": 22349530,
+     "output": 73028,
+     "cost_usd": 0.0,
+     "steps": 3
+    }
+   },
+   "runs": [
+    {
+     "run": "b7f78831-31f5-418f-a421-a1b1ea166ce6",
+     "workflow": "claudex-design-high",
+     "status": "completed",
+     "started": "2026-11-30 09:44:06",
+     "completed": "2026-11-30 13:01:03"
+    },
+    {
+     "run": "f60f65a5-b018-4c56-a4e8-e1cb0376fbea",
+     "workflow": "claudex-build-high",
+     "status": "completed",
+     "started": "2026-11-30 13:01:07",
+     "completed": "2026-11-30 14:31:18"
+    },
+    {
+     "run": "d1916bc0-739e-4e96-be59-83e09990059a",
+     "workflow": "claudex-ship-high",
+     "status": "cancelled",
+     "started": "2026-11-30 14:31:24",
+     "completed": "2026-11-30 14:58:30"
+    },
+    {
+     "run": "cde14045-a98e-4203-b1e0-8b5807f64e7f",
+     "workflow": "claudex-ship-high",
+     "status": "paused",
+     "started": "2026-11-30 14:58:36",
+     "completed": null
+    }
+   ]
+  }
+ ]
+}

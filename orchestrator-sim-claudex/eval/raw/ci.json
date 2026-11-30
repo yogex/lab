@@ -1,0 +1,66 @@
+[
+  {
+    "branch": "simulation/claudex-f4",
+    "merged": false,
+    "number": 46,
+    "state": "open",
+    "title": "F4: Sign-in with Payload users; each user sees only their own todos",
+    "ci_runs": [
+      {
+        "conclusion": null,
+        "created_at": "2026-11-30T16:09:08Z",
+        "id": 46458524883,
+        "url": "https://github.com/yogex/lab/actions/runs/46458524883"
+      }
+    ],
+    "failed_ci_runs": 0
+  },
+  {
+    "branch": "simulation/claudex-f3",
+    "merged": true,
+    "number": 45,
+    "state": "closed",
+    "title": "F3: Responsive layout; Playwright journeys for F1–F2 at desktop and phone sizes",
+    "ci_runs": [
+      {
+        "conclusion": "success",
+        "created_at": "2026-11-30T12:18:19Z",
+        "id": 46417333090,
+        "url": "https://github.com/yogex/lab/actions/runs/46417333090"
+      }
+    ],
+    "failed_ci_runs": 0
+  },
+  {
+    "branch": "simulation/claudex-f2",
+    "merged": true,
+    "number": 44,
+    "state": "closed",
+    "title": "F2: Due dates and a month calendar view",
+    "ci_runs": [
+      {
+        "conclusion": "success",
+        "created_at": "2026-11-30T09:30:23Z",
+        "id": 46391151499,
+        "url": "https://github.com/yogex/lab/actions/runs/46391151499"
+      }
+    ],
+    "failed_ci_runs": 0
+  },
+  {
+    "branch": "simulation/claudex-f1",
+    "merged": true,
+    "number": 43,
+    "state": "closed",
+    "title": "F1: Todo collection; list, add, complete, delete",
+    "ci_runs": [
+      {
+        "conclusion": "success",
+        "created_at": "2026-11-30T08:46:59Z",
+        "id": 46384650061,
+        "url": "https://github.com/yogex/lab/actions/runs/46384650061"
+      }
+    ],
+    "failed_ci_runs": 0
+  }
+]
