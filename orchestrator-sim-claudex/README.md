@@ -6,13 +6,12 @@ A simulation of an SDLC engine where Claude Code orchestrates and Codex CLI does
 
 ## How to read it
 
-1. [LEARNINGS.md](LEARNINGS.md): what held, what broke, and what to change next.
-2. [SIMULATION-REPORT.md](SIMULATION-REPORT.md): what happened, with claim IDs; then [EVIDENCE.md](EVIDENCE.md) for each claim's evidence.
-3. [verification/FINDINGS.md](verification/FINDINGS.md): the independent verifier's findings.
-4. [eval/SCORECARD.md](eval/SCORECARD.md) and [eval/METRICS.json](eval/METRICS.json): measured results; raw inputs in `eval/raw/`.
-5. [decisions/SIMULATED.md](decisions/SIMULATED.md): every gate decision with its impact rating and who decided.
-6. [readout/index.html](readout/index.html): a one-page interactive summary.
-7. Design and plan: [DESIGN.md](DESIGN.md), [PLAN.md](PLAN.md), [SKILLS-EVAL.md](SKILLS-EVAL.md); the run's brief is [INSTRUCTIONS.md](INSTRUCTIONS.md).
+1. [SIMULATION-REPORT.md](SIMULATION-REPORT.md): what happened, with claim IDs, ending with the Learnings (what held, what broke, what to change next); then [EVIDENCE.md](EVIDENCE.md) for each claim's evidence.
+2. [verification/FINDINGS.md](verification/FINDINGS.md): the independent verifier's findings.
+3. [eval/SCORECARD.md](eval/SCORECARD.md) and [eval/METRICS.json](eval/METRICS.json): measured results; raw inputs in `eval/raw/`.
+4. [decisions/SIMULATED.md](decisions/SIMULATED.md): every gate decision with its impact rating and who decided.
+5. [readout/index.html](readout/index.html): a one-page interactive summary.
+6. Design and plan: [DESIGN.md](DESIGN.md), [PLAN.md](PLAN.md), [SKILLS-EVAL.md](SKILLS-EVAL.md); the run's brief is [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
 Paths in the report and ledger are relative to this folder.
 

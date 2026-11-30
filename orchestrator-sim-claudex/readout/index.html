@@ -57,7 +57,7 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
 
 <section id="t1" class="on" role="tabpanel" aria-labelledby="b1">
   <div class="cards">
-    <div class="tile"><span class="n">3 / 4</span><span class="l">features merged (F1 to F3); F4 high tier open for the owner, PR #46</span></div>
+    <div class="tile"><span class="n">3 / 4</span><span class="l">features on <span class="mono">master</span> (F1 to F3, PR #50); F4 high tier open for the owner, PR #46</span></div>
     <div class="tile"><span class="n">$8.28</span><span class="l">Claude cost Archon recorded for F1 to F4; Codex on the ChatGPT plan (tokens only)</span></div>
     <div class="tile"><span class="n">220 / 220</span><span class="l">Playwright test executions passed on F1 to F3, desktop and phone, Chromium and WebKit</span></div>
     <div class="tile"><span class="n">0</span><span class="l">failed CI runs on feature PRs</span></div>
@@ -77,12 +77,28 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
     <p class="tag">Source: eval/SCORECARD.md, eval/METRICS.json</p>
   </div>
   <div class="box">
-    <h2>Top problems</h2>
+    <h2>What held</h2>
     <ul>
-      <li><span class="tag bad">restarts</span> The machine restarted when the session went idle, killing builds; F4 was resumed twice from Archon's history.</li>
-      <li><span class="tag warn">keyword rule</span> Four non-risky questions were rated High by substring matches and went to the owner.</li>
-      <li><span class="tag warn">parallel work</span> F4 conflicted with F3; about 80 minutes to resolve and re-review. The re-review caught an access gap the first review missed.</li>
+      <li><span class="tag good">split</span> Claude designed, decided and reviewed; Codex built every feature; the orchestrator wrote no product code. Claude cost $8.28 for four features.</li>
+      <li><span class="tag good">resumable</span> Small Archon workflows with checkpoints survived two machine restarts; <span class="mono">archon workflow resume</span> picked up from the last finished step.</li>
+      <li><span class="tag good">WebKit locally</span> Caught a WebKit-only failure before CI. In the all-Claude run the same kind of failure cost 18.5 minutes in CI.</li>
+      <li><span class="tag good">same checks</span> One checks script for local and CI; no feature PR failed CI.</li>
+      <li><span class="tag good">F0 smoke</span> Running the harness on a fixture first found 7 harness bugs before any real feature.</li>
+      <li><span class="tag good">measured eval</span> Model, tokens, cost and timing per step from Archon&#39;s history; CI from the GitHub API.</li>
+      <li><span class="tag good">owner gates</span> Every sign-in and data-access decision on F4 was made by the owner.</li>
     </ul>
+  </div>
+  <div class="box">
+    <h2>What broke</h2>
+    <ul>
+      <li><span class="tag bad">restarts</span> The cloud host restarted when the session went idle, killing builds; F4 was resumed twice.</li>
+      <li><span class="tag warn">keyword rule</span> Substring matches (&quot;accessible&quot;, &quot;admin&quot;, &quot;delete&quot;) sent four non-risky questions to the owner.</li>
+      <li><span class="tag warn">overlap</span> F4 started before F3 merged: a six-file conflict and colliding spec numbers, about 80 minutes to recover.</li>
+      <li><span class="tag warn">one review</span> F4&#39;s first review approved an access gap that a later review caught. <span class="tag">judgement</span> high tier needs two reviews.</li>
+      <li><span class="tag warn">outside Archon</span> The one Codex run outside Archon couldn&#39;t commit or run browser tests in its sandbox.</li>
+      <li><span class="tag warn">report accuracy</span> The verifier found 6 contradicted and 13 overstated claims, mostly loose wording and two wrong numbers.</li>
+    </ul>
+    <p class="tag">Source: SIMULATION-REPORT.md, Learnings</p>
   </div>
 </section>
 
@@ -105,14 +121,17 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
 
 <section id="t3" role="tabpanel" aria-labelledby="b3">
   <div class="box">
-    <h2>Top 5 changes</h2>
-    <ul>
-      <li><strong>Keep the host awake while builds run.</strong> Wait in the foreground, or run on a host that doesn't sleep, and resume from Archon's history on start.</li>
-      <li><strong>Fix the impact keyword rule.</strong> Whole-word matches; a keyword hit gets a second model check that can confirm Low with a logged reason.</li>
-      <li><strong>Handle stacked features.</strong> A conflict workflow (merge base, Codex resolves, fresh ship) and spec folders found from the feature's own state.</li>
-      <li><strong>Two reviews on high-tier work</strong>, one per model family, before the PR.</li>
-      <li><strong>Make conflict and gap paths first-class</strong>: a conflict workflow in Archon, and a gap smoke test in CI.</li>
-    </ul>
+    <h2>Change before the next run</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>Change</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Keep the orchestrator active while builds run (foreground waits), or run on an always-on host</td><td>Idle restarts killed builds</td></tr>
+        <tr><td>2</td><td>Impact rule: whole-word keywords, plus a second check that may confirm Low with a logged reason</td><td>Four false Highs in four features</td></tr>
+        <tr><td>3</td><td>A conflict workflow; find a feature&#39;s spec folder from its state, not folder order</td><td>Overlap cost about 80 minutes</td></tr>
+        <tr><td>4</td><td>Two reviews before a high-tier PR, one per model family</td><td>The second review caught an access gap</td></tr>
+        <tr><td>5</td><td>Gap-path smoke test in CI</td><td>The gap path was only proven on the fixture</td></tr>
+      </tbody>
+    </table></div>
     <p class="tag">proposals; not tested in this run</p>
   </div>
 </section>
@@ -121,8 +140,10 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
   <div class="box">
     <h2>Path forward</h2>
     <ul>
-      <li><strong>Now (owner):</strong> review and test PR #46 with its checklist; decide on GraphQL, CSRF and sign-in timing before merging.</li>
-      <li><strong>Next run:</strong> apply the top 5 changes, then run the same four features again and compare against this scorecard.</li>
+      <li><strong>Done:</strong> F1 to F3, the harness, eval, report and verification are on <span class="mono">master</span> (PR #50, squash commit <span class="mono">cc4a020</span>; the run&#39;s individual commits are on <span class="mono">simulation/claudex</span>).</li>
+      <li><strong>Now (owner):</strong> review and test PR #46 with its checklist; decide on GraphQL, CSRF and sign-in timing before merging. Merging it closes gap #42.</li>
+      <li><strong>Next run:</strong> apply the five changes on the Improvements tab, then run the same four features again and compare against this scorecard.</li>
+      <li><strong>Also open:</strong> the baseline&#39;s first migration doesn&#39;t roll back (<span class="mono">DROP TABLE media</span>).</li>
       <li><strong>Reuse:</strong> install the harness into a second repo (PLAN.md Phase 5) using what this run taught.</li>
       <li><strong>Laptop:</strong> replay on WSL2 (PLAN.md Phase 4), where the host doesn't sleep with the session.</li>
     </ul>
