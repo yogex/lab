@@ -1,9 +1,9 @@
 {
   "feature": "F4",
-  "state": "reviewed",
-  "next": "PR and merge gates",
+  "state": "pr-open",
+  "next": "owner reviews the PR",
   "branch": "simulation/claudex-f4",
-  "head": "8116ea580fbf3ad8828ece8deccdff1f08e5c54a",
+  "head": "c651534f4eaec4bcc60f16e78a79105d7e019701",
   "gaps_mid_build": 0,
-  "at": "2026-11-30T16:08:54Z"
+  "at": "2026-11-30T16:33:08Z"
 }
