@@ -95,7 +95,7 @@ Serves AC1; FR-003, FR-004, FR-013, FR-014 and FR-016 to FR-018 (D24, D25, D27).
     - `export async function resetAccounts(): Promise<void>`: deletes all todos, then all users, through the local API with access overridden.
     - `export async function createAccount(account: TestAccount): Promise<User>`
 
-- [ ] **Step 1: Write the failing unit test.** In `users.int.spec.ts`, call `resetAccounts()` in `beforeEach` and create A and B with `createAccount`. Assert:
+- [x] **Step 1: Write the failing unit test.** In `users.int.spec.ts`, call `resetAccounts()` in `beforeEach` and create A and B with `createAccount`. Assert:
   - `payload.find({ collection: 'users', user: B, overrideAccess: false })` returns exactly B's id.
   - `findByID` for A's id as B rejects (NotFound).
   - `update` and `delete` of A's id as B reject, and A is unchanged afterwards (email still `alice@example.com`).
@@ -107,7 +107,7 @@ Serves AC1; FR-003, FR-004, FR-013, FR-014 and FR-016 to FR-018 (D24, D25, D27).
   - `payload.forgotPassword({ collection: 'users', data: { email: userA.email }, overrideAccess: false })` rejects with status 403.
   - `Users.access.admin({ req: { user: A } })` is `false`, and `Users.auth` has `maxLoginAttempts: 5` and `lockTime: 600000`.
   - `usersAfterError` returns deep-equal results for `new AuthenticationError()` and `new LockedAuth()`, namely `{ status: 401, response: { errors: [{ message: 'Email or password is incorrect' }] } }`, and `undefined` for `new Forbidden()`.
-- [ ] **Step 2: Write the failing REST test.** In `api-users.e2e.spec.ts`, call `resetAccounts()` and create A and B in `beforeEach`. Each user gets its own `request.newContext({ baseURL })` that posts `/api/users/login`; dispose every context in `afterEach`. Assert:
+- [x] **Step 2: Write the failing REST test.** In `api-users.e2e.spec.ts`, call `resetAccounts()` and create A and B in `beforeEach`. Each user gets its own `request.newContext({ baseURL })` that posts `/api/users/login`; dispose every context in `afterEach`. Assert:
   1. B `GET /api/users` returns status 200 and `docs` holding exactly B's id.
   2. B `GET /api/users/<A.id>` returns a status in `[403, 404]`.
   3. B `PATCH /api/users/<A.id>` with `{ email: 'stolen@example.com' }` returns a status in `[403, 404]`, and A can still log in with `userA`.
@@ -121,10 +121,10 @@ Serves AC1; FR-003, FR-004, FR-013, FR-014 and FR-016 to FR-018 (D24, D25, D27).
   11. B `POST /api/users/unlock` with `{ email: userA.email }` returns 403.
   12. Login with A's wrong password and login with `nobody@example.com` both return 401, and the two JSON bodies are deep-equal with `errors[0].message === 'Email or password is incorrect'`. Then log in 5 times with a wrong password for a fresh account `carol@example.com`, and the 6th attempt with the correct password returns 401 with a body deep-equal to the unknown-email body and no `set-cookie` header.
   13. Login with `' ALICE@Example.com '` and A's password returns 200.
-- [ ] **Step 3: Run** `pnpm test:unit tests/int/users.int.spec.ts`, then `pnpm build && pnpm test:e2e tests/e2e/api-users.e2e.spec.ts`. Expected: FAIL (open access, Payload's own error messages, forgot-password not refused).
-- [ ] **Step 4: Implement** `usersHooks.ts` and the `Users.ts` changes per the Interfaces block. No schema change: the lockout fields already exist.
-- [ ] **Step 5: Run** `pnpm typecheck && pnpm test:unit && pnpm build && pnpm test:e2e tests/e2e/api-users.e2e.spec.ts`. Expected: PASS at all four projects.
-- [ ] **Step 6: Mark this task's boxes `- [x]` and commit:** `git add todo-cal/src todo-cal/tests && git commit -m "feat(auth): self-only user access, generic sign-in errors, admin closed"`
+- [x] **Step 3: Run** `pnpm test:unit tests/int/users.int.spec.ts`, then `pnpm build && pnpm test:e2e tests/e2e/api-users.e2e.spec.ts`. Expected: FAIL (open access, Payload's own error messages, forgot-password not refused).
+- [x] **Step 4: Implement** `usersHooks.ts` and the `Users.ts` changes per the Interfaces block. No schema change: the lockout fields already exist.
+- [x] **Step 5: Run** `pnpm typecheck && pnpm test:unit && pnpm build && pnpm test:e2e tests/e2e/api-users.e2e.spec.ts`. Expected: PASS at all four projects.
+- [x] **Step 6: Mark this task's boxes `- [x]` and commit:** `git add todo-cal/src todo-cal/tests && git commit -m "feat(auth): self-only user access, generic sign-in errors, admin closed"`
 
 ### Task 3: Sign-up, sign-in and sign-out pages; `/` and `/calendar` require sign-in
 
