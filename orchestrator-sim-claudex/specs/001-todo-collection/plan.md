@@ -43,11 +43,11 @@ Serves AC1, AC3, AC6; FR-007, FR-008, FR-014.
 **Interfaces:**
 - Produces: `export const TITLE_MAX = 200`; `export type TitleResult = { ok: true; value: string } | { ok: false; error: string }`; `export function validateTitle(input: unknown): TitleResult` — pure; trims, then rejects non-strings, empty (`'Title is required.'`) and over-length (`'Title must be 200 characters or fewer.'`), length counted in code points.
 
-- [ ] **Step 1: Write the failing test** `todoTitle.int.spec.ts` with these cases: `validateTitle('  Buy milk \n')` → `{ ok: true, value: 'Buy milk' }`; `''`, `'   '`, `'\t\n'`, `undefined`, `null`, `42` → `{ ok: false, error: 'Title is required.' }` (non-string uses the same message); `'a'.repeat(200)` ok; `'a'.repeat(201)` → error `'Title must be 200 characters or fewer.'`; `'  ' + 'a'.repeat(200) + '  '` ok (limit after trimming); `'😀'.repeat(200)` ok and `'😀'.repeat(201)` rejected; `'a  b'` keeps internal spaces.
-- [ ] **Step 2: Run** `pnpm test:unit` — Expected: FAIL (module not found).
-- [ ] **Step 3: Implement** `validateTitle` and `TITLE_MAX` in `src/lib/todoTitle.ts` per the Interfaces block (use `Array.from(trimmed).length`).
-- [ ] **Step 4: Run** `pnpm test:unit` — Expected: PASS.
-- [ ] **Step 5: Mark this task's boxes `- [x]` and commit** `git add todo-cal/src/lib todo-cal/tests/int && git commit -m "feat(todos): shared title validation"`
+- [x] **Step 1: Write the failing test** `todoTitle.int.spec.ts` with these cases: `validateTitle('  Buy milk \n')` → `{ ok: true, value: 'Buy milk' }`; `''`, `'   '`, `'\t\n'`, `undefined`, `null`, `42` → `{ ok: false, error: 'Title is required.' }` (non-string uses the same message); `'a'.repeat(200)` ok; `'a'.repeat(201)` → error `'Title must be 200 characters or fewer.'`; `'  ' + 'a'.repeat(200) + '  '` ok (limit after trimming); `'😀'.repeat(200)` ok and `'😀'.repeat(201)` rejected; `'a  b'` keeps internal spaces.
+- [x] **Step 2: Run** `pnpm test:unit` — Expected: FAIL (module not found).
+- [x] **Step 3: Implement** `validateTitle` and `TITLE_MAX` in `src/lib/todoTitle.ts` per the Interfaces block (use `Array.from(trimmed).length`).
+- [x] **Step 4: Run** `pnpm test:unit` — Expected: PASS.
+- [x] **Step 5: Mark this task's boxes `- [x]` and commit** `git add todo-cal/src/lib todo-cal/tests/int && git commit -m "feat(todos): shared title validation"`
 
 ### Task 2: `todos` collection and migration
 
