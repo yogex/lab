@@ -1,11 +1,11 @@
 # Checkpoint
 
-**State:** Part A2 (harness) built and smoke-tested on the fixture. Harness PR into `simulation/claudex` open for the owner. Part B not started.
+**State:** Part B started 2026-11-30 07:58 UTC after the owner merged harness PR #37 (`d770b54`). Issues: F1 #38, F2 #39, F3 #40, F4 #41 (high). Briefs in `briefs/`.
 
 - Integration branch `simulation/claudex`; harness branch `simulation/claudex-harness`. Verifier lock `2d8c586a1e4cd75b6fd947f3da8fdc795f8a2c4c`.
 - F0 smoke: all four paths and an interrupt/resume pass ([evidence/f0-smoke.md](evidence/f0-smoke.md)); 7 harness bugs found and fixed.
 - GitHub objects created so far: issue #36 (probe, closed), label `sim:claudex`, branches `simulation/claudex`, `simulation/claudex-harness`.
-- Waiting on: the owner's review and merge of the harness PR.
+- GitHub access is now `gh api` REST only (GraphQL refused); the forge adapter writes request files and the orchestrator carries them out with `gh api`.
 
 ## Start Part B (after the harness PR is merged)
 
