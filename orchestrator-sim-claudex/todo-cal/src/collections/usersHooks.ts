@@ -1,10 +1,43 @@
-import { Forbidden, ValidationError } from 'payload'
+import crypto from 'node:crypto'
+import { promisify } from 'node:util'
+import { AuthenticationError, Forbidden, LockedAuth, ValidationError } from 'payload'
 import type { CollectionAfterErrorHook, CollectionBeforeOperationHook } from 'payload'
-import { DUPLICATE_EMAIL_ERROR, SIGN_IN_ERROR, validateEmail, validatePassword } from '../lib/credentials'
+import { DUPLICATE_EMAIL_ERROR, normalizeEmail, SIGN_IN_ERROR, validateEmail, validatePassword } from '../lib/credentials'
+import type { User } from '../payload-types'
+
+const dummySalt = '0'.repeat(64)
+const dummyHash = Buffer.alloc(32)
 
 export const usersBeforeOperation: CollectionBeforeOperationHook<'users'> = async ({ args, operation, req }) => {
   if (operation === 'forgotPassword' || operation === 'resetPassword') {
     throw new Forbidden(req.t)
+  }
+
+  if (operation === 'login') {
+    const { email, password } = args.data
+    const normalizedEmail = typeof email === 'string' ? normalizeEmail(email) : ''
+    if (!normalizedEmail || typeof password !== 'string' || !password.trim()) {
+      return args
+    }
+
+    const { payload } = req
+    const account = await payload.db.findOne<Pick<User, 'id' | 'lockUntil'>>({
+      collection: 'users',
+      req,
+      select: { lockUntil: true },
+      where: { email: { equals: normalizedEmail } },
+    })
+    const locked = account?.lockUntil && Date.parse(account.lockUntil) > Date.now()
+    if (!account || locked) {
+      // Payload rejects these cases before comparing a password. Match its current hash parameters.
+      const candidateHash = await promisify(crypto.pbkdf2)(
+        password, dummySalt, payload.config.auth.passwordHashIterations, dummyHash.length, 'sha256',
+      )
+      crypto.timingSafeEqual(candidateHash, dummyHash)
+      throw account ? new LockedAuth(req.t) : new AuthenticationError(req.t)
+    }
+
+    return args
   }
 
   if (operation !== 'create' && operation !== 'update' && operation !== 'updateByID') {

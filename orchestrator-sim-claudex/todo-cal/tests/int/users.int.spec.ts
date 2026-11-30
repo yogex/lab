@@ -1,7 +1,8 @@
 // @vitest-environment node
+import crypto from 'node:crypto'
 import { AuthenticationError, Forbidden, getPayload, LockedAuth } from 'payload'
 import type { Payload } from 'payload'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { Users } from '@/collections/Users'
 import type { User } from '@/payload-types'
 import config from '@/payload.config'
@@ -42,6 +43,37 @@ test('a user can change their own password', async () => {
     collection: 'users', data: { email: b.email, password }, overrideAccess: false,
   })
   expect(result.user?.id).toBe(b.id)
+})
+
+test.each([
+  { attempt: 'a wrong password', email: ' ALICE@Example.COM ', locked: false, error: AuthenticationError },
+  { attempt: 'an unknown email', email: ' Nobody@Example.COM ', locked: false, error: AuthenticationError },
+  { attempt: 'a locked account', email: userA.email, locked: true, error: LockedAuth },
+])('login compares one password hash for $attempt', async ({ email, locked, error }) => {
+  if (locked) {
+    await payload.db.updateOne({
+      collection: 'users',
+      where: { id: { equals: a.id } },
+      data: { lockUntil: new Date(Date.now() + 600_000).toISOString() },
+    })
+  }
+
+  const password = 'wrong-password'
+  const deriveHash = vi.spyOn(crypto, 'pbkdf2')
+  const compareHash = vi.spyOn(crypto, 'timingSafeEqual')
+  try {
+    await expect(payload.login({
+      collection: 'users', data: { email, password }, overrideAccess: false,
+    })).rejects.toBeInstanceOf(error)
+
+    expect(deriveHash).toHaveBeenCalledExactlyOnceWith(
+      password, expect.any(String), payload.config.auth.passwordHashIterations, 32, 'sha256', expect.any(Function),
+    )
+    expect(compareHash).toHaveBeenCalledTimes(1)
+  } finally {
+    deriveHash.mockRestore()
+    compareHash.mockRestore()
+  }
 })
 
 test('signed-out clients cannot list accounts', async () => {
