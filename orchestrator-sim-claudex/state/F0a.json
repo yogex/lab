@@ -1,9 +1,9 @@
 {
   "feature": "F0a",
-  "state": "reviewed",
-  "next": "PR and merge gates",
+  "state": "pr-open",
+  "next": "owner reviews the PR",
   "branch": "simulation/claudex-f0a",
-  "head": "c9a3af68d84a81e4b2c418fad574077d3ef2e060",
+  "head": "f61f7d92bb25e1ed6aaa0d06e1156abd5691f4a9",
   "gaps_mid_build": 0,
-  "at": "2026-11-30T00:03:10Z"
+  "at": "2026-11-30T00:03:39Z"
 }
