@@ -1,0 +1,9 @@
+{
+  "feature": "F1",
+  "state": "spec-approved",
+  "next": "run claudex-build-normal",
+  "branch": "simulation/claudex-f1",
+  "head": "bc08bfe49b12af5e32f0ba61854d6b5b5365121c",
+  "gaps_mid_build": 0,
+  "at": "2026-11-30T08:19:50Z"
+}
