@@ -28,7 +28,7 @@ test('lists all todos newest first', async ({ page }) => {
 
 test('adds by Enter without navigating and clears the input', async ({ page }) => {
   await page.evaluate(() => Object.assign(window, { __marker: 1 }))
-  const title = page.getByLabel('Title')
+  const title = page.getByLabel('Title', { exact: true })
   await title.fill('Buy milk')
   await title.press('Enter')
 
@@ -44,9 +44,9 @@ test('adds by button at the top and persists after reload', async ({ page }) => 
   await expect(page.locator('[data-hydrated="true"]')).toBeAttached()
 
   await page.evaluate(() => Object.assign(window, { __marker: 1 }))
-  const title = page.getByLabel('Title')
+  const title = page.getByLabel('Title', { exact: true })
   await title.fill('New todo')
-  await page.getByRole('button', { name: 'Add' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   const first = page.getByRole('listitem').first()
   await expect(first.getByText('New todo')).toBeVisible()
@@ -61,10 +61,10 @@ for (const { value, enter, label } of [
   { value: '   ', enter: false, label: 'a whitespace-only button submission' },
 ]) {
   test(`rejects ${label} with an inline error`, async ({ page }) => {
-    const title = page.getByLabel('Title')
+    const title = page.getByLabel('Title', { exact: true })
     await title.fill(value)
     if (enter) await title.press('Enter')
-    else await page.getByRole('button', { name: 'Add' }).click()
+    else await page.getByRole('button', { name: 'Add', exact: true }).click()
 
     const alert = page.getByRole('main').getByRole('alert')
     await expect(alert).toHaveText('Title is required.')
@@ -77,7 +77,7 @@ for (const { value, enter, label } of [
 }
 
 test('rejects a 201-character title without storing it', async ({ page }) => {
-  const title = page.getByLabel('Title')
+  const title = page.getByLabel('Title', { exact: true })
   await title.fill('a'.repeat(201))
   await title.press('Enter')
 
@@ -95,7 +95,7 @@ test('accepts a 200-character title and fits the viewport', async ({ page }) => 
 
 
   const value = 'a'.repeat(200)
-  const title = page.getByLabel('Title')
+  const title = page.getByLabel('Title', { exact: true })
   await title.fill(value)
   await title.press('Enter')
 
@@ -106,7 +106,7 @@ test('accepts a 200-character title and fits the viewport', async ({ page }) => 
 })
 
 test('trims titles and allows duplicates', async ({ page }) => {
-  const title = page.getByLabel('Title')
+  const title = page.getByLabel('Title', { exact: true })
   const items = page.getByRole('listitem')
 
   await title.fill('  padded  ')
@@ -120,7 +120,7 @@ test('trims titles and allows duplicates', async ({ page }) => {
 })
 
 test('renders HTML-like titles as literal text', async ({ page }) => {
-  const title = page.getByLabel('Title')
+  const title = page.getByLabel('Title', { exact: true })
   await title.fill('<b>bold</b>')
   await title.press('Enter')
 
@@ -130,9 +130,9 @@ test('renders HTML-like titles as literal text', async ({ page }) => {
 })
 
 test('a double-click creates only one todo', async ({ page }) => {
-  const title = page.getByLabel('Title')
+  const title = page.getByLabel('Title', { exact: true })
   await title.fill('Add once')
-  await page.getByRole('button', { name: 'Add' }).dblclick()
+  await page.getByRole('button', { name: 'Add', exact: true }).dblclick()
 
   const items = page.getByRole('listitem')
   await expect(items.getByText('Add once', { exact: true })).toHaveCount(1)
@@ -141,7 +141,7 @@ test('a double-click creates only one todo', async ({ page }) => {
 })
 
 test('clears the inline error after a valid add', async ({ page }) => {
-  const title = page.getByLabel('Title')
+  const title = page.getByLabel('Title', { exact: true })
   await title.press('Enter')
   await expect(page.getByRole('main').getByRole('alert')).toHaveText('Title is required.')
 
@@ -155,7 +155,7 @@ test('clears the inline error after a valid add', async ({ page }) => {
 test('shows an error and keeps the title when adding fails', async ({ page }) => {
   await page.route('**/api/todos', (route) => route.fulfill({ status: 500, json: {} }))
 
-  const title = page.getByLabel('Title')
+  const title = page.getByLabel('Title', { exact: true })
   await title.fill('Retry me')
   await title.press('Enter')
 

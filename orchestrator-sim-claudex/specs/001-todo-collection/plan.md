@@ -123,17 +123,17 @@ Serves AC4, AC5, AC6; FR-009, FR-009a, FR-010, FR-011.
 - Consumes: `TodoApp` state from Task 4.
 - Produces: each `<li>` has a checkbox with accessible name `Complete: <title>` (`checked` mirrors `completed`) and a button named `Delete: <title>`; the title element gets `text-decoration: line-through` when completed (class `done`) and the `li` is marked `data-completed="true"|"false"`. Toggle: `PATCH /api/todos/<id>` `{ completed: !current }`; only on 2xx replace that item with the returned `doc`. Delete: `DELETE /api/todos/<id>`; only on 2xx remove the item. On non-2xx (including 404) or network failure set `actionError` ("Could not update the todo." / "Could not delete the todo.") rendered in the shared `role="alert"` element and leave `todos` unchanged. Controls of an item are disabled while its request is in flight. A successful action clears `actionError`.
 
-- [ ] **Step 1: Write the failing tests** in `todos-toggle-delete.e2e.spec.ts` (same `beforeEach` pattern as Task 4, seeding `['alpha','beta']`):
+- [x] **Step 1: Write the failing tests** in `todos-toggle-delete.e2e.spec.ts` (same `beforeEach` pattern as Task 4, seeding `['alpha','beta']`):
   - tick `Complete: beta` → checkbox checked and `listitem` has `data-completed="true"` and computed `text-decoration-line` contains `line-through`; reload → still checked and struck; untick → not struck; reload → unchanged;
   - toggling one item leaves the other unchanged;
   - delete `Delete: beta` → listitem gone, count 1; reload → still gone; deleting the last item shows the empty-state message;
   - failure on toggle: `page.route('**/api/todos/*', r => r.fulfill({ status: 500, body: '{}' }))` then tick → `getByRole('alert')` visible with "Could not update the todo.", the checkbox remains unchecked, reload shows not completed;
   - failure on delete via the same route stub: alert "Could not delete the todo.", item still listed;
   - stale item: delete `beta` through `request.delete` on its API id (look up via `request.get('/api/todos')`), then click `Delete: beta` and tick `Complete: beta` in the page → alert shown each time, list unchanged until reload.
-- [ ] **Step 2: Run** `pnpm build && pnpm test:e2e` — Expected: new tests FAIL.
-- [ ] **Step 3: Implement** the controls and handlers per Interfaces.
-- [ ] **Step 4: Run** `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build && pnpm test:e2e` — Expected: all PASS, then run `pnpm exec playwright test --repeat-each=3` — Expected: all PASS (no flakes).
-- [ ] **Step 5: Mark boxes `- [x]` and commit** `git add todo-cal/src todo-cal/tests && git commit -m "feat(todos): complete and delete"`
+- [x] **Step 2: Run** `pnpm build && pnpm test:e2e` — Expected: new tests FAIL.
+- [x] **Step 3: Implement** the controls and handlers per Interfaces.
+- [x] **Step 4: Run** `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build && pnpm test:e2e` — Expected: all PASS, then run `pnpm exec playwright test --repeat-each=3` — Expected: all PASS (no flakes).
+- [x] **Step 5: Mark boxes `- [x]` and commit** `git add todo-cal/src todo-cal/tests && git commit -m "feat(todos): complete and delete"`
 
 ### Task 6: Server-side rejection surfaces in the UI
 

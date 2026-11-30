@@ -13,6 +13,8 @@ export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
   const [actionError, setActionError] = useState('')
   const [pending, setPending] = useState(false)
   const addInFlight = useRef(false)
+  const [pendingItems, setPendingItems] = useState<Set<number>>(new Set())
+  const itemRequests = useRef(new Set<number>())
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -54,6 +56,44 @@ export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
     }
   }
 
+  async function changeTodo(todo: Todo, action: 'toggle' | 'delete') {
+    if (itemRequests.current.has(todo.id)) return
+    itemRequests.current.add(todo.id)
+    setPendingItems(new Set(itemRequests.current))
+
+    const isToggle = action === 'toggle'
+    const error = isToggle ? 'Could not update the todo.' : 'Could not delete the todo.'
+    try {
+      const response = await fetch(
+        `/api/todos/${todo.id}`,
+        isToggle
+          ? {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ completed: !todo.completed }),
+            }
+          : { method: 'DELETE' },
+      )
+      if (!response.ok) {
+        setActionError(error)
+        return
+      }
+
+      if (isToggle) {
+        const { doc }: { doc: Todo } = await response.json()
+        setTodos((current) => current.map((item) => (item.id === todo.id ? doc : item)))
+      } else {
+        setTodos((current) => current.filter((item) => item.id !== todo.id))
+      }
+      setActionError('')
+    } catch {
+      setActionError(error)
+    } finally {
+      itemRequests.current.delete(todo.id)
+      setPendingItems(new Set(itemRequests.current))
+    }
+  }
+
   return (
     <div ref={root}>
       <form onSubmit={addTodo}>
@@ -80,11 +120,33 @@ export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
       {actionError && <p role="alert">{actionError}</p>}
       {todos.length ? (
         <ul className="todos" role="list">
-          {todos.map((todo) => (
-            <li key={todo.id}>
-              <span>{todo.title}</span>
-            </li>
-          ))}
+          {todos.map((todo) => {
+            const completed = Boolean(todo.completed)
+            const busy = pendingItems.has(todo.id)
+
+            return (
+              <li key={todo.id} data-completed={completed}>
+                <label className="todo-check">
+                  <input
+                    type="checkbox"
+                    aria-label={`Complete: ${todo.title}`}
+                    checked={completed}
+                    disabled={busy}
+                    onChange={() => void changeTodo(todo, 'toggle')}
+                  />
+                  <span className={completed ? 'done' : undefined}>{todo.title}</span>
+                </label>
+                <button
+                  type="button"
+                  aria-label={`Delete: ${todo.title}`}
+                  disabled={busy}
+                  onClick={() => void changeTodo(todo, 'delete')}
+                >
+                  Delete
+                </button>
+              </li>
+            )
+          })}
         </ul>
       ) : (
         <p className="empty-todos">No todos yet. Add your first one above.</p>
