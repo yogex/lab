@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { validateDueDate } from '@/lib/dueDate'
 import { validateTitle } from '@/lib/todoTitle'
 import type { Todo } from '@/payload-types'
 
@@ -8,14 +9,16 @@ const addError = 'Could not add the todo. Try again.'
 
 interface ValidationResponse {
   errors?: {
-    data?: { errors?: { message?: unknown }[] }
+    data?: { errors?: { path?: string; message?: unknown }[] }
   }[]
 }
 
 export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
   const [todos, setTodos] = useState(initialTodos)
   const [title, setTitle] = useState('')
+  const [dueDate, setDueDate] = useState('')
   const [titleError, setTitleError] = useState('')
+  const [dueDateError, setDueDateError] = useState('')
   const [actionError, setActionError] = useState('')
   const [pending, setPending] = useState(false)
   const addInFlight = useRef(false)
@@ -32,25 +35,37 @@ export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
     if (addInFlight.current) return
 
     const result = validateTitle(title)
+    const date = validateDueDate(dueDate)
     setActionError('')
-    if (!result.ok) {
-      setTitleError(result.error)
-      return
-    }
+    setTitleError(result.ok ? '' : result.error)
+    setDueDateError(date.ok ? '' : date.error)
+    if (!result.ok || !date.ok) return
 
-    setTitleError('')
     addInFlight.current = true
     setPending(true)
     try {
       const response = await fetch('/api/todos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: result.value }),
+        body: JSON.stringify({
+          title: result.value,
+          ...(date.value ? { dueDate: date.value } : {}),
+        }),
       })
       if (response.status === 400) {
         const failure: ValidationResponse | null = await response.json().catch(() => null)
-        const message = failure?.errors?.[0]?.data?.errors?.[0]?.message
-        setTitleError(typeof message === 'string' && message.trim() ? message : addError)
+        const errors = failure?.errors?.flatMap((error) => error.data?.errors ?? []) ?? []
+        const dateMessage = errors.find((error) => error.path === 'dueDate')?.message
+        const titleMessage = errors.find((error) => error.path === 'title')?.message
+        if (typeof dateMessage === 'string' && dateMessage.trim()) {
+          setDueDateError(dateMessage)
+        }
+        if (typeof titleMessage === 'string' && titleMessage.trim()) {
+          setTitleError(titleMessage)
+        } else if (typeof dateMessage !== 'string' || !dateMessage.trim()) {
+          const message = errors[0]?.message
+          setTitleError(typeof message === 'string' && message.trim() ? message : addError)
+        }
         return
       }
       if (!response.ok) {
@@ -60,6 +75,7 @@ export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
       const { doc }: { doc: Todo } = await response.json()
       setTodos((current) => [doc, ...current])
       setTitle((current) => (current === title ? '' : current))
+      setDueDate((current) => (current === dueDate ? '' : current))
     } catch {
       setActionError(addError)
     } finally {
@@ -109,16 +125,29 @@ export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
   return (
     <div ref={root}>
       <form onSubmit={addTodo}>
-        <label htmlFor="todo-title">Title</label>
         <div className="add-todo">
-          <input
-            id="todo-title"
-            type="text"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            aria-invalid={Boolean(titleError)}
-            aria-describedby={titleError ? 'todo-title-error' : undefined}
-          />
+          <div className="todo-field todo-title-field">
+            <label htmlFor="todo-title">Title</label>
+            <input
+              id="todo-title"
+              type="text"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              aria-invalid={Boolean(titleError)}
+              aria-describedby={titleError ? 'todo-title-error' : undefined}
+            />
+          </div>
+          <div className="todo-field">
+            <label htmlFor="todo-due-date">Due date</label>
+            <input
+              id="todo-due-date"
+              type="date"
+              value={dueDate}
+              onChange={(event) => setDueDate(event.target.value)}
+              aria-invalid={Boolean(dueDateError)}
+              aria-describedby={dueDateError ? 'todo-due-date-error' : undefined}
+            />
+          </div>
           <button type="submit" disabled={pending}>
             Add
           </button>
@@ -126,6 +155,11 @@ export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
         {titleError && (
           <p id="todo-title-error" role="alert">
             {titleError}
+          </p>
+        )}
+        {dueDateError && (
+          <p id="todo-due-date-error" role="alert">
+            {dueDateError}
           </p>
         )}
       </form>
@@ -146,7 +180,12 @@ export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
                     disabled={busy}
                     onChange={() => void changeTodo(todo, 'toggle')}
                   />
-                  <span className={completed ? 'done' : undefined}>{todo.title}</span>
+                  <span className="todo-details">
+                    <span className={completed ? 'todo-title done' : 'todo-title'}>
+                      {todo.title}
+                    </span>
+                    {todo.dueDate && <time dateTime={todo.dueDate}>Due {todo.dueDate}</time>}
+                  </span>
                 </label>
                 <button
                   type="button"

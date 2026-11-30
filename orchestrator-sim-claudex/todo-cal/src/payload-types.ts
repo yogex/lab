@@ -172,6 +172,7 @@ export interface Todo {
   id: number;
   title: string;
   completed?: boolean | null;
+  dueDate?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -301,6 +302,7 @@ export interface MediaSelect<T extends boolean = true> {
 export interface TodosSelect<T extends boolean = true> {
   title?: T;
   completed?: T;
+  dueDate?: T;
   updatedAt?: T;
   createdAt?: T;
 }
