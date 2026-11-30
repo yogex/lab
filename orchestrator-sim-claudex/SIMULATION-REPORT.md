@@ -1,0 +1,147 @@
+# Simulation report: Claude Code orchestrates, Codex builds
+
+Run on 2026-11-29 and 2026-11-30 (UTC) in a Claude Code cloud session. Every claim has an ID like [C12] that matches a row in `EVIDENCE.md`. Numbers come from Archon's run history, the GitHub REST API, git or measured timestamps; anything else is labelled **estimate**, opinions **judgement**. Paths are relative to this folder.
+
+## Summary
+
+- The split worked end to end. Claude designed and orchestrated; Codex built; Archon ran every step [C3]. F1, F2 and F3 are merged into `simulation/claudex` [C1]. F4, the high-tier sign-in feature, has PR #46 open with a test checklist, as the brief requires [C2].
+- Claude cost Archon recorded for the four features was $8.28; Codex used 8.7 to 16.1 million input tokens per build, billed to the ChatGPT plan rather than per token [C4][C5]. (The all-Claude run's build engine recorded $25.29, but the two numbers measure different things and are not a like-for-like comparison.)
+- All 220 journeys passed on desktop and phone, Chromium and WebKit, with no flaky test; Lighthouse 96 to 100 [C6][C7]. No CI run failed on any feature PR [C14].
+- The orchestrator wrote no product code, specs or reviews [C26].
+- Biggest problems: the machine restarting when the session went idle [C18]; the keyword impact rule sending four non-risky questions to the owner [C10]; and F4 conflicting with F3 because features ran in parallel, which also showed that one review is not enough on high-tier work [C15][C16].
+
+## Setup used
+
+| Item | Value |
+|---|---|
+| Orchestrator | Claude Code cloud session (this one) |
+| Worker | Codex CLI 0.172.0, `gpt-6.2-sol`, ChatGPT device login, medium effort in loops (Archon ignores `effort` on loop nodes) |
+| Claude steps | Sonnet 5.5 for normal-tier spec, plan and review; Opus 5.5 for high tier; Haiku 5.5 for impact rating and triage |
+| Engine | Archon v0.17.1 release binary; Spec Kit v1.4.5 (specify, clarify); Superpowers 7.0.2 skills vendored, read by path |
+| Preflight | GO, MODE A, verifier a fresh `codex exec` session (`PREFLIGHT.md`) |
+| Environment | personal cloud environment `lab`, limited network plus OpenAI and Playwright hosts |
+| GitHub | `gh api` REST only (GraphQL refused); the forge adapter writes PR requests that the orchestrator carries out |
+
+## Division of work
+
+| Who | What |
+|---|---|
+| Claude (this session) | Harness design and code (Part A); gate answers by impact rule; carrying out PR, merge and issue requests; verification of reviewers' "cannot verify" items; report |
+| Claude nodes in Archon | Spec, clarify questions, plan (Superpowers `writing-plans`), reviews with no tools, impact rating, failure triage |
+| Codex nodes in Archon | Every build loop, fix round and address round |
+| Codex outside Archon | One run: resolving F4's merge conflicts with F3 (D30), because the harness has no conflict workflow |
+| Owner | 12 High decisions, F4 spec approval, harness and preflight decisions [C9] |
+
+Steps where the orchestrator did worker work: none in product code [C26]. It renamed F4's spec folder (a path change) so the harness would find the right spec after a merge [C24].
+
+## Timeline
+
+| Time (UTC) | Event |
+|---|---|
+| 11-29 23:29 to 11-30 00:25 | Part A: verifier lock 23:29, preflight GO 23:30, harness built, F0 smoke four paths and a resume, harness PR #37 [C19] |
+| 07:54 | Owner merged #37 |
+| 07:56 to 08:52 | F1: design 07:56 (2 questions parked for the owner), build 08:19 to 08:42, ship to 08:52, PR #43 merged [C1] |
+| 08:52 to 09:37 | F2: design 08:52, build 08:57 to 09:15, ship with one WebKit fix round to 09:37, PR #44 merged [C13] |
+| 09:30 to 13:00 | F3: design 09:30 (stacked on F2 while F2 waited on CI), build 09:43 to 10:10, ship paused at the PR gate 10:17 to 13:00 (owner questions and restarts), PR #45 merged |
+| 09:44 to 16:09 | F4: design 09:44 to 13:01 (4 owner questions, owner spec approval), build 13:01 to 14:31 (interrupted twice by machine restarts, resumed), ship 14:31, conflict with F3, re-ship 14:58 to 16:09, PR #46 open [C15][C18] |
+| 16:11 to 16:17 | Eval run: journeys, Lighthouse, history, scorecard issue #47 [C6][C7] |
+
+## Simulated decisions and approvals
+
+32 decisions are in `decisions/SIMULATED.md`: 13 High, 11 Medium, 8 Low [C8]. High decisions were parked and asked of the owner; the owner answered 12 of 13 [C9]. Four of those were High only because the keyword rule matched "delete", "accessible" or "admin" in a question about layout or UI errors [C10]. Each one cost an owner check-in that the orchestrator could have answered. Clarify steps raised 18 questions; no gap was raised during any build, so the gap path was exercised only in the F0 smoke test [C11][C19].
+
+Parked decisions now: none (`decisions/PENDING.md`).
+
+## Checks
+
+- F1 and F3 passed local checks on the first round; F2 needed one fix round for a WebKit-only failure that was caught locally, not in CI [C12][C13]. This is the class of failure that cost the Claude run 18.5 minutes in CI.
+- F4 passed on the first round before the merge with F3, and needed one fix round after it [C12].
+- No CI run failed on any feature PR [C14]. CI and local gating run the same script [C20].
+- Flaky tests: changed specs run three times locally; none flaked in the eval run [C6].
+- What slipped past checks: the open `media` access in F4 was not caught by any check; a reviewer found it [C16].
+
+## Review quality
+
+- Reviews ran in a fresh context with no tools and a pack inlined in the prompt. Every review that had fix-round test edits ruled on them [C17].
+- The orchestrator resolved reviewers' "cannot verify" items before each PR (empty-database migrations, browser projects, assertion counts) [C13][C26].
+- F4's first Opus review approved; the second, after the merge, found an important access gap that existed in both versions [C16]. **Judgement:** one review is not enough on high-tier work.
+
+## Harness friction, ranked by time lost
+
+| # | Friction | Time lost |
+|---|---|---|
+| 1 | Machine restarts while the session was idle, killing builds (F4 twice) [C18] | About 26 min of F4 build directly, plus waiting until the next check-in (**estimate**) |
+| 2 | F4 conflicted with F3; spec numbering collided [C15][C24] | About 80 min (14:49 to 16:09) for conflict resolution and the re-ship |
+| 3 | Keyword impact rule: 4 false Highs [C10] | Owner time; F1 and F3 waited on the owner (**estimate**: minutes each) |
+| 4 | F0 smoke found 7 harness bugs before Part B [C19] | Time spent in Part A, not in features |
+| 5 | Codex run outside Archon could not commit or reach localhost [C15] | Its e2e ran later in the ship workflow instead |
+
+## Eval engine: can Archon carry it?
+
+Yes. The eval is an Archon workflow: build, journeys, Lighthouse, history, scorecard, issue request [C6][C7]. Unlike the Claude run, nothing is hand-supplied: model, tokens, cost and timing per step come from Archon's history, and CI results come from the GitHub REST API [C21]. Still not possible inside Archon: opening the issue (no logged-in `gh` here, so the forge adapter hands it to the orchestrator), and cost for Codex steps (not reported by the provider).
+
+## Phone vs proper screen (judgement)
+
+- Fine from a phone: Low and Medium clarify answers, normal-tier merge decisions, reading the scorecard.
+- Needs a proper screen: F4's spec approval, the F4 test checklist, any review with security findings.
+
+## Top 5 changes before using this on a real startup
+
+1. **Keep the session alive while builds run.**
+   - Before: the machine restarted when the session went idle; detached processes died [C18].
+   - After: the orchestrator always waits in the foreground (or a host that doesn't sleep, such as the WSL laptop) and resumes from Archon's history on start.
+   - Why: unattended runs only work if the machine stays up.
+2. **Fix the impact keyword rule.**
+   - Before: substring matches ("accessible" for "access"), and a High could never be lowered [C10].
+   - After: whole-word matches, and a keyword hit goes to a second model check that may confirm it as Low with a logged reason.
+   - Why: four owner interruptions in four features were noise.
+3. **Run features in order, or rebase stacked branches automatically.**
+   - Before: F4 started early and conflicted with F3; spec numbers collided [C15][C24].
+   - After: a conflict workflow (merge base, Codex resolves, fresh ship) and spec folders found from the feature's own state.
+   - Why: parallel work saved time on F3 but cost about 80 minutes on F4.
+4. **Two independent reviews on high-tier work.**
+   - Before: F4's first review approved an access gap [C16].
+   - After: two reviews before a high-tier PR, one on each model family.
+   - Why: the second review caught it.
+5. **Make the conflict and gap paths first-class.**
+   - Before: conflicts were resolved by a Codex run outside Archon [C15]; the gap path was only proven on the fixture [C11].
+   - After: a `claudex-conflict` workflow, and a gap smoke test in CI.
+   - Why: these are the paths an unattended run hits least and fails worst.
+
+## Screenshots
+
+Taken after the features were built, on Chromium only, with sample data and throwaway users [C22]. F1 to F3 at integration commit `8386916`; F4 at its PR head `c651534`. Manifests with sha256 sums are in `evidence/screenshots/`.
+
+| Desktop | Phone |
+|---|---|
+| <img src="evidence/screenshots/f1-list-desktop.png" width="430" alt="Todo list on desktop"> | <img src="evidence/screenshots/f1-list-phone.png" width="200" alt="Todo list on a phone"> |
+| <img src="evidence/screenshots/f2-calendar-desktop.png" width="430" alt="December 2026 calendar on desktop with titles in cells"> | <img src="evidence/screenshots/f2-calendar-phone.png" width="200" alt="December 2026 calendar on a phone with counts in cells"> |
+
+<img src="evidence/screenshots/f3-calendar-phone-day-panel.png" width="200" alt="Phone calendar with the panel for 1 December listing Pay rent">
+
+F4: signed-out redirect, user A sees only A's todos, user B sees none of them:
+
+| Desktop | Phone |
+|---|---|
+| <img src="evidence/screenshots/f4-signed-out-redirect-to-sign-in-desktop.png" width="430" alt="Sign-in page"> | <img src="evidence/screenshots/f4-signed-out-redirect-to-sign-in-phone.png" width="200" alt="Sign-in page on a phone"> |
+| <img src="evidence/screenshots/f4-user-a-sees-own-todos-desktop.png" width="430" alt="User A sees three todos"> | <img src="evidence/screenshots/f4-user-b-sees-none-phone.png" width="200" alt="User B sees no todos"> |
+
+API checks as user B against A's todo [C23]:
+
+| Request | Result |
+|---|---|
+| B lists `/api/todos` | 200 |
+| B reads A's todo by id | 404 |
+| B updates A's todo | 404 |
+| B deletes A's todo | 404 |
+| B creates a todo with `owner: 1` | 201; the stored owner is B |
+| Signed out, list `/api/todos` | 403 |
+| A reads own todo afterwards | 200, unchanged |
+
+## Verification
+
+Pending: the verifier runs next as a fresh `codex exec` with `verification/VERIFIER_PROMPT.md` as its only prompt.
+
+## Author's response
+
+Pending the verifier's findings.
