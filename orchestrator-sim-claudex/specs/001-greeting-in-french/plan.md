@@ -36,15 +36,15 @@
 - Consumes: nothing.
 - Produces: `greet(name: string, lang?: string | null): string` exported from `src/greet.mjs`. Task 2 calls it as `greet(name, lang)`.
 
-- [ ] **Step 1: Add failing tests** to `test/unit/greet.test.mjs` (keep the existing test):
+- [x] **Step 1: Add failing tests** to `test/unit/greet.test.mjs` (keep the existing test):
   - `greet says bonjour in French` (AC1): `greet('Ada', 'fr') === 'Bonjour, Ada!'`
   - `greet defaults to English without lang` (AC2): `greet('Ada') === 'Hello, Ada!'` and `greet('Ada', null) === 'Hello, Ada!'`
   - `greet falls back to English for unknown lang` (AC3): for each of `'xx'`, `''`, `'FR'`, `' fr'`, `'en'` the result is `'Hello, Ada!'`
   - `greet ignores inherited object keys as lang` (AC3): for each of `'constructor'`, `'__proto__'`, `'toString'`, `'hasOwnProperty'` the result is `'Hello, Ada!'`
-- [ ] **Step 2: Run** `npm run -s test:unit`. Expected: the French test and the prototype-key tests FAIL; the rest pass.
-- [ ] **Step 3: Implement** `greet(name, lang)` in `src/greet.mjs`: a module-level `Map` of `fr` → `Bonjour`, `en` → `Hello`; look up `lang` with `Map.get` (no plain-object lookup), default to `Hello`; return `` `${word}, ${name}!` ``.
-- [ ] **Step 4: Run** `npm run -s typecheck && npm run -s lint && npm run -s test:unit`. Expected: all PASS.
-- [ ] **Step 5: Commit** `git add src/greet.mjs test/unit/greet.test.mjs && git commit -m "feat: greet supports French"`
+- [x] **Step 2: Run** `npm run -s test:unit`. Expected: the French test and the prototype-key tests FAIL; the rest pass.
+- [x] **Step 3: Implement** `greet(name, lang)` in `src/greet.mjs`: a module-level `Map` of `fr` → `Bonjour`, `en` → `Hello`; look up `lang` with `Map.get` (no plain-object lookup), default to `Hello`; return `` `${word}, ${name}!` ``.
+- [x] **Step 4: Run** `npm run -s typecheck && npm run -s lint && npm run -s test:unit`. Expected: all PASS.
+- [x] **Step 5: Commit** `git add src/greet.mjs test/unit/greet.test.mjs && git commit -m "feat: greet supports French"`
 
 ### Task 2: `/greet` passes `lang` through (AC1, AC2, AC3)
 
@@ -56,7 +56,7 @@
 - Consumes: `greet(name: string, lang?: string | null): string` from Task 1.
 - Produces: `GET /greet?name=<n>&lang=<l>` responding 200 `text/plain`.
 
-- [ ] **Step 1: Add failing tests** to `test/e2e/server.test.mjs` (keep the existing test). Each starts the server with `start()`, fetches, asserts status 200 and body, and closes the server (use `try/finally`). Add a small helper `get(path)` in the test file to avoid repetition.
+- [x] **Step 1: Add failing tests** to `test/e2e/server.test.mjs` (keep the existing test). Each starts the server with `start()`, fetches, asserts status 200 and body, and closes the server (use `try/finally`). Add a small helper `get(path)` in the test file to avoid repetition.
   - `GET /greet?name=Ada&lang=fr` → `Bonjour, Ada!` (AC1)
   - `GET /greet?name=Ada` → `Hello, Ada!` (AC2)
   - `GET /greet?name=Ada&lang=xx` → `Hello, Ada!`; also `lang=` (empty) and `lang=FR` and `lang=%20fr` → `Hello, Ada!` (AC3)
@@ -64,10 +64,10 @@
   - `GET /greet?name=Ada&lang=fr&lang=en` → `Bonjour, Ada!`
   - `GET /greet?name=%C3%89lodie&lang=fr` → `Bonjour, Élodie!`
   - `GET /greet?name=Ada&lang=__proto__` → `Hello, Ada!`
-- [ ] **Step 2: Run** `npm run -s test:e2e`. Expected: the French tests FAIL (server ignores `lang`).
-- [ ] **Step 3: Modify** the `/greet` handler in `src/server.mjs` to call `greet(url.searchParams.get('name') || 'world', url.searchParams.get('lang'))`. Nothing else changes.
-- [ ] **Step 4: Run** the full set: `npm run -s typecheck && npm run -s lint && npm run -s test:unit && npm run -s build && npm run -s test:e2e`. Expected: all PASS. Then run `node --test 'test/e2e/*.test.mjs'` three times; all must pass every time (no flakiness).
-- [ ] **Step 5: Commit** `git add src/server.mjs test/e2e/server.test.mjs && git commit -m "feat: /greet accepts lang=fr"`
+- [x] **Step 2: Run** `npm run -s test:e2e`. Expected: the French tests FAIL (server ignores `lang`).
+- [x] **Step 3: Modify** the `/greet` handler in `src/server.mjs` to call `greet(url.searchParams.get('name') || 'world', url.searchParams.get('lang'))`. Nothing else changes.
+- [x] **Step 4: Run** the full set: `npm run -s typecheck && npm run -s lint && npm run -s test:unit && npm run -s build && npm run -s test:e2e`. Expected: all PASS. Then run `node --test 'test/e2e/*.test.mjs'` three times; all must pass every time (no flakiness).
+- [x] **Step 5: Commit** `git add src/server.mjs test/e2e/server.test.mjs && git commit -m "feat: /greet accepts lang=fr"`
 
 ---
 
