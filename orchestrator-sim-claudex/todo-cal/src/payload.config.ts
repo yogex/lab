@@ -35,4 +35,18 @@ export default buildConfig({
   }),
   sharp,
   plugins: [],
+}).then((config) => {
+  // Payload adds document locks during sanitization and grants access by auth collection.
+  // Public accounts share the admin auth collection, so the lock API needs its own denial.
+  const documentLocks = config.collections.find(({ slug }) => slug === 'payload-locked-documents')
+  if (documentLocks) {
+    documentLocks.access = {
+      ...documentLocks.access,
+      create: () => false,
+      read: () => false,
+      update: () => false,
+      delete: () => false,
+    }
+  }
+  return config
 })

@@ -74,6 +74,27 @@ test('the API refuses password recovery and account unlock', async () => {
   expect((await signedIn.post('/api/users/unlock', { data: { email: userA.email } })).status()).toBe(403)
 })
 
+test('ordinary accounts cannot read or write admin document locks', async () => {
+  const path = '/api/payload-locked-documents'
+  const payload = await getPayload({ config })
+  const lock = await payload.create({
+    collection: 'payload-locked-documents',
+    data: { globalSlug: 'test-lock', user: { relationTo: 'users', value: a.id } },
+    overrideAccess: true,
+  })
+
+  try {
+    expect((await signedIn.get(path)).status()).toBe(403)
+    expect((await signedIn.post(path, {
+      data: { globalSlug: 'another-lock', user: { relationTo: 'users', value: b.id } },
+    })).status()).toBe(403)
+    expect((await signedIn.patch(`${path}/${lock.id}`, { data: { globalSlug: 'changed-lock' } })).status()).toBe(403)
+    expect((await signedIn.delete(`${path}/${lock.id}`)).status()).toBe(403)
+  } finally {
+    await payload.delete({ collection: 'payload-locked-documents', id: lock.id, overrideAccess: true })
+  }
+})
+
 test('wrong password, unknown email and a locked account get identical login errors', async () => {
   const wrong = 'wrong-password'
   const invalid = await guest.post('/api/users/login', { data: { ...userA, password: wrong } })
