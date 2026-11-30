@@ -239,12 +239,12 @@ Serves AC3 and AC6; FR-005, FR-009 and FR-012; SC-002, SC-005 and SC-006; Review
 - Consumes: `seedTodos` and `seedLegacyTodos` (Task 4); `signIn`, `resetAccounts`, `createAccount`, `userA` and `userB` (Tasks 2 and 3).
 - Produces: in `TodoApp`, a 401 or 403 response to add, toggle or delete calls `window.location.assign('/sign-in')` instead of showing the error message.
 
-- [ ] **Step 1: Write the failing e2e test.** In `own-todos.e2e.spec.ts`, call `resetAccounts()` and fix the clock with `page.clock.setFixedTime(new Date(2026, 11, 15, 12))`. Cover these cases:
+- [x] **Step 1: Write the failing e2e test.** In `own-todos.e2e.spec.ts`, call `resetAccounts()` and fix the clock with `page.clock.setFixedTime(new Date(2026, 11, 15, 12))`. Cover these cases:
   - (a) A signs up through the UI at `/sign-up` and adds `Alice list item` with Due date `2026-12-05`. A clicks `Sign out`. B signs up and adds `Bob list item` with `2026-12-05`. On `/`, B sees `Bob list item` but not `Alice list item`. On `/calendar?month=2026-12`, the cell `/^5 December 2026\b/` holds exactly `['Bob list item']`. B signs out and A signs in through the form: the list and the calendar cell each hold only `Alice list item`.
   - (b) A legacy todo from `seedLegacyTodos([{ title: 'Legacy todo', dueDate: '2026-12-05' }])` is absent from `/` and from `/calendar?month=2026-12` for a signed-in A.
   - (c) A in `page` and a second page from the same context both open `/`, and seeded `Shared tab todo` is visible in both. Click `Sign out` in the first page. In the second page, toggle `Shared tab todo`'s checkbox: it ends at URL `/sign-in`. Signing in again as A shows `Shared tab todo` still incomplete.
   - (d) A signed in on `/` with `Alice list item`: `goto('/calendar?month=2026-12')`, click `Sign out`, then `page.goBack()`. Expect URL `/sign-in` and `getByText('Alice list item')` count 0.
-- [ ] **Step 2: Run** `pnpm build && pnpm test:e2e tests/e2e/own-todos.e2e.spec.ts`. Expected: FAIL on case (c): the second tab shows `Could not update the todo.` and stays on `/`.
-- [ ] **Step 3: Implement** the 401/403 redirect in `TodoApp.tsx` for add, toggle and delete per the Interfaces block. Every other error keeps its existing message.
-- [ ] **Step 4: Run** the full suite: `pnpm typecheck && pnpm lint && pnpm migrate && pnpm test:unit && pnpm build && pnpm test:e2e`, then `pnpm exec playwright test --repeat-each=3`. Expected: all PASS at desktop and phone on Chromium and WebKit, with no flakes across the repeats.
-- [ ] **Step 5: Mark this task's boxes `- [x]` and commit:** `git add todo-cal/src todo-cal/tests && git commit -m "test(todos): two-user journeys, legacy and cross-tab sign-out"`
+- [x] **Step 2: Run** `pnpm build && pnpm test:e2e tests/e2e/own-todos.e2e.spec.ts`. Expected: FAIL on case (c): the second tab shows `Could not update the todo.` and stays on `/`.
+- [x] **Step 3: Implement** the 401/403 redirect in `TodoApp.tsx` for add, toggle and delete per the Interfaces block. Every other error keeps its existing message.
+- [x] **Step 4: Run** the full suite: `pnpm typecheck && pnpm lint && pnpm migrate && pnpm test:unit && pnpm build && pnpm test:e2e`, then `pnpm exec playwright test --repeat-each=3`. Expected: all PASS at desktop and phone on Chromium and WebKit, with no flakes across the repeats.
+- [x] **Step 5: Mark this task's boxes `- [x]` and commit:** `git add todo-cal/src todo-cal/tests && git commit -m "test(todos): two-user journeys, legacy and cross-tab sign-out"`
