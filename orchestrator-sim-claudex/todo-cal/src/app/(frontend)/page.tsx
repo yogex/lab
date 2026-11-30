@@ -17,7 +17,10 @@ export default async function HomePage() {
   return (
     <section className="todo-page">
       <h1>Todos</h1>
-      <div className="page-links"><Link href="/calendar">Calendar</Link></div>
+      <div className="page-links">
+        {/* Calendar prefetch can race with a page reload in WebKit. */}
+        <Link href="/calendar" prefetch={false}>Calendar</Link>
+      </div>
       <TodoApp initialTodos={docs} />
     </section>
   )
