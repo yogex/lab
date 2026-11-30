@@ -28,7 +28,7 @@ nodes:
       max_iterations: 8
       until_bash: |
         d=$setup.output.spec_dir
-        git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "build: $(grep -m1 -o '^\s*- \[x\].*' "$d/plan.md" | tail -c 70)"
+        git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "build: $(basename "$d"), $(grep -c '^\s*- \[x\]' "$d/plan.md") tasks done"
         new=$(comm -13 "$ARTIFACTS_DIR/gaps-before.txt" <(ls "$d/gaps"))
         [ -n "$new" ] && exit 0
         ! grep -q '^\s*- \[ \]' "$d/plan.md"

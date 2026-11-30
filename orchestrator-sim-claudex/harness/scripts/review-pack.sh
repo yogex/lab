@@ -7,6 +7,7 @@ rm -rf "$out"; mkdir -p "$out"; spec="$(latest_spec)"
 cp "$issue" "$out/issue.md"; cp "$checks" "$out/checks.json"
 for f in spec.md plan.md decisions.md; do [ -f "$spec/$f" ] && cp "$spec/$f" "$out/$f"; done
 excl=(); while IFS= read -r l; do excl+=(":(exclude,top)$l"); done < <(cfg ".lockfiles[]" | sed "s#^#$(git rev-parse --show-prefix)#")
+excl+=(":(exclude)state")  # harness bookkeeping, not part of the change
 git diff "origin/$BASE_BRANCH...HEAD" -- . "${excl[@]}" > "$out/diff.patch"
 # Test files changed by fix or address rounds: the reviewer must rule on each.
 if [ -n "$fixbase" ]; then
