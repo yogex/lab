@@ -94,5 +94,16 @@
         "high": "high"
       }
     }
+  },
+  "eval": {
+    "pages": [
+      "/",
+      "/calendar"
+    ],
+    "port": 3300,
+    "start": "pnpm start -p 3300",
+    "journeys": "pnpm test:e2e",
+    "journeys_report": "test-results/e2e.json",
+    "since": "2026-11-30 07:00"
   }
 }

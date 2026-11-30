@@ -87,5 +87,12 @@
         "high": "high"
       }
     }
+  },
+  "eval": {
+    "pages": [],
+    "port": 3301,
+    "start": "node -e \"\"",
+    "journeys": "npm run -s test:e2e",
+    "journeys_report": null
   }
 }

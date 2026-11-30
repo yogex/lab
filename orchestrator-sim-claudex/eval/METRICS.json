@@ -1,0 +1,204 @@
+{
+ "agent": "codex",
+ "orchestrator": "claude",
+ "preflight": {
+  "result": "GO",
+  "mode": "A",
+  "verifier_method": "new session",
+  "runs_from_folder": "yes"
+ },
+ "features": [
+  {
+   "id": "F1",
+   "issue": 38,
+   "tier": "normal",
+   "pr": 43,
+   "merged": true,
+   "archon_runs": 3,
+   "steps_run": 27,
+   "fix_rounds": 0,
+   "review_rounds": 1,
+   "failed_local_check_runs": 0,
+   "failed_ci_runs": 0,
+   "active_min": 28.4,
+   "wall_min": 55.9,
+   "cost_usd": 0.86,
+   "first_run_clean": true,
+   "tests_passed": null,
+   "gaps_at_clarify": 4,
+   "by_model": {
+    "claude-sonnet-5-5": {
+     "input": 632956,
+     "output": 21957,
+     "cost_usd": 0.86,
+     "steps": 5
+    },
+    "claude-haiku-5-5": {
+     "input": 9122,
+     "output": 793,
+     "cost_usd": 0.0,
+     "steps": 1
+    },
+    "gpt-6.2-sol": {
+     "input": 8721171,
+     "output": 41428,
+     "cost_usd": 0.0,
+     "steps": 1
+    }
+   }
+  },
+  {
+   "id": "F2",
+   "issue": 39,
+   "tier": "normal",
+   "pr": 44,
+   "merged": true,
+   "archon_runs": 3,
+   "steps_run": 29,
+   "fix_rounds": 1,
+   "review_rounds": 1,
+   "failed_local_check_runs": 1,
+   "failed_ci_runs": 0,
+   "active_min": 35.1,
+   "wall_min": 44.3,
+   "cost_usd": 0.88,
+   "first_run_clean": false,
+   "tests_passed": null,
+   "gaps_at_clarify": 5,
+   "by_model": {
+    "claude-sonnet-5-5": {
+     "input": 702410,
+     "output": 26322,
+     "cost_usd": 0.88,
+     "steps": 5
+    },
+    "claude-haiku-5-5": {
+     "input": 38900,
+     "output": 1565,
+     "cost_usd": 0.01,
+     "steps": 2
+    },
+    "gpt-6.2-sol": {
+     "input": 9855263,
+     "output": 36141,
+     "cost_usd": 0.0,
+     "steps": 2
+    }
+   }
+  },
+  {
+   "id": "F3",
+   "issue": 40,
+   "tier": "normal",
+   "pr": 45,
+   "merged": true,
+   "archon_runs": 3,
+   "steps_run": 27,
+   "fix_rounds": 0,
+   "review_rounds": 1,
+   "failed_local_check_runs": 0,
+   "failed_ci_runs": 0,
+   "active_min": 35.7,
+   "wall_min": 210.2,
+   "cost_usd": 0.83,
+   "first_run_clean": true,
+   "tests_passed": null,
+   "gaps_at_clarify": 5,
+   "by_model": {
+    "claude-haiku-5-5": {
+     "input": 9515,
+     "output": 1090,
+     "cost_usd": 0.0,
+     "steps": 1
+    },
+    "claude-sonnet-5-5": {
+     "input": 689283,
+     "output": 27764,
+     "cost_usd": 0.83,
+     "steps": 5
+    },
+    "gpt-6.2-sol": {
+     "input": 11329312,
+     "output": 26481,
+     "cost_usd": 0.0,
+     "steps": 1
+    }
+   }
+  },
+  {
+   "id": "F4",
+   "issue": 41,
+   "tier": "high",
+   "pr": 46,
+   "merged": false,
+   "archon_runs": 4,
+   "steps_run": 38,
+   "fix_rounds": 1,
+   "review_rounds": 3,
+   "failed_local_check_runs": 1,
+   "failed_ci_runs": 0,
+   "active_min": 130.7,
+   "wall_min": 314.4,
+   "cost_usd": 5.71,
+   "first_run_clean": false,
+   "tests_passed": null,
+   "gaps_at_clarify": 4,
+   "by_model": {
+    "claude-opus-5-5": {
+     "input": 2311186,
+     "output": 86540,
+     "cost_usd": 5.7,
+     "steps": 7
+    },
+    "claude-haiku-5-5": {
+     "input": 48363,
+     "output": 1792,
+     "cost_usd": 0.01,
+     "steps": 2
+    },
+    "gpt-6.2-sol": {
+     "input": 22349530,
+     "output": 73028,
+     "cost_usd": 0.0,
+     "steps": 3
+    }
+   }
+  }
+ ],
+ "eval": {
+  "journeys_passed": 220,
+  "journeys_total": 220,
+  "journeys_flaky": 0,
+  "lighthouse": [
+   {
+    "page": "/",
+    "form": "mobile",
+    "perf": 98,
+    "a11y": 100,
+    "best_practices": 96
+   },
+   {
+    "page": "/",
+    "form": "desktop",
+    "perf": 100,
+    "a11y": 100,
+    "best_practices": 96
+   },
+   {
+    "page": "/calendar",
+    "form": "mobile",
+    "perf": 99,
+    "a11y": 100,
+    "best_practices": 96
+   },
+   {
+    "page": "/calendar",
+    "form": "desktop",
+    "perf": 100,
+    "a11y": 100,
+    "best_practices": 96
+   }
+  ]
+ },
+ "run": {}
+}

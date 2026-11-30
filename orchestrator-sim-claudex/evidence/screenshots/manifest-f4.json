@@ -1,0 +1,33 @@
+{
+  "mode": "f4",
+  "takenAt": "2026-11-30T16:19:15.376Z",
+  "appCommit": "c651534f4eaec4bcc60f16e78a79105d7e019701",
+  "port": 3520,
+  "shots": [
+    {
+      "file": "f4-signed-out-redirect-to-sign-in-desktop.png",
+      "bytes": 15663,
+      "sha256": "b6c03e317d6cf9a064d36a7b0e9622f69263a0f2134a814a3b0de5257e091063"
+    },
+    {
+      "file": "f4-signed-out-redirect-to-sign-in-phone.png",
+      "bytes": 43342,
+      "sha256": "236ae123017a38e23a08fcd1a11f9572f363812ad87cd87cc48a4349e9e249ce"
+    },
+    {
+      "file": "f4-user-a-sees-own-todos-desktop.png",
+      "bytes": 33474,
+      "sha256": "acb9345e9e1bf706d32c14725d695048496ab31bef0da6f56e10e85a1deb22bc"
+    },
+    {
+      "file": "f4-user-b-sees-none-of-as-todos-desktop.png",
+      "bytes": 21912,
+      "sha256": "1ecdf29a0fafe5bb32b6fd9bb019e353e62b2e61a6b2e7034d76fac0e070d8fb"
+    },
+    {
+      "file": "f4-user-b-sees-none-phone.png",
+      "bytes": 63719,
+      "sha256": "d0ed9cad0cfce6bd84d062f5c91946f68d06972355539e863a29a7af38394300"
+    }
+  ]
+}

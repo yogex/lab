@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-11-30T16:19:12.789Z",
+  "checks": [
+    {
+      "name": "B GET /api/todos (list)",
+      "status": 200,
+      "totalDocs": 0
+    },
+    {
+      "name": "B GET A's todo by id",
+      "status": 404
+    },
+    {
+      "name": "B PATCH A's todo",
+      "status": 404
+    },
+    {
+      "name": "B DELETE A's todo",
+      "status": 404
+    },
+    {
+      "name": "B POST todo with client-supplied owner (owner: 1)",
+      "status": 201,
+      "storedOwnerId": 2,
+      "bUserId": 2,
+      "ownerIsB": true,
+      "suppliedOwnerIgnored": true
+    },
+    {
+      "name": "Signed-out GET /api/todos",
+      "status": 403
+    },
+    {
+      "name": "A GET own todo afterwards (still exists, title unchanged)",
+      "status": 200,
+      "title": "A: pay rent"
+    }
+  ]
+}
