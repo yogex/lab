@@ -7,7 +7,7 @@ test('greet says hello', () => {
 })
 
 test('greet says bonjour in French', () => {
-  assert.ok(greet('Ada', 'fr'))
+  assert.equal(greet('Ada', 'fr'), 'Bonjour, Ada!')
 })
 
 test('greet defaults to English without lang', () => {
