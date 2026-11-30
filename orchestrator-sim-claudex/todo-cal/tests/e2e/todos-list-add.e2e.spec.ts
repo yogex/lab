@@ -174,3 +174,47 @@ test('REST rejects whitespace-only and overlong titles without storing them', as
   expect(response.ok()).toBe(true)
   expect((await response.json()).totalDocs).toBe(0)
 })
+
+test('server rejection shows inline error and stores nothing', async ({ page, request }) => {
+  await page.route('**/api/todos', (route) => route.fulfill({
+    status: 400,
+    json: {
+      errors: [{
+        name: 'ValidationError',
+        data: { errors: [{ path: 'title', message: 'Title is required.' }] },
+        message: 'The following field is invalid: title',
+      }],
+    },
+  }))
+
+  const title = page.getByLabel('Title', { exact: true })
+  await title.fill('Valid')
+  await title.press('Enter')
+
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('Title is required.')
+  await expect(title).toHaveAttribute('aria-invalid', 'true')
+  await expect(title).toHaveAccessibleDescription('Title is required.')
+  await expect(page.getByRole('listitem')).toHaveCount(0)
+
+  const response = await request.get('/api/todos')
+  expect(response.ok()).toBe(true)
+  expect((await response.json()).totalDocs).toBe(0)
+})
+
+test('shows an inline fallback when the server omits validation details', async ({ page }) => {
+  await page.route('**/api/todos', (route) => route.fulfill({
+    status: 400,
+    json: { errors: [{ message: 'The following field is invalid: Title' }] },
+  }))
+
+  const title = page.getByLabel('Title', { exact: true })
+  await title.fill('Valid')
+  await title.press('Enter')
+
+  const message = 'Could not add the todo. Try again.'
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(message)
+  await expect(title).toHaveAttribute('aria-invalid', 'true')
+  await expect(title).toHaveAccessibleDescription(message)
+  await expect(title).toHaveValue('Valid')
+  await expect(page.getByRole('listitem')).toHaveCount(0)
+})

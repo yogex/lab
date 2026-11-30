@@ -65,7 +65,7 @@ Serves AC1; FR-001, FR-002, FR-008, FR-013, FR-014.
 - [x] **Step 2: Run** `pnpm test:unit` — Expected: FAIL (unknown collection `todos`).
 - [x] **Step 3: Implement** `src/collections/Todos.ts` per Interfaces and register it in `payload.config.ts`.
 - [x] **Step 4: Create the migration:** run `pnpm payload migrate:create todos`; confirm it creates the `todos` table and adds the `todos_id` column to `payload_locked_documents_rels`; run `pnpm generate:types`.
-- [x] (n/a: deleting the existing database) **Step 5: Verify against an empty database:** delete `data/dev.db*` (the throwaway local DB, not committed), run `pnpm migrate`, then `pnpm test:unit` — Expected: migration applies cleanly, tests PASS. Then run `pnpm typecheck && pnpm lint` — Expected: no errors. Verified with a fresh isolated SQLite file.
+- [x] (n/a: builder instructions protect existing `.db` files) **Step 5: Verify against an empty database:** delete `data/dev.db*` (the throwaway local DB, not committed), run `pnpm migrate`, then `pnpm test:unit` — Expected: migration applies cleanly, tests PASS. Then run `pnpm typecheck && pnpm lint` — Expected: no errors. Verified with a fresh isolated SQLite file.
 - [x] **Step 6: Mark boxes `- [x]` and commit** `git add todo-cal/src todo-cal/tests && git commit -m "feat(todos): collection and migration"`
 
 ### Task 3: E2E harness for a shared database
@@ -147,8 +147,8 @@ Serves AC3, FR-007, FR-008, FR-009a, FR-014.
 - Consumes: Task 4 add handler.
 - Produces: when `POST /api/todos` returns 400, the add handler shows the title error inline (same `role="alert"` linked to the input via `aria-describedby`) instead of the generic action error; the list is unchanged.
 
-- [ ] **Step 1: Write the failing test** `server rejection shows inline error and stores nothing`: bypass client validation by stubbing `**/api/todos` POST with `status: 400` and body `{"errors":[{"name":"ValidationError","data":{"errors":[{"path":"title","message":"Title is required."}]},"message":"The following field is invalid: title"}]}`; submit `Valid` → alert contains "Title is required.", input has `aria-invalid="true"`, listitem count unchanged.
-- [ ] **Step 2: Run** `pnpm build && pnpm test:e2e` — Expected: FAIL.
-- [ ] **Step 3: Implement** parsing of the 400 body (`errors[0].data.errors[0].message`) into `titleError`, falling back to "Could not add the todo. Try again." when absent.
-- [ ] **Step 4: Run** the full check: `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build && pnpm test:e2e` — Expected: all PASS.
-- [ ] **Step 5: Mark boxes `- [x]` and commit** `git add todo-cal && git commit -m "feat(todos): show server title rejection inline"`
+- [x] **Step 1: Write the failing test** `server rejection shows inline error and stores nothing`: bypass client validation by stubbing `**/api/todos` POST with `status: 400` and body `{"errors":[{"name":"ValidationError","data":{"errors":[{"path":"title","message":"Title is required."}]},"message":"The following field is invalid: title"}]}`; submit `Valid` → alert contains "Title is required.", input has `aria-invalid="true"`, listitem count unchanged.
+- [x] **Step 2: Run** `pnpm build && pnpm test:e2e` — Expected: FAIL.
+- [x] **Step 3: Implement** parsing of the 400 body (`errors[0].data.errors[0].message`) into `titleError`, falling back to "Could not add the todo. Try again." when absent.
+- [x] **Step 4: Run** the full check: `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build && pnpm test:e2e` — Expected: all PASS.
+- [x] **Step 5: Mark boxes `- [x]` and commit** `git add todo-cal && git commit -m "feat(todos): show server title rejection inline"`

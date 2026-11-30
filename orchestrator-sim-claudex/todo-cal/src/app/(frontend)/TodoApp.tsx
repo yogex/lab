@@ -6,6 +6,12 @@ import type { Todo } from '@/payload-types'
 
 const addError = 'Could not add the todo. Try again.'
 
+interface ValidationResponse {
+  errors?: {
+    data?: { errors?: { message?: unknown }[] }
+  }[]
+}
+
 export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
   const [todos, setTodos] = useState(initialTodos)
   const [title, setTitle] = useState('')
@@ -41,6 +47,12 @@ export function TodoApp({ initialTodos }: { initialTodos: Todo[] }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: result.value }),
       })
+      if (response.status === 400) {
+        const failure: ValidationResponse | null = await response.json().catch(() => null)
+        const message = failure?.errors?.[0]?.data?.errors?.[0]?.message
+        setTitleError(typeof message === 'string' && message.trim() ? message : addError)
+        return
+      }
       if (!response.ok) {
         setActionError(addError)
         return
