@@ -1,6 +1,6 @@
 {
  "source": "/root/.archon/archon.db",
- "generated_at": "2026-11-30T16:17:13.376414+00:00",
+ "generated_at": "2026-11-30T21:02:21.699408+00:00",
  "features": [
   {
    "id": "F1",
@@ -180,34 +180,34 @@
    "id": "F4",
    "issue": 41,
    "tier": "high",
-   "archon_runs": 4,
-   "steps_run": 38,
-   "fix_rounds": 1,
-   "review_rounds": 3,
+   "archon_runs": 7,
+   "steps_run": 59,
+   "fix_rounds": 2,
+   "review_rounds": 4,
    "failed_local_check_runs": 1,
-   "active_min": 130.7,
-   "wall_min": 314.4,
-   "cost_usd": 5.71,
+   "active_min": 168.0,
+   "wall_min": 668.5,
+   "cost_usd": 6.71,
    "gaps_at_clarify": 4,
-   "runs_failed_or_cancelled": 1,
+   "runs_failed_or_cancelled": 2,
    "by_model": {
     "claude-opus-5-5": {
-     "input": 2311186,
-     "output": 86540,
-     "cost_usd": 5.7,
-     "steps": 7
+     "input": 2506735,
+     "output": 96305,
+     "cost_usd": 6.7,
+     "steps": 8
     },
     "claude-haiku-5-5": {
-     "input": 48363,
-     "output": 1792,
+     "input": 63640,
+     "output": 2930,
      "cost_usd": 0.01,
-     "steps": 2
+     "steps": 3
     },
     "gpt-6.2-sol": {
-     "input": 22349530,
-     "output": 73028,
+     "input": 23426754,
+     "output": 84156,
      "cost_usd": 0.0,
-     "steps": 3
+     "steps": 4
     }
    },
    "runs": [
@@ -235,9 +235,30 @@
     {
      "run": "cde14045-a98e-4203-b1e0-8b5807f64e7f",
      "workflow": "claudex-ship-high",
-     "status": "paused",
+     "status": "completed",
      "started": "2026-11-30 14:58:36",
-     "completed": null
+     "completed": "2026-11-30 16:33:10"
+    },
+    {
+     "run": "fe5eac1b-b65e-4e55-ab1e-bc07dc358a87",
+     "workflow": "claudex-cifix-high",
+     "status": "completed",
+     "started": "2026-11-30 19:38:50",
+     "completed": "2026-11-30 20:19:14"
+    },
+    {
+     "run": "0d0c8cd6-6e56-4af5-8cde-10b8e0c8faf6",
+     "workflow": "claudex-ship-high",
+     "status": "cancelled",
+     "started": "2026-11-30 19:59:37",
+     "completed": "2026-11-30 19:59:37"
+    },
+    {
+     "run": "6a869546-22ef-439e-b637-cc8065346d42",
+     "workflow": "claudex-ship-high",
+     "status": "completed",
+     "started": "2026-11-30 20:19:21",
+     "completed": "2026-11-30 20:52:36"
     }
    ]
   }
