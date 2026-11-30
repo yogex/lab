@@ -32,10 +32,10 @@ for (const { timezoneId, clock, currentMonth, currentLabel, today } of scenarios
 
     test.beforeEach(async ({ page }) => {
       await resetAccounts()
-      await createAccount(userA)
+      const owner = await createAccount(userA)
       await signIn(page, userA)
       await resetTodos()
-      await seedTodos([
+      await seedTodos(owner, [
         { title: 'Pay rent', dueDate: '2026-12-05' },
         { title: 'New year', dueDate: '2027-01-10' },
       ])

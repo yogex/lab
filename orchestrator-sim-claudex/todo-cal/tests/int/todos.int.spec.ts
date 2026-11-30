@@ -1,12 +1,17 @@
 import { getPayload, type Payload } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import config from '@/payload.config'
+import type { User } from '@/payload-types'
+import { createAccount, resetAccounts, userA } from '../helpers/accounts'
 
 let payload: Payload
+let user: User
 
 describe('todos collection', () => {
   beforeAll(async () => {
     payload = await getPayload({ config })
+    await resetAccounts()
+    user = await createAccount(userA)
   })
 
   beforeEach(async () => {
@@ -14,12 +19,12 @@ describe('todos collection', () => {
   })
 
   async function createTodo(title: string) {
-    return payload.create({ collection: 'todos', data: { title }, overrideAccess: false })
+    return payload.create({ collection: 'todos', data: { title }, user, overrideAccess: false })
   }
 
   it('stores a trimmed title and defaults to incomplete', async () => {
     const { id } = await createTodo(' \tBuy  milk\n ')
-    const stored = await payload.findByID({ collection: 'todos', id, overrideAccess: false })
+    const stored = await payload.findByID({ collection: 'todos', id, user, overrideAccess: false })
     expect(stored).toMatchObject({ title: 'Buy  milk', completed: false })
   })
 
@@ -67,6 +72,7 @@ describe('todos collection', () => {
       collection: 'todos',
       id,
       data: { completed: true },
+      user,
       overrideAccess: false,
     })
     const stored = await payload.findByID({ collection: 'todos', id })
@@ -75,7 +81,7 @@ describe('todos collection', () => {
 
   it('removes a deleted todo', async () => {
     const { id } = await createTodo('Delete me')
-    await payload.delete({ collection: 'todos', id, overrideAccess: false })
+    await payload.delete({ collection: 'todos', id, user, overrideAccess: false })
     expect((await payload.count({ collection: 'todos' })).totalDocs).toBe(0)
   })
 })

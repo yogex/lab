@@ -188,7 +188,7 @@ Serves AC3, AC4 and AC5; FR-007 to FR-011; Review Focus 2, 3 and 5.
     - `seedLegacyTodos(items: { title: string; dueDate?: string }[]): Promise<void>` creates each with `user` set to the account `legacy@example.com` / `legacy-password-1` (created with `createAccount` when absent), then calls `payload.update({ collection: 'todos', id, data: { owner: null } })` with access overridden, so `owner_id` is NULL.
   - Pages: `payload.find({ ..., user, overrideAccess: false })`.
 
-- [ ] **Step 1: Write the failing unit test.** In `todosOwner.int.spec.ts`, call `resetAccounts()` and create A and B. Assert, with `overrideAccess: false` throughout:
+- [x] **Step 1: Write the failing unit test.** In `todosOwner.int.spec.ts`, call `resetAccounts()` and create A and B. Assert, with `overrideAccess: false` throughout:
   - A's create with `data: { title: 'A1', owner: B.id }` stores `owner` equal to A.id.
   - A's update of A1 with `{ owner: B.id }`, and again with `{ owner: null }`, leaves the owner as A.id.
   - B's `find` returns no A todos.
@@ -199,12 +199,12 @@ Serves AC3, AC4 and AC5; FR-007 to FR-011; Review Focus 2, 3 and 5.
   - `find` with no user rejects.
   - A legacy todo from `seedLegacyTodos([{ title: 'Legacy', dueDate: '2026-12-05' }])` is absent from A's `find`, from A's `find` with `where: { owner: { exists: false } }`, and from A's `find` with `where: { dueDate: { equals: '2026-12-05' } }`, yet `payload.count` with access overridden still includes it.
   - After `payload.delete` of user B (access overridden), B's former todo has `owner` null and is absent from both A's and B's finds.
-- [ ] **Step 2: Write the failing migration test.** In `todoOwnerMigration.int.spec.ts`, take `const m = migrations.find((x) => x.name.endsWith('_todo_owner'))` from `@/migrations`, with `db = payload.db.drizzle`. Then:
+- [x] **Step 2: Write the failing migration test.** In `todoOwnerMigration.int.spec.ts`, take `const m = migrations.find((x) => x.name.endsWith('_todo_owner'))` from `@/migrations`, with `db = payload.db.drizzle`. Then:
   1. Insert a legacy row with `INSERT INTO todos (title, completed, updated_at, created_at) VALUES ('F2 row', 0, <iso>, <iso>)`.
   2. Run `m.down({ db, payload, req })`. `PRAGMA table_info(todos)` has no `owner_id`, and the row still exists.
   3. Run `m.up({ db, payload, req })`. `owner_id` exists with `notnull = 0`, `PRAGMA index_list(todos)` includes an index on `owner_id`, and the row is still there with `owner_id` NULL.
   4. Delete the row.
-- [ ] **Step 3: Write the failing REST test.** In `api-todos.e2e.spec.ts`, call `resetAccounts()` and create A and B, each with their own `request.newContext({ baseURL })` signed in through `/api/users/login`. A creates `A1` through `POST /api/todos` with `{ title: 'A1', dueDate: '2026-12-05', owner: B.id }`; the response's `doc.owner` equals A.id. Assert:
+- [x] **Step 3: Write the failing REST test.** In `api-todos.e2e.spec.ts`, call `resetAccounts()` and create A and B, each with their own `request.newContext({ baseURL })` signed in through `/api/users/login`. A creates `A1` through `POST /api/todos` with `{ title: 'A1', dueDate: '2026-12-05', owner: B.id }`; the response's `doc.owner` equals A.id. Assert:
   1. B `GET /api/todos` returns 200 with `docs` holding no `A1`, and B `GET /api/todos?where[owner][equals]=<A.id>` and `?where[owner][exists]=false` both return 0 docs.
   2. B `GET /api/todos/<A1.id>` returns 404.
   3. B `PATCH /api/todos/<A1.id>` with `{ completed: true }` returns a status and JSON body equal to B `PATCH /api/todos/999999`, and that status is in `[403, 404]`.
@@ -215,17 +215,17 @@ Serves AC3, AC4 and AC5; FR-007 to FR-011; Review Focus 2, 3 and 5.
   8. A signed-out context gets 403 for `POST /api/todos`, `GET /api/todos`, `GET /api/todos/<A1.id>`, `PATCH /api/todos/<A1.id>` and `DELETE /api/todos/<A1.id>`.
   9. A takes the token from A's login body, calls `POST /api/users/logout`, then sends `GET /api/todos` with header `Authorization: JWT <token>` and gets 403.
   10. A legacy todo (`seedLegacyTodos`) is returned to neither A nor B.
-- [ ] **Step 4: Run** `pnpm test:unit` and `pnpm build && pnpm test:e2e tests/e2e/api-todos.e2e.spec.ts`. Expected: FAIL (no `owner` field, open access, missing migration).
-- [ ] **Step 5: Implement** the `Todos.ts` changes per the Interfaces block. Then:
+- [x] **Step 4: Run** `pnpm test:unit` and `pnpm build && pnpm test:e2e tests/e2e/api-todos.e2e.spec.ts`. Expected: FAIL (no `owner` field, open access, missing migration).
+- [x] **Step 5: Implement** the `Todos.ts` changes per the Interfaces block. Then:
   - Run `pnpm payload migrate:create todo_owner` and normalize its indentation like `20261130_090052_due_date.ts`.
   - Confirm `up` adds a nullable `owner_id integer` referencing `users(id)` `ON DELETE set null`, plus its index, and that `down` removes both.
   - Confirm `index.ts` lists the migration, and run `pnpm generate:types`.
   - Change `seedTodos` to the new signatures and update its call sites: e2e tests pass the `User` returned by `createAccount(userA)` in `beforeEach`.
   - Change the pages to pass `user`.
   - Add `user` to every `overrideAccess: false` call in `todos.int.spec.ts` and `todosDueDate.int.spec.ts`, using a user created in `beforeAll` (after `resetAccounts()`).
-- [ ] **Step 6: Verify against an empty database:** run `DATABASE_URL=file:/tmp/f4-empty.db pnpm migrate` against a new file. Expected: all four migrations apply with no error.
-- [ ] **Step 7: Run** `pnpm typecheck && pnpm lint && pnpm migrate && pnpm test:unit && pnpm build && pnpm test:e2e`. Expected: PASS at all four projects.
-- [ ] **Step 8: Mark this task's boxes `- [x]` and commit:** `git add todo-cal/src todo-cal/tests && git commit -m "feat(todos): owner relationship, owner-only access, migration"`
+- [x] **Step 6: Verify against an empty database:** run `DATABASE_URL=file:/tmp/f4-empty.db pnpm migrate` against a new file. Expected: all four migrations apply with no error.
+- [x] **Step 7: Run** `pnpm typecheck && pnpm lint && pnpm migrate && pnpm test:unit && pnpm build && pnpm test:e2e`. Expected: PASS at all four projects.
+- [x] **Step 8: Mark this task's boxes `- [x]` and commit:** `git add todo-cal/src todo-cal/tests && git commit -m "feat(todos): owner relationship, owner-only access, migration"`
 
 ### Task 5: Two-user journeys, legacy todos, and sign-out in another tab
 
