@@ -4,3 +4,5 @@
 - Keyword impact rule: four false Highs needing the owner (F1 "delete", F2 "accessible", F3 "delete", F3 "admin").
 - Spec folders numbered per branch: F4 (`003-auth-own-todos`) collides with F3 (`003-responsive-layout-journeys`) because F4 branched before F3 merged. Harmless here (F4 is never merged); `latest_spec` would pick the wrong folder after a later merge.
 - Baseline initial migration (Payload-generated, Part A) fails to roll back (`DROP TABLE media`).
+- F4 PR #46 conflicted with F3 (merged after F4 branched): 6 files. GitHub runs no CI on a conflicting PR. Fix took about 80 minutes (14:49 to 16:09): spec renumber, Codex conflict resolution (8 min), fresh ship (checks 17 min, one fix round, review changes requested, address 9 min, recheck, review 2). Codex run outside Archon (`codex exec --sandbox workspace-write`) could not write git's index or reach localhost, so it could not commit or run e2e; the ship workflow's checks did.
+- Review variance: F4's first Opus review (before the merge) approved; the second (after the merge) found an important issue present in both: open sign-up widened access to `media`.
