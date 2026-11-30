@@ -1,6 +1,6 @@
 # Plan: build and run the Claude + Codex orchestrator
 
-Implements [DESIGN.md](DESIGN.md). Each phase ends with an exit check. Don't start a phase until the previous one passes. Everything lives under `orchestrator-sim-claudex/`, plus one path-filtered workflow at `.github/workflows/orchestrator-sim-claudex.yml`.
+Implements [DESIGN.md](DESIGN.md), including the reusable harness in section 3a. Each phase ends with an exit check. Don't start a phase until the previous one passes. Everything lives under `orchestrator-sim-claudex/`, plus one path-filtered workflow at `.github/workflows/orchestrator-sim-claudex.yml`.
 
 Integration branch: `simulation/claudex` (proposed; to be confirmed). `master` is never pushed to or merged into by the run.
 
@@ -37,7 +37,7 @@ Exit: GO in `PREFLIGHT.md`, scratch folders removed, `CHECKPOINT.md` committed.
 
 ## Phase 1: harness
 
-Goal: the workflows are correct before any real feature touches them.
+Goal: the workflows are correct before any real feature touches them, and they know nothing about the todo app. Build in the layout from DESIGN.md section 3a: reusable parts under `harness/`, this repo's settings in `project/claudex.yaml` and `project/hooks/`.
 
 1. Write `AGENTS.md` (Codex reads it), `CLAUDE.md` containing `@AGENTS.md`, the Spec Kit constitution, the issue template, and the CI workflow.
 2. Write `.archon/scripts/`:
@@ -54,7 +54,8 @@ Goal: the workflows are correct before any real feature touches them.
 4. Prompts: the Claude design nodes load Spec Kit `specify`/`clarify` and Superpowers `writing-plans` by path. The Codex nodes load TDD, verification and debugging. The implement prompt includes `decisions.md` and tells Codex to stop and write a gap file (DESIGN.md section 8a) when the spec doesn't answer something, never to guess past it. The review node gets the pack inline and the requesting-code-review template.
 5. Set model and effort per node as in DESIGN.md section 5a.
 6. **F0 smoke feature**: a one-line change (for example, a footer with the app version). Run it through every workflow four ways: clean; with a forced check failure; with a forced review rejection; with a forced gap (a brief that leaves one choice open), checked through to the spec decision and the resume. Then interrupt a run and resume from `CHECKPOINT.md`.
-7. CI runs the F0 smoke on any change to `.archon/`.
+7. CI runs the F0 smoke against `harness/fixture/` on any change to `harness/`, plus the product-name grep over `harness/`.
+8. Write `harness/CONTRACTS.md`, `harness/templates/` and `harness/install.sh`.
 
 Exit: F0 passes all four paths and the resume, locally and in CI. Harness merged into the integration branch through a PR.
 
@@ -99,6 +100,18 @@ Exit: report, findings and author's response committed; PR into `master` opened,
 4. Record differences in `evidence/laptop-replay.md`.
 
 Exit: F0 passes on the laptop at the same commit with no workflow edits.
+
+## Phase 5: reuse in another repo (after the sim)
+
+Not part of the first run. The owner decided (2026-11-29) to do this after the sim completes, using its lessons: either in a second sim or when adopting the harness into another repo.
+
+1. Create an empty scratch repository (or a scratch branch with an empty folder, if a new repository isn't allowed).
+2. Run `harness/install.sh` into it. Write only its `claudex.yaml`.
+3. Run F0 there, all four paths.
+4. Record every edit the harness needed in `evidence/reuse.md`. Each one is a harness bug: fix it in `harness/` and re-run.
+5. Delete the scratch repository or branch.
+
+Exit: F0 passes in the second repo with no edits outside `claudex.yaml`.
 
 ## Risks
 

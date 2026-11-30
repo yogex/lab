@@ -1,0 +1,33 @@
+{
+  "mode": "base",
+  "takenAt": "2026-11-30T16:20:05.443Z",
+  "appCommit": "83869166ed05174c2d376007060dab989a6a0857",
+  "port": 3510,
+  "shots": [
+    {
+      "file": "f1-list-desktop.png",
+      "bytes": 50468,
+      "sha256": "75fec2cd12d6a2dc82db5d9971576e753c19ad487ab985c0b82e2d29d26a0679"
+    },
+    {
+      "file": "f2-calendar-desktop.png",
+      "bytes": 42125,
+      "sha256": "a01b3145d32074344b573d63eced8c3c4f3705dfd9595f357b999480ff1b3f67"
+    },
+    {
+      "file": "f1-list-phone.png",
+      "bytes": 149408,
+      "sha256": "8ac4f3742a223f8340dc07ba2244b7219d7bfd36e5545d0d770b8c115f4916af"
+    },
+    {
+      "file": "f2-calendar-phone.png",
+      "bytes": 97522,
+      "sha256": "0212473dfeb13e38aedf4f03e466a766fe5e62033a57d4b9ec5b7acd3ff86a27"
+    },
+    {
+      "file": "f3-calendar-phone-day-panel.png",
+      "bytes": 114933,
+      "sha256": "063ec80d84fd9915517249d667cafa7b09c03f1b03c090e9192364a7f9a7f246"
+    }
+  ]
+}

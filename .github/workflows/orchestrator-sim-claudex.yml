@@ -1,0 +1,70 @@
+name: orchestrator-sim-claudex
+
+on:
+  pull_request:
+    branches: [simulation/claudex, master]
+    paths:
+      - 'orchestrator-sim-claudex/**'
+      - '.github/workflows/orchestrator-sim-claudex.yml'
+
+concurrency:
+  group: claudex-${{ github.head_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: orchestrator-sim-claudex
+
+jobs:
+  harness:
+    name: harness (fixture smoke + product-name check)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Install gitleaks 8.30.1
+        run: curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | sudo tar xz -C /usr/local/bin gitleaks
+      - name: No product names in harness/
+        run: harness/scripts/product-grep.sh todo payload todo-cal calendar
+      - name: Fixture checks
+        env: { CLAUDEX_CONFIG: harness/fixture/claudex.json }
+        run: git fetch -q origin "${{ github.base_ref }}" && harness/scripts/checks.sh "$RUNNER_TEMP/checks-fixture"
+
+  app:
+    name: app checks (same script as local)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@v4
+        with: { version: 10.28.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: pnpm, cache-dependency-path: orchestrator-sim-claudex/todo-cal/pnpm-lock.yaml }
+      - name: Install gitleaks 8.30.1
+        run: curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | sudo tar xz -C /usr/local/bin gitleaks
+      - name: Browser system libraries
+        working-directory: orchestrator-sim-claudex/todo-cal
+        run: pnpm install --frozen-lockfile && sudo env "PATH=$PATH" pnpm exec playwright install-deps chromium webkit
+      - name: Checks
+        run: |
+          git fetch -q origin "${{ github.base_ref }}"
+          set -o pipefail
+          harness/scripts/checks.sh "$RUNNER_TEMP/checks" 2>&1 | tee "$RUNNER_TEMP/checks-output.txt"
+      - name: No generated secret in this job's output
+        if: always()
+        run: |
+          set -a; [ -f todo-cal/.env ] && . todo-cal/.env; set +a
+          harness/scripts/secret-guard.sh scan "$RUNNER_TEMP/checks-output.txt"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: checks-logs
+          path: ${{ runner.temp }}/checks
+          retention-days: 7

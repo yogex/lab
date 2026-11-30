@@ -1,0 +1,359 @@
+:root {
+  color: #192b28;
+  background: #f4f7f5;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+.todo-page {
+  box-sizing: border-box;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+}
+
+.todo-page h1 {
+  margin: 0 0 1.5rem;
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+
+.todo-field label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+}
+
+.add-todo {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.todo-title-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-todo input,
+.todo-page button {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  border: 1px solid #637873;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  font: inherit;
+}
+
+.add-todo input {
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+  color: inherit;
+}
+
+.todo-page button {
+  border-color: #245c49;
+  background: #245c49;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.todo-page button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.todo-page :focus-visible {
+  outline: 2px solid #245c49;
+  outline-offset: 2px;
+}
+
+.todo-page [role='alert'] {
+  margin: 0.5rem 0 0;
+  color: #9c2424;
+}
+
+.todos {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todos li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid #cad8d2;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.todo-check {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.todo-check input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: #245c49;
+}
+
+.todo-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.625rem;
+  min-width: 0;
+}
+
+.todo-title {
+  min-width: 0;
+  white-space: pre-wrap;
+}
+
+.todo-details time {
+  color: #475c56;
+  font-size: 0.875rem;
+}
+
+.todo-check .done {
+  text-decoration: line-through;
+}
+
+.todos button {
+  flex: none;
+  border-color: #a37770;
+  background: #fff;
+  color: #702c23;
+}
+
+.empty-todos {
+  margin-top: 1.5rem;
+  color: #475c56;
+}
+
+.calendar-page {
+  max-width: 70rem;
+}
+
+.site-header {
+  background: #e5eee8;
+}
+
+.site-header nav {
+  display: flex;
+  gap: 1rem;
+  box-sizing: border-box;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
+}
+
+.site-header a {
+  color: #245c49;
+  text-decoration: none;
+}
+
+.site-header a[aria-current='page'] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+
+.calendar-controls a {
+  color: #245c49;
+  font-weight: 600;
+}
+
+.calendar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.calendar-controls [aria-disabled='true'] {
+  color: #475c56;
+}
+
+.calendar-page table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.calendar-page th,
+.calendar-page td {
+  border: 1px solid #cad8d2;
+  padding: clamp(0.2rem, 1vw, 0.55rem);
+}
+
+.calendar-page th {
+  background: #e5eee8;
+  font-size: 0.875rem;
+}
+
+.calendar-page td {
+  height: 4rem;
+  vertical-align: top;
+  background: #fff;
+}
+
+.calendar-page .outside {
+  background: #edf2ef;
+  color: #475c56;
+}
+
+.calendar-page .today {
+  outline: 2px solid #245c49;
+  outline-offset: -2px;
+}
+
+.calendar-page .today .calendar-day {
+  font-weight: 700;
+}
+
+.calendar-page ul {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.calendar-page li + li {
+  margin-top: 0.25rem;
+}
+
+.calendar-page .done {
+  text-decoration: line-through;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.calendar-page .day-select,
+.day-count,
+.day-panel {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .todo-page {
+    padding-top: 2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .add-todo {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .todo-check input {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .todos li {
+    gap: 0.5rem;
+  }
+
+  .todos button,
+  .add-todo button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .site-header a,
+  .calendar-controls a,
+  .calendar-controls button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+  }
+
+  .calendar-page {
+    padding-inline: 0.5rem;
+  }
+
+  .calendar-page th {
+    font-size: 0.75rem;
+  }
+
+  .calendar-page td {
+    height: auto;
+    padding: 0;
+  }
+
+  .calendar-page td ul,
+  .cell-day-number {
+    display: none;
+  }
+
+  .calendar-page .day-select {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    min-height: 2.75rem;
+    border: 0;
+    padding: 0.25rem 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 400;
+  }
+
+  .calendar-page .day-select[aria-pressed='true'] {
+    outline: 2px solid #245c49;
+    outline-offset: -2px;
+    background: #e5eee8;
+  }
+
+  .day-count {
+    display: block;
+    font-size: 0.6875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .day-panel {
+    display: block;
+    margin-top: 1rem;
+    border: 1px solid #cad8d2;
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    background: #fff;
+    overflow-wrap: anywhere;
+  }
+
+  .day-panel h3 {
+    margin: 0;
+  }
+}
