@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { calendarDayContent } from '../helpers/phone'
 import { resetTodos } from '../helpers/resetTodos'
 import { seedTodos } from '../helpers/seedTodos'
 
@@ -13,7 +14,7 @@ async function openMonth(page: Page, month: string) {
   await expect(page.locator('[data-hydrated="true"]')).toBeAttached()
 }
 
-test('shows dated todos in order and marks today in the Monday-first grid', async ({ page }) => {
+test('shows dated todos in order and marks today in the Monday-first grid', async ({ page }, testInfo) => {
   await seedTodos([
     { title: 'Pay rent', dueDate: '2026-12-05' },
     { title: 'Done thing', dueDate: '2026-12-05', completed: true },
@@ -34,14 +35,14 @@ test('shows dated todos in order and marks today in the Monday-first grid', asyn
     await expect(row.getByRole('cell')).toHaveCount(7)
   }
 
-  const rentDay = table.getByRole('cell', { name: /^5 December 2026\b/ })
+  const rentDay = await calendarDayContent(page, testInfo, '5 December 2026')
   await expect(rentDay.getByRole('listitem')).toHaveText(['Pay rent', 'Done thing'])
   await expect(rentDay.getByText('Done thing', { exact: true }))
     .toHaveCSS('text-decoration-line', /line-through/)
   await expect(rentDay.getByText('Pay rent', { exact: true }))
     .not.toHaveCSS('text-decoration-line', /line-through/)
-  await expect(table.getByRole('cell', { name: /^30 November 2026\b/ }))
-    .toContainText('Prev month day')
+  const leadingDay = await calendarDayContent(page, testInfo, '30 November 2026')
+  await expect(leadingDay).toContainText('Prev month day')
   await expect(page.getByText('No date', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Elsewhere', { exact: true })).toHaveCount(0)
 
@@ -53,12 +54,12 @@ test('shows dated todos in order and marks today in the Monday-first grid', asyn
   )).toBe(1)
 })
 
-test('shows every title in a busy cell and fits the viewport', async ({ page }) => {
+test('shows every title in a busy cell and fits the viewport', async ({ page }, testInfo) => {
   const titles = ['First', 'x'.repeat(80), '<b>bold</b>', 'Fourth', 'Fifth', 'Sixth']
   await seedTodos(titles.map((title) => ({ title, dueDate: '2026-12-12' })))
   await openMonth(page, '2026-12')
 
-  const cell = page.getByRole('cell', { name: /^12 December 2026\b/ })
+  const cell = await calendarDayContent(page, testInfo, '12 December 2026')
   await expect(cell.getByRole('listitem')).toHaveText(titles)
   for (const title of titles) {
     await expect(cell.getByText(title, { exact: true })).toBeVisible()
@@ -95,11 +96,11 @@ for (const timezoneId of ['Pacific/Kiritimati', 'America/Los_Angeles']) {
   test.describe(timezoneId, () => {
     test.use({ timezoneId })
 
-    test('shows an unchanged due date in the calendar grid', async ({ page }) => {
+    test('shows an unchanged due date in the calendar grid', async ({ page }, testInfo) => {
       await seedTodos([{ title: 'Pay rent', dueDate: '2026-12-05' }])
       await openMonth(page, '2026-12')
 
-      const cell = page.getByRole('cell', { name: /^5 December 2026\b/ })
+      const cell = await calendarDayContent(page, testInfo, '5 December 2026')
       await expect(cell.getByText('Pay rent', { exact: true })).toBeVisible()
     })
   })

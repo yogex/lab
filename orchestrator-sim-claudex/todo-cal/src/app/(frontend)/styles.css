@@ -266,3 +266,64 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.calendar-page .day-select,
+.day-count,
+.day-panel {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .calendar-page {
+    padding-inline: 0.5rem;
+  }
+
+  .calendar-page td {
+    height: auto;
+    padding: 0;
+  }
+
+  .calendar-page td ul,
+  .cell-day-number {
+    display: none;
+  }
+
+  .calendar-page .day-select {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    min-height: 2.75rem;
+    border: 0;
+    padding: 0.25rem 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 400;
+  }
+
+  .calendar-page .day-select[aria-pressed='true'] {
+    outline: 2px solid #245c49;
+    outline-offset: -2px;
+    background: #e5eee8;
+  }
+
+  .day-count {
+    display: block;
+    font-size: 0.6875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .day-panel {
+    display: block;
+    margin-top: 1rem;
+    border: 1px solid #cad8d2;
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    background: #fff;
+    overflow-wrap: anywhere;
+  }
+
+  .day-panel h3 {
+    margin: 0;
+  }
+}
