@@ -1,9 +1,9 @@
 {
   "feature": "F3",
-  "state": "spec-approved",
-  "next": "run claudex-build-normal",
+  "state": "built",
+  "next": "run claudex-ship-normal",
   "branch": "simulation/claudex-f3",
-  "head": "def034ecdba510c2514033563be25c9791a91984",
+  "head": "60b98d3a2009a94c98b88f1dea776eae8a682fe7",
   "gaps_mid_build": 0,
-  "at": "2026-11-30T09:43:53Z"
+  "at": "2026-11-30T10:10:25Z"
 }
