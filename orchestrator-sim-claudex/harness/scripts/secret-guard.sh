@@ -12,6 +12,7 @@ vals=[v for v in sys.argv[1:] if v]
 for line in sys.stdin:
     for v in vals: line=line.replace(v,"***")
     sys.stdout.write(line)' "${vals[@]}" ;;
-  scan) f="${2:?file}"; for v in "${vals[@]}"; do grep -qF -- "$v" "$f" && { echo "secret value found in $f"; exit 1; }; done; exit 0 ;;
+  # ::add-mask:: lines are consumed by the Actions runner and never shown; anywhere else is a leak.
+  scan) f="${2:?file}"; for v in "${vals[@]}"; do grep -v '^::add-mask::' "$f" | grep -qF -- "$v" && { echo "secret value found in $f"; exit 1; }; done; exit 0 ;;
   *) echo "usage: secret-guard.sh mask|filter|scan <file>" >&2; exit 2 ;;
 esac
