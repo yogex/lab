@@ -133,7 +133,8 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       {formError && <p role="alert">{formError}</p>}
       <div className="auth-actions">
         <button type="submit" disabled={pending}>{signUp ? 'Sign up' : 'Sign in'}</button>
-        <Link href={signUp ? '/sign-in' : '/sign-up'}>{signUp ? 'Sign in' : 'Sign up'}</Link>
+        {/* WebKit can cancel Back while auth-page prefetch requests are in flight. */}
+        <Link href={signUp ? '/sign-in' : '/sign-up'} prefetch={false}>{signUp ? 'Sign in' : 'Sign up'}</Link>
       </div>
     </form>
   )
