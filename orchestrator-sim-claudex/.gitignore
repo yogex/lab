@@ -1,0 +1,4 @@
+# Rendered by harness/scripts/render.sh from the config; not committed.
+/.archon/workflows/
+# Local state that is not a checkpoint.
+/state/forge/

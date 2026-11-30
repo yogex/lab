@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "project": "claudex-fixture",
+  "base_branch": "simulation/claudex",
+  "branch_prefix": "simulation/claudex-",
+  "label": "sim:claudex",
+  "app_dir": "harness/fixture",
+  "spec_dir": "specs",
+  "checks": [
+    {
+      "name": "install",
+      "run": "npm ci --no-audit --no-fund"
+    },
+    {
+      "name": "typecheck",
+      "run": "npm run -s typecheck"
+    },
+    {
+      "name": "lint",
+      "run": "npm run -s lint"
+    },
+    {
+      "name": "unit",
+      "run": "npm run -s test:unit"
+    },
+    {
+      "name": "build",
+      "run": "npm run -s build"
+    },
+    {
+      "name": "e2e",
+      "run": "npm run -s test:e2e"
+    }
+  ],
+  "e2e_repeat": {
+    "glob": "test/e2e/*.test.mjs",
+    "times": 3,
+    "run": "node --test"
+  },
+  "hooks": {
+    "pre_checks": null
+  },
+  "secrets": [],
+  "lockfiles": [
+    "harness/fixture/package-lock.json"
+  ],
+  "high_keywords": [
+    "sign-in",
+    "sign in",
+    "login",
+    "session",
+    "password",
+    "token",
+    "secret",
+    "delete",
+    "migration",
+    "owner",
+    "access",
+    "admin",
+    "permission",
+    "personal data"
+  ],
+  "fix_rounds": 2,
+  "address_rounds": 1,
+  "gap_thresholds": {
+    "mid_build_per_feature": 2,
+    "consecutive_features_with_gaps": 2
+  },
+  "models": {
+    "spec": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "plan": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "review": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "triage": "claude-haiku-5-5",
+    "build": {
+      "model": "gpt-6.2-sol",
+      "effort": {
+        "normal": "medium",
+        "high": "high"
+      }
+    }
+  }
+}
