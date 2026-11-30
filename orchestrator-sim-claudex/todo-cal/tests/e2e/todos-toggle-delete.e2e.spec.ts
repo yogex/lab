@@ -1,9 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createAccount, resetAccounts, userA } from '../helpers/accounts'
+import { signIn } from '../helpers/signIn'
 import type { Todo } from '../../src/payload-types'
 import { resetTodos } from '../helpers/resetTodos'
 import { seedTodos } from '../helpers/seedTodos'
 
 test.beforeEach(async ({ page }) => {
+  await resetAccounts()
+  await createAccount(userA)
+  await signIn(page, userA)
   await resetTodos()
   await seedTodos([{ title: 'alpha' }, { title: 'beta' }])
   await page.goto('/')

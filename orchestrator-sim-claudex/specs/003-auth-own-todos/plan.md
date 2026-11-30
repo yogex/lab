@@ -151,7 +151,7 @@ Serves AC1 and AC2; FR-001 to FR-006, FR-013 to FR-015 and FR-018; Review Focus 
   - `page.tsx` and `calendar/page.tsx` call `const user = await requireUser()` right after `await connection()`, before parsing params or reading todos. `CalendarView` renders `<SignOutButton />` in its `page-links` in both the `ym === null` and the month branches; `page.tsx` renders it next to the `Calendar` link.
   - `tests/helpers/signIn.ts`: `export async function signIn(page: Page, account: TestAccount): Promise<void>`. It sends `page.request.post('/api/users/login', { data: account })` and expects `ok()`. The cookie is shared with the page's context.
 
-- [ ] **Step 1: Write the failing e2e test.** In `auth.e2e.spec.ts`, call `resetAccounts()` in `beforeEach`, and use `TITLE = 'Alice private todo'`, added through the UI (fill `Title`, click `Add`). Cover these cases:
+- [x] **Step 1: Write the failing e2e test.** In `auth.e2e.spec.ts`, call `resetAccounts()` in `beforeEach`, and use `TITLE = 'Alice private todo'`, added through the UI (fill `Title`, click `Add`). Cover these cases:
   - (a) Signed-out `goto('/')`, `/calendar` and `/calendar?month=2026-12` each end at URL `/sign-in` with heading `Sign in`. `page.request.get('/')` returns a final URL ending `/sign-in` whose text does not contain `TITLE`; seed TITLE first by signing up A in another context and adding it.
   - (b) Signed-out `/sign-in`: click `Sign up`, fill `Email` with `' Alice@Example.COM '` and `Password` with `'alice-password-1'`, then click `Sign up`. Expect URL `/`, heading `Todos`, the text `No todos yet. Add your first one above.`, and a `Sign out` button. Add TITLE. Click `Sign out` and expect URL `/sign-in`. Call `page.goBack()` and expect URL `/sign-in` with `getByText(TITLE)` count 0. `goto('/calendar')` ends at `/sign-in`. Sign in through the form with `alice@example.com` and expect URL `/` with TITLE visible.
   - (c) With A existing, sign up with `'ALICE@example.com'` and expect the alert `An account with this email already exists.` and a local-API count of 1 for that email.
@@ -160,11 +160,11 @@ Serves AC1 and AC2; FR-001 to FR-006, FR-013 to FR-015 and FR-018; Review Focus 
   - (f) Signed in: `goto('/sign-in')` and `goto('/sign-up')` end at `/`.
   - (g) Signed in: `context.clearCookies()` and a reload end at `/sign-in`. `context.addCookies([{ name: 'payload-token', value: 'garbage', url: baseURL }])` and `goto('/calendar')` end at `/sign-in`.
   - (h) Signed in: `goto('/admin')` ends at a URL matching `/\/admin\/unauthorized/`, and `getByText(TITLE)` count is 0.
-- [ ] **Step 2: Update the existing e2e files** so each signs in before its first `goto`. In `calendar-nav`, `calendar`, `frontend`, `todos-due-date`, `todos-list-add` and `todos-toggle-delete`, the `beforeEach` (add one to `frontend.e2e.spec.ts`) first does `await resetAccounts(); await createAccount(userA); await signIn(page, userA)`, keeping the existing `resetTodos` and clock calls. Change nothing else in those files.
-- [ ] **Step 3: Run** `pnpm build && pnpm test:e2e tests/e2e/auth.e2e.spec.ts`. Expected: FAIL (`/sign-in` is a 404 and `/` is not guarded).
-- [ ] **Step 4: Implement** `session.ts`, `AuthForm.tsx`, `SignOutButton.tsx` and both pages, and add `requireUser()` to `page.tsx` and `calendar/page.tsx`, per the Interfaces block. Add CSS for the auth form so it fits phone width: full-width inputs, and error text under each field.
-- [ ] **Step 5: Run** `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build && pnpm test:e2e`. Expected: PASS at all four projects, including every pre-existing e2e file.
-- [ ] **Step 6: Mark this task's boxes `- [x]` and commit:** `git add todo-cal/src todo-cal/tests && git commit -m "feat(auth): sign-up, sign-in, sign-out pages and guarded todo pages"`
+- [x] **Step 2: Update the existing e2e files** so each signs in before its first `goto`. In `calendar-nav`, `calendar`, `frontend`, `todos-due-date`, `todos-list-add` and `todos-toggle-delete`, the `beforeEach` (add one to `frontend.e2e.spec.ts`) first does `await resetAccounts(); await createAccount(userA); await signIn(page, userA)`, keeping the existing `resetTodos` and clock calls. Change nothing else in those files.
+- [x] **Step 3: Run** `pnpm build && pnpm test:e2e tests/e2e/auth.e2e.spec.ts`. Expected: FAIL (`/sign-in` is a 404 and `/` is not guarded).
+- [x] **Step 4: Implement** `session.ts`, `AuthForm.tsx`, `SignOutButton.tsx` and both pages, and add `requireUser()` to `page.tsx` and `calendar/page.tsx`, per the Interfaces block. Add CSS for the auth form so it fits phone width: full-width inputs, and error text under each field.
+- [x] **Step 5: Run** `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build && pnpm test:e2e`. Expected: PASS at all four projects, including every pre-existing e2e file.
+- [x] **Step 6: Mark this task's boxes `- [x]` and commit:** `git add todo-cal/src todo-cal/tests && git commit -m "feat(auth): sign-up, sign-in, sign-out pages and guarded todo pages"`
 
 ### Task 4: Todo `owner`, owner-only access, and the migration
 

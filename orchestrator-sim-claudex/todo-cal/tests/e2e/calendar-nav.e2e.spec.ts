@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createAccount, resetAccounts, userA } from '../helpers/accounts'
+import { signIn } from '../helpers/signIn'
 import { resetTodos } from '../helpers/resetTodos'
 import { seedTodos } from '../helpers/seedTodos'
 
@@ -29,6 +31,9 @@ for (const { timezoneId, clock, currentMonth, currentLabel, today } of scenarios
     test.use({ timezoneId })
 
     test.beforeEach(async ({ page }) => {
+      await resetAccounts()
+      await createAccount(userA)
+      await signIn(page, userA)
       await resetTodos()
       await seedTodos([
         { title: 'Pay rent', dueDate: '2026-12-05' },

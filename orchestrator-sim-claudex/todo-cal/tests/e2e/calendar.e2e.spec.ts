@@ -1,8 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createAccount, resetAccounts, userA } from '../helpers/accounts'
+import { signIn } from '../helpers/signIn'
 import { resetTodos } from '../helpers/resetTodos'
 import { seedTodos } from '../helpers/seedTodos'
 
 test.beforeEach(async ({ page }) => {
+  await resetAccounts()
+  await createAccount(userA)
+  await signIn(page, userA)
   await resetTodos()
   await page.clock.setFixedTime(new Date(2026, 11, 15, 12))
 })
