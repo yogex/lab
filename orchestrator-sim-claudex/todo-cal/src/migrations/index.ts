@@ -1,5 +1,6 @@
 import * as migration_20261129_234455_initial from './20261129_234455_initial';
 import * as migration_20261130_082223_todos from './20261130_082223_todos';
+import * as migration_20261130_090052_due_date from './20261130_090052_due_date';
 
 export const migrations = [
   {
@@ -10,6 +11,11 @@ export const migrations = [
   {
     up: migration_20261130_082223_todos.up,
     down: migration_20261130_082223_todos.down,
-    name: '20261130_082223_todos'
+    name: '20261130_082223_todos',
+  },
+  {
+    up: migration_20261130_090052_due_date.up,
+    down: migration_20261130_090052_due_date.down,
+    name: '20261130_090052_due_date'
   },
 ];

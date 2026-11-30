@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { validateDueDate } from '../lib/dueDate'
 import { validateTitle } from '../lib/todoTitle'
 
 export const Todos: CollectionConfig = {
@@ -17,6 +18,7 @@ export const Todos: CollectionConfig = {
           const result = validateTitle(data.title)
           if (result.ok) data.title = result.value
         }
+        if (data?.dueDate === '') data.dueDate = null
         return data
       },
     ],
@@ -35,6 +37,15 @@ export const Todos: CollectionConfig = {
       name: 'completed',
       type: 'checkbox',
       defaultValue: false,
+    },
+    {
+      name: 'dueDate',
+      type: 'text',
+      access: { update: () => false },
+      validate: (value: unknown) => {
+        const result = validateDueDate(value)
+        return result.ok ? true : result.error
+      },
     },
   ],
 }
