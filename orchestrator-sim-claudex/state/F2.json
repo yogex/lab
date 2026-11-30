@@ -1,9 +1,9 @@
 {
   "feature": "F2",
-  "state": "reviewed",
-  "next": "PR and merge gates",
+  "state": "merged",
+  "next": "next feature",
   "branch": "simulation/claudex-f2",
-  "head": "42eced336b41170da142ec7a92378ad6cb49f392",
+  "head": "6b601aad9e576318b05e304a0aeb54323dacb451",
   "gaps_mid_build": 0,
-  "at": "2026-11-30T09:29:47Z"
+  "at": "2026-11-30T09:37:10Z"
 }
