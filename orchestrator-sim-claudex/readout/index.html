@@ -44,7 +44,7 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
 <body>
 <header class="wrap">
   <h1>Claude orchestrates, Codex builds: readout</h1>
-  <p>Simulation run on 2026-11-29 and 2026-11-30 (UTC). Four features of a todo and calendar app went through an Archon build engine: Claude wrote specs, plans and reviews; Codex built; the orchestrator answered gates. Numbers come from Archon's run history, GitHub and the eval run; opinions are tagged <span class="tag">judgement</span>. Source: <span class="mono">orchestrator-sim-claudex/</span>, report and verifier findings.</p>
+  <p>Simulation run on 2026-11-29 and 2026-11-30 (UTC). Four features of a todo and calendar app went through an Archon build engine: Claude wrote specs, plans and reviews; Codex built; the orchestrator answered gates. Numbers come from Archon's run history, GitHub and the eval run; opinions are tagged <span class="tag">judgement</span>. Source: <span class="mono">orchestrator-sim-claudex/</span>, report and verifier findings. A post-run review (30 Nov, not checked by the verifier) is on the Outcome and Improvements tabs.</p>
 </header>
 <nav><div class="wrap" role="tablist" aria-label="Readout sections">
   <button role="tab" aria-selected="true" aria-controls="t1" id="b1">Outcome</button>
@@ -58,8 +58,8 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
 <section id="t1" class="on" role="tabpanel" aria-labelledby="b1">
   <div class="cards">
     <div class="tile"><span class="n">4 / 4</span><span class="l">features built and merged; F4 (high tier) merged under the owner&#39;s delegation after a fix and a scripted test pass (27/27)</span></div>
-    <div class="tile"><span class="n">$9.28</span><span class="l">Claude cost Archon recorded for F1 to F4, including F4&#39;s fix; Codex on the ChatGPT plan (tokens only)</span></div>
-    <div class="tile"><span class="n">308 / 308</span><span class="l">Playwright test executions passed on F1 to F4, desktop and phone, Chromium and WebKit</span></div>
+    <div class="tile"><span class="n">$9.28</span><span class="l">Claude cost Archon recorded for F1 to F4, including F4&#39;s fix; Codex on the ChatGPT plan (tokens only). Added after verification</span></div>
+    <div class="tile"><span class="n">308 / 308</span><span class="l">Playwright test executions passed on F1 to F4, desktop and phone, Chromium and WebKit. Added after verification</span></div>
     <div class="tile"><span class="n">0</span><span class="l">failed CI runs on feature PRs</span></div>
     <div class="tile"><span class="n">54 / 79</span><span class="l">claims Verified by the independent verifier; 6 Contradicted and 13 Overstated, all answered</span></div>
   </div>
@@ -77,15 +77,30 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
     <p class="tag">Source: eval/SCORECARD.md, eval/METRICS.json</p>
   </div>
   <div class="box">
+    <h2>Post-run review</h2>
+    <p><strong>Biggest gap:</strong> no gate the builder can&#39;t get past. Test edits are judged by a reviewer, not blocked, and the orchestrator merges under the owner&#39;s login. The Bengine todo-lab design blocked both, with a <span class="mono">guard-tests</span> check and a bot identity. <span class="tag">judgement</span> fine for a simulation; must change before unattended use.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Todo-lab success criterion</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>At least 5 specs through the full loop</td><td><span class="tag warn">4</span> F1 to F4; F0 ran on the fixture</td></tr>
+        <tr><td>No agent edits to protected paths reaching main</td><td><span class="tag bad">can&#39;t claim</span> no paths are protected</td></tr>
+        <tr><td>Owner minutes per PR measured, and falling</td><td><span class="tag bad">not measured</span></td></tr>
+        <tr><td>Spend known per merged PR</td><td><span class="tag warn">Claude only</span> about $2.32 per feature; Codex not metered</td></tr>
+        <tr><td>Repeated manual steps listed as harness changes</td><td><span class="tag good">yes</span> changes 1 to 8</td></tr>
+      </tbody>
+    </table></div>
+    <p class="tag">Source: SIMULATION-REPORT.md, Post-run review; not checked by the verifier</p>
+  </div>
+  <div class="box">
     <h2>What held</h2>
     <ul>
-      <li><span class="tag good">split</span> Claude designed, decided and reviewed; Codex built every feature; the orchestrator wrote no product code. Claude cost $8.28 for four features.</li>
+      <li><span class="tag good">split</span> Claude designed, decided and reviewed; Codex built every feature; the orchestrator wrote no product code. Claude cost $9.28 for four features, including F4&#39;s fix ($8.28 before it).</li>
       <li><span class="tag good">resumable</span> Small Archon workflows with checkpoints survived two machine restarts; <span class="mono">archon workflow resume</span> picked up from the last finished step.</li>
       <li><span class="tag good">WebKit locally</span> Caught a WebKit-only failure before CI. In the all-Claude run the same kind of failure cost 18.5 minutes in CI.</li>
       <li><span class="tag good">same checks</span> One checks script for local and CI; no feature PR failed CI.</li>
       <li><span class="tag good">F0 smoke</span> Running the harness on a fixture first found 7 harness bugs before any real feature.</li>
       <li><span class="tag good">measured eval</span> Model, tokens, cost and timing per step from Archon&#39;s history; CI from the GitHub API.</li>
-      <li><span class="tag good">owner gates</span> Every sign-in and data-access decision on F4 was made by the owner.</li>
+      <li><span class="tag good">owner gates</span> F4&#39;s sign-in and data-access decisions were made by the owner, until D32 to D34, which the owner delegated for this exercise.</li>
     </ul>
   </div>
   <div class="box">
@@ -96,6 +111,9 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
       <li><span class="tag warn">overlap</span> F4 started before F3 merged: a six-file conflict and colliding spec numbers, about 80 minutes to recover.</li>
       <li><span class="tag warn">one review</span> F4&#39;s first review approved an access gap that a later review caught. <span class="tag">judgement</span> high tier needs two reviews.</li>
       <li><span class="tag warn">outside Archon</span> The one Codex run outside Archon couldn&#39;t commit or run browser tests in its sandbox.</li>
+      <li><span class="tag bad">no hard gate</span> Codex may edit tests in fix rounds and only a reviewer rules on it (F4: two files, both accepted). No CI check or <span class="mono">CODEOWNERS</span> protects tests, <span class="mono">harness/</span> or <span class="mono">.github/</span>. Post-run review.</li>
+      <li><span class="tag bad">merge identity</span> The orchestrator merged PRs under the owner&#39;s login, so GitHub can&#39;t show who merged. Post-run review.</li>
+      <li><span class="tag warn">delegation</span> D31 said the run never merges F4; a chat delegation (D32 to D34) let it merge with security items open. Post-run review.</li>
       <li><span class="tag warn">report accuracy</span> The verifier found 6 contradicted and 13 overstated claims, mostly loose wording and two wrong numbers.</li>
     </ul>
     <p class="tag">Source: SIMULATION-REPORT.md, Learnings</p>
@@ -109,7 +127,7 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
       <thead><tr><th>Choice</th><th>Gain</th><th>Cost</th></tr></thead>
       <tbody>
         <tr><td>Codex builds, Claude designs and reviews</td><td>Claude spend $8.28 for four features; review by a different model family than the builder</td><td>Codex cost is not metered by Archon; one Codex run had to happen outside Archon</td></tr>
-        <tr><td>Sonnet for normal tier, Opus for high tier</td><td>Normal features cost under $0.90 each in Claude</td><td>F4 alone cost $5.71; its first Opus review still missed an access gap</td></tr>
+        <tr><td>Sonnet for normal tier, Opus for high tier</td><td>Normal features cost under $0.90 each in Claude</td><td>F4 alone cost $6.71, including its post-review fix; its first Opus review still missed an access gap</td></tr>
         <tr><td>Park every High question for the owner</td><td>All 11 owner Highs answered by a person, including four on sign-in and data access</td><td>Four of them were false Highs from the keyword rule</td></tr>
         <tr><td>Start features before the previous one merges</td><td>F3 started while F2 waited on CI</td><td>F4 conflicted with F3; spec numbers collided</td></tr>
         <tr><td>WebKit in local checks</td><td>F2's WebKit failure was caught before CI</td><td>F4's checks took 14 to 17 minutes</td></tr>
@@ -128,11 +146,14 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
         <tr><td>1</td><td>Keep the orchestrator active while builds run (foreground waits), or run on an always-on host</td><td>Idle restarts killed builds</td></tr>
         <tr><td>2</td><td>Impact rule: whole-word keywords, plus a second check that may confirm Low with a logged reason</td><td>Four false Highs in four features</td></tr>
         <tr><td>3</td><td>A conflict workflow; find a feature&#39;s spec folder from its state, not folder order</td><td>Overlap cost about 80 minutes</td></tr>
-        <tr><td>4</td><td>Two reviews before a high-tier PR, one per model family</td><td>The second review caught an access gap</td></tr>
+        <tr><td>4</td><td>A protected access-rule test for every collection (user A, user B, signed out), plus one Claude review before a high-tier PR. <span class="tag warn">revised</span> was: two reviews, one per model family</td><td>A test fails on every open write; a Codex-family review of Codex code repeats the builder&#39;s blind spots</td></tr>
         <tr><td>5</td><td>Gap-path smoke test in CI</td><td>The gap path was only proven on the fixture</td></tr>
+        <tr><td>6</td><td>A CI guard that fails any Codex change to acceptance tests, <span class="mono">harness/</span> or <span class="mono">.github/</span>. <span class="tag">added</span></td><td>Reviews were the only check on test edits</td></tr>
+        <tr><td>7</td><td>Agent PRs and merges under a bot or app identity; branch protection needs the owner&#39;s approval. <span class="tag">added</span></td><td>The orchestrator merged under the owner&#39;s login</td></tr>
+        <tr><td>8</td><td>Owner delegation recorded as a decision row with its scope; a high-tier merge still needs the owner. <span class="tag">added</span></td><td>A chat delegation let F4 merge with security items open</td></tr>
       </tbody>
     </table></div>
-    <p class="tag">proposals; not tested in this run</p>
+    <p class="tag">proposals; not tested in this run. Rows marked revised or added come from the post-run review</p>
   </div>
 </section>
 
@@ -143,7 +164,9 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
       <li><strong>Done:</strong> F1 to F3, the harness, eval, report and verification are on <span class="mono">master</span> (PR #50, squash commit <span class="mono">cc4a020</span>; the run&#39;s individual commits are on <span class="mono">simulation/claudex</span>).</li>
       <li><strong>F4:</strong> merged under the owner&#39;s delegation (D32 to D34): timing leak fixed (89 vs 91 ms), GraphQL kept (it applies the owner rules), 27/27 scripted checks. Follow-ups: whitespace-only passwords skip the timing fix; password change without the current password; set CSRF and <span class="mono">serverURL</span> before deployment.</li>
       <li><strong>Now (owner):</strong> test the final product, report and outcome as a whole.</li>
-      <li><strong>Next run:</strong> apply the five changes on the Improvements tab, then run the same four features again and compare against this scorecard.</li>
+      <li><strong>Before unattended use:</strong> changes 6 to 8 on the Improvements tab (test guard, bot identity, scoped delegation).</li>
+      <li><strong>Verify:</strong> re-run the verifier on the final commit; the 308/308 and $9.28 figures were added after it ran.</li>
+      <li><strong>Next run:</strong> apply the eight changes on the Improvements tab, then run the same four features again and compare against this scorecard.</li>
       <li><strong>Also open:</strong> the baseline&#39;s first migration doesn&#39;t roll back (<span class="mono">DROP TABLE media</span>).</li>
       <li><strong>Reuse:</strong> install the harness into a second repo (PLAN.md Phase 5) using what this run taught.</li>
       <li><strong>Laptop:</strong> replay on WSL2 (PLAN.md Phase 4), where the host doesn't sleep with the session.</li>
@@ -178,7 +201,7 @@ tabs.forEach(t=>t.addEventListener('click',()=>{tabs.forEach(x=>{x.setAttribute(
 const form=document.getElementById('apply'), recs=document.getElementById('recs');
 form.addEventListener('change',()=>{
   const a=Object.fromEntries(new FormData(form)); const r=[];
-  if(a.risk==='often') r.push('Treat most features as high tier: Opus for spec, plan and review, two reviews before the PR, never auto-merge. In this run one high-tier feature cost $5.71 in Claude and needed a second review to catch an access gap.');
+  if(a.risk==='often') r.push('Treat most features as high tier: Opus for spec, plan and review, a protected access-rule test for every collection plus one Claude review before the PR, never auto-merge. In this run one high-tier feature cost $6.71 in Claude, and an access gap got past the first review that a test would have caught.');
   if(a.risk==='some') r.push('Rate each feature by the impact questions, not by type; fix the keyword rule first, or expect owner interruptions for wording that only sounds risky (4 of 4 features hit this here).');
   if(a.risk==='rare') r.push('Normal tier with Sonnet worked here at under $0.90 of Claude per feature; keep the impact rule for the rare risky question.');
   if(a.owner==='none') r.push('With nobody to answer, High questions park the feature. Shape briefs in daytime (Superpowers brainstorming) so clarify raises fewer questions; this run raised 4 to 5 per feature.');
