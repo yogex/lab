@@ -12,7 +12,7 @@ Every claim in `SIMULATION-REPORT.md` has an ID here. Paths are relative to this
 | C6 | All 220 Playwright journeys passed against a production build of the integration branch, with 0 flaky and 0 skipped. | `eval/SCORECARD.md` Journeys; `eval/raw/e2e-stats.json`; scorecard issue #47 |
 | C7 | Lighthouse scored 96 to 100 for performance, accessibility and best practices on `/` and `/calendar`, mobile and desktop. | `eval/SCORECARD.md` Lighthouse; `eval/raw/lighthouse.json` |
 | C8 | 32 decisions were logged: 13 High, 11 Medium, 8 Low. | `decisions/SIMULATED.md` D0 to D31 |
-| C9 | The owner answered 12 of the 13 High decisions; D31 (never merge F4) was set by rule; D30 was taken by the orchestrator and reported. | `decisions/SIMULATED.md` "Decided by" column |
+| C9 | The owner answered 11 of the 13 High decisions (corrected from 12 in the post-run review); D31 (never merge F4) was set by rule; D30 was taken by the orchestrator and reported. | `decisions/SIMULATED.md` "Decided by" column |
 | C10 | 4 questions were rated High only by the keyword rule ("delete" twice, "accessible", "admin"). | `decisions/SIMULATED.md` D8, D14, D20, D21; `evidence/friction-log.md` |
 | C11 | Clarify steps raised 18 questions (F1 4, F2 5, F3 5, F4 4); no feature raised a gap during the build. | `eval/SCORECARD.md` "Clarify questions"; `state/F*.json` on each feature branch (`gaps_mid_build: 0`) |
 | C12 | F1 and F3 passed local checks on the first round; F2 needed one fix round for a WebKit failure; F4 needed one after merging F3. | `eval/SCORECARD.md` fix rounds and failed local checks; ship runs `cec0efcb`, `3f2bd1c9`, `9b20b134`, `cde14045` |

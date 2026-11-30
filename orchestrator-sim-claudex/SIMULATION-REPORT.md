@@ -32,7 +32,7 @@ Run on 2026-11-29 and 2026-11-30 (UTC) in a Claude Code cloud session. Every cla
 | Claude nodes in Archon | Spec, clarify questions, plan (Superpowers `writing-plans`), reviews with no tools, impact rating, failure triage |
 | Codex nodes in Archon | Every build loop, fix round and address round |
 | Codex outside Archon | One run: resolving F4's merge conflicts with F3 (D30), because the harness has no conflict workflow |
-| Owner | 12 High decisions, F4 spec approval, harness and preflight decisions [C9] |
+| Owner | 11 High decisions, F4 spec approval, harness and preflight decisions [C9] (count corrected in the post-run review) |
 
 Steps where the orchestrator did worker work: none in product code [C26]. It renamed F4's spec folder so the harness would find the right spec after a merge, which also changed the plan's own path reference from `003` to `004` [C24] (corrected after verification).
 
@@ -102,7 +102,7 @@ Yes. The eval is an Archon workflow: build, journeys, Lighthouse, history, score
    - Before: F4 started early and conflicted with F3; spec numbers collided [C15][C24].
    - After: a conflict workflow (merge base, Codex resolves, fresh ship) and spec folders found from the feature's own state.
    - Why: parallel work saved time on F3 but cost about 80 minutes on F4.
-4. **Two independent reviews on high-tier work.**
+4. **Two independent reviews on high-tier work.** (Revised in the post-run review below: an access-rule test replaces the second review.)
    - Before: F4's first review approved an access gap [C16].
    - After: two reviews before a high-tier PR, one on each model family.
    - Why: the second review caught it.
@@ -203,8 +203,11 @@ Added after the verifier ran and after the final merge; **not checked by the ver
 | 1 | Keep the orchestrator active while builds run (foreground waits), or run on an always-on host | Idle restarts killed builds |
 | 2 | Impact rule: whole-word keywords, and a second check that may confirm Low with a logged reason | Four false Highs in four features |
 | 3 | Add a `claudex-conflict` workflow; look up a feature's spec folder from its state, not folder order | Overlap cost about 80 minutes |
-| 4 | Two reviews before a high-tier PR, one per model family | Second review caught an access gap |
+| 4 | A protected access-rule test for every collection (user A, user B, signed out), plus one Claude review before a high-tier PR (revised in the post-run review; was: two reviews, one per model family) | A test fails on every open write; a second Codex-family review of Codex code repeats the builder's blind spots |
 | 5 | Gap-path smoke test in CI | The gap path was only proven on the fixture |
+| 6 | A CI guard that fails any Codex change to acceptance tests, `harness/` or `.github/` (added in the post-run review) | Reviews were the only check on test edits [C17] |
+| 7 | Agent PRs and merges under a bot or app identity, with branch protection that needs the owner's approval (added in the post-run review) | The orchestrator merged under the owner's login, so the record can't show who merged |
+| 8 | Record owner delegation as a decision row with its scope; a high-tier merge still needs the owner (added in the post-run review) | F4's remaining decisions were delegated in chat and it merged with security items open |
 
 ### Still open
 
@@ -212,3 +215,40 @@ Added after the verifier ran and after the final merge; **not checked by the ver
 - The baseline's first migration doesn't roll back (`DROP TABLE media`) [C25].
 - PR #50 landed on `master` as a squash commit (`cc4a020`, one parent). The owner says they merged it as a squash. GitHub's record shows one merge by their login at 17:39:33 UTC, and my API call, which asked for a merge commit, returned the same commit. Both of us act under that login, so the record alone doesn't show who did it. My earlier statement that GitHub ignored the requested method was a guess with no evidence behind it. Every other PR I merged by API (#43 to #46, #48, #51, #52) made a merge commit, which fits the owner's account. #52 later merged `simulation/claudex` into `master`, so the run's individual commits are now in `master`'s history. (Corrected after the owner pointed it out; not checked by the verifier.)
 - PLAN.md Phase 4 (laptop replay on WSL) and Phase 5 (install the harness in a second repo) are not done.
+
+## Post-run review
+
+Added on 2026-11-30 after the final merge, from a review in a separate Claude chat against this report, `EVIDENCE.md`, `DESIGN.md` and the Bengine todo-lab design. **Not checked by the verifier.** Facts carry claim IDs or a file reference; opinions are tagged **judgement**.
+
+### Biggest gap: no gate the builder can't get past
+
+The harness has no hard check that the builder or orchestrator cannot get round.
+
+- **Test edits are judged, not blocked.** Codex may change test files in fix and address rounds; a reviewer rules on them (F4: two files, both accepted) [C17]. No CI step or `CODEOWNERS` file protects acceptance tests, `harness/` or `.github/` (checked in `.github/workflows/orchestrator-sim-claudex.yml`; the repo has no `CODEOWNERS`).
+- **The orchestrator merges as the owner.** It merged #43 to #46, #48, #51 and #52 by API under the owner's login (Still open, above), so GitHub's record can't separate its merges from the owner's, and branch protection can't require the owner's approval.
+
+The Bengine todo-lab design blocked both: a `guard-tests` check and a bot identity for agent PRs. Neither made it into this harness. **Judgement:** acceptable for a simulation where the orchestrator plays the owner; it must change before unattended use on a real product.
+
+### Other findings, in order of risk
+
+1. **The F4 access gap needed a test.** The user A / user B API checks [C23] were a scripted pass, not a CI test. As a protected acceptance test run for every collection, they would have failed on the open `media` write [C16] on every run. A second review catches it only sometimes. **Judgement**, and it changes this report's change 4 (see the table in Learnings).
+2. **Delegation lowered a high-tier gate from chat.** D31 set by rule that the run never merges F4. The owner then delegated D32 to D34 for this exercise, and F4 merged with security items still open (`decisions/SIMULATED.md`; Still open, above). **Judgement:** a delegation should be a decision row with a stated scope, and the high tier should still block the merge.
+3. **The final numbers are unverified.** 308 of 308 executions, $9.28 and F4's merge were added after the verifier ran (Summary update). The verifier found 19 of 79 claims (24%) contradicted or overstated in the version it checked. Re-run it on the final commit before quoting these numbers.
+4. **Owner time and Codex spend are not measured** (Simulated decisions; Eval engine). Without them, cost per merged PR is known only for Claude: about $2.32 per feature ($9.28 / 4), and this run doesn't show the split is cheaper than the all-Claude run.
+
+### Against the todo-lab success criteria
+
+| Criterion | Result |
+|---|---|
+| At least 5 specs through the full loop | 4 (F1 to F4); F0 ran on the fixture [C19] |
+| No agent edits to protected paths reaching `main` | Can't be claimed: no paths are protected |
+| Owner minutes per PR measured, and falling | Not measured |
+| Spend known per merged PR, under caps | Claude yes ($2.32 per feature); Codex no |
+| Repeated manual steps listed as harness changes | Yes: friction table and changes 1 to 8 |
+
+### On this report's own changes
+
+- Change 1 (always-on host): **judgement** that the laptop also sleeps; GitHub Actions jobs plus `archon workflow resume` remove the single host as a failure point. Worth testing in Phase 4.
+- Changes 2, 3 and 5: agreed as written.
+- Change 4: revised; changes 6 to 8 added (table in Learnings).
+- Count fix: the Division of work table said the owner made 12 High decisions; corrected to 11 to match the Summary, and `EVIDENCE.md` C9 updated to match.
