@@ -2,12 +2,12 @@
 
 A product-agnostic build engine: Claude Code orchestrates, Archon runs the workflow, Claude nodes write the spec, plan and review, Codex nodes build. Everything project-specific comes from one config file. Contracts are in [CONTRACTS.md](CONTRACTS.md). Version in [VERSION](VERSION).
 
-- `archon/workflows/`: `claudex-design`, `claudex-build`, `claudex-ship`, `claudex-cifix`
-- `scripts/`: checks runner, review pack, gap triage, impact rating, forge adapter, checkpoint, worktrees, Archon wrapper, secret guard, product-name check, self-test (`scripts/selftest.sh`)
+- `archon/templates/`: `design`, `build`, `ship`, `cifix`, `eval`; `scripts/render.sh` renders them into `<project>/.archon/workflows/claudex-<name>-<tier>.yaml`
+- `scripts/`: checks runner, review pack, spec folder lookup (`spec.sh`), gap triage, impact rating, forge adapter, checkpoint, worktrees, Archon wrapper, template rendering, eval engine, secret guard, product-name check, self-test (`scripts/selftest.sh`)
 - `hardening/CHECKLIST.md`: security items a HARDEN feature plans, builds, tests and is reviewed against (see CONTRACTS.md, HARDEN)
 - `vendor/superpowers/`: pinned Superpowers skills (MIT), read by path
 - `fixture/`: a dependency-free project the harness smoke-tests itself against (`CLAUDEX_CONFIG=harness/fixture/claudex.json`)
 - `bootstrap.sh`: installs the tools the harness needs, pinned
-- `install.sh`: copies the harness into another repo with a starter config (untested until the reuse phase)
+- `install.sh <folder>`: copies the harness into a folder of another git repo and writes the starter files that are missing: `project/claudex.json`, `project/ISSUE_TEMPLATE.md`, `AGENTS.md`, `CLAUDE.md`, `.archon/`, `.gitignore`, a CI workflow at the repo's top level (from `templates/ci.yml`; toolchain setup goes in `project/hooks/ci-setup.sh`), and Spec Kit. Then it renders the workflows. Re-run it to upgrade `harness/`
 
 Rules: no product names, paths or commands under `harness/` (`scripts/product-grep.sh` checks this in CI). Project steps go in hooks.
