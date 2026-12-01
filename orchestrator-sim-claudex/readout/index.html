@@ -86,7 +86,7 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
         <tr><td>No agent edits to protected paths reaching main</td><td><span class="tag bad">can&#39;t claim</span> no paths are protected</td></tr>
         <tr><td>Owner minutes per PR measured, and falling</td><td><span class="tag bad">not measured</span></td></tr>
         <tr><td>Spend known per merged PR</td><td><span class="tag warn">Claude only</span> about $2.32 per feature; Codex not metered</td></tr>
-        <tr><td>Repeated manual steps listed as harness changes</td><td><span class="tag good">yes</span> changes 1 to 8</td></tr>
+        <tr><td>Repeated manual steps listed as harness changes</td><td><span class="tag good">yes</span> changes 1 to 9</td></tr>
       </tbody>
     </table></div>
     <p class="tag">Source: SIMULATION-REPORT.md, Post-run review; not checked by the verifier</p>
@@ -151,6 +151,7 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
         <tr><td>6</td><td>A CI guard that fails any Codex change to acceptance tests, <span class="mono">harness/</span> or <span class="mono">.github/</span>. <span class="tag">added</span></td><td>Reviews were the only check on test edits</td></tr>
         <tr><td>7</td><td>Agent PRs and merges under a bot or app identity; branch protection needs the owner&#39;s approval. <span class="tag">added</span></td><td>The orchestrator merged under the owner&#39;s login</td></tr>
         <tr><td>8</td><td>Owner delegation recorded as a decision row with its scope; a high-tier merge still needs the owner. <span class="tag">added</span></td><td>A chat delegation let F4 merge with security items open</td></tr>
+        <tr><td>9</td><td>A <span class="mono">HARDEN</span> tag for security-sensitive features: hardening checklist in plan, build and review; the verdict fails on test edits after the build; PR labelled <span class="mono">harden</span>, merged only by the owner. <span class="tag">added</span> in PR #54</td><td>F4&#39;s open security items are all hardening items; its post-build test edits were accepted by review alone</td></tr>
       </tbody>
     </table></div>
     <p class="tag">proposals; not tested in this run. Rows marked revised or added come from the post-run review</p>
@@ -166,7 +167,7 @@ ul{margin:0;padding-left:20px} li{margin:4px 0}
       <li><strong>Now (owner):</strong> test the final product, report and outcome as a whole.</li>
       <li><strong>Before unattended use:</strong> changes 6 to 8 on the Improvements tab (test guard, bot identity, scoped delegation).</li>
       <li><strong>Verify:</strong> re-run the verifier on the final commit; the 308/308 and $9.28 figures were added after it ran.</li>
-      <li><strong>Next run:</strong> apply the eight changes on the Improvements tab, then run the same four features again and compare against this scorecard.</li>
+      <li><strong>Next run:</strong> apply the nine changes on the Improvements tab, then run the same four features again and compare against this scorecard.</li>
       <li><strong>Also open:</strong> the baseline&#39;s first migration doesn&#39;t roll back (<span class="mono">DROP TABLE media</span>).</li>
       <li><strong>Reuse:</strong> install the harness into a second repo (PLAN.md Phase 5) using what this run taught.</li>
       <li><strong>Laptop:</strong> replay on WSL2 (PLAN.md Phase 4), where the host doesn't sleep with the session.</li>

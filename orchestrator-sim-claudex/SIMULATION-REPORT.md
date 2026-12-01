@@ -208,6 +208,7 @@ Added after the verifier ran and after the final merge; **not checked by the ver
 | 6 | A CI guard that fails any Codex change to acceptance tests, `harness/` or `.github/` (added in the post-run review) | Reviews were the only check on test edits [C17] |
 | 7 | Agent PRs and merges under a bot or app identity, with branch protection that needs the owner's approval (added in the post-run review) | The orchestrator merged under the owner's login, so the record can't show who merged |
 | 8 | Record owner delegation as a decision row with its scope; a high-tier merge still needs the owner (added in the post-run review) | F4's remaining decisions were delegated in chat and it merged with security items open |
+| 9 | A `HARDEN` tag for security-sensitive features: hardening checklist in plan, build and review; the verdict fails on test edits after the build; PR labelled `harden` and merged only by the owner (added after the post-run review; in PR #54) | F4's open security items are all hardening items, and its two post-build test edits were accepted by review alone [C17] |
 
 ### Still open
 
@@ -244,11 +245,11 @@ The Bengine todo-lab design blocked both: a `guard-tests` check and a bot identi
 | No agent edits to protected paths reaching `main` | Can't be claimed: no paths are protected |
 | Owner minutes per PR measured, and falling | Not measured |
 | Spend known per merged PR, under caps | Claude yes ($2.32 per feature); Codex no |
-| Repeated manual steps listed as harness changes | Yes: friction table and changes 1 to 8 |
+| Repeated manual steps listed as harness changes | Yes: friction table and changes 1 to 9 |
 
 ### On this report's own changes
 
 - Change 1 (always-on host): **judgement** that the laptop also sleeps; GitHub Actions jobs plus `archon workflow resume` remove the single host as a failure point. Worth testing in Phase 4.
 - Changes 2, 3 and 5: agreed as written.
-- Change 4: revised; changes 6 to 8 added (table in Learnings).
+- Change 4: revised; changes 6 to 8 added (table in Learnings). Change 9 (`HARDEN` tag) was added afterwards at the owner's request and is in PR #54.
 - Count fix: the Division of work table said the owner made 12 High decisions; corrected to 11 to match the Summary, and `EVIDENCE.md` C9 updated to match.
