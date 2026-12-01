@@ -64,6 +64,7 @@ nodes:
         find the root cause before changing code. Fix the code, not the test, unless the test
         contradicts the spec; if you change a test, say why in your reply. Never skip, delete or
         weaken a test. Don't run package installs. Re-run the failing check before you stop.
+        $brief.output.harden_build
     model: {{BUILD_MODEL}}
 
   - id: checks-final
@@ -137,6 +138,7 @@ nodes:
       Severity: critical, important or minor. Put anything you can't confirm from the diff in
       cannot_verify. Verdict approve only if every criterion is met and there is no critical or
       important finding and no rejected test edit.
+      $brief.output.harden_review
 
       $review-pack.output
 
@@ -150,6 +152,7 @@ nodes:
       Follow harness/vendor/superpowers/skills/receiving-code-review/SKILL.md: verify each finding,
       fix the real ones, and say why for any you reject. Fix critical and important findings;
       note minor ones. Never weaken tests. Don't run package installs. Run the affected checks.
+      $brief.output.harden_build
     model: {{BUILD_MODEL}}
     effort: {{BUILD_EFFORT}}
 
@@ -183,6 +186,7 @@ nodes:
       changes and the builder addressed them. Review the whole change below from scratch, with
       the same rules: every acceptance criterion met with a real test, no critical or important
       finding, and a ruling on every file in fix-test-edits.txt.
+      $brief.output.harden_review
 
       $review-pack-2.output
 
@@ -190,7 +194,10 @@ nodes:
     depends_on: [review, review-2]
     trigger_rule: all_done
     bash: |
-      node -e '
+      # HARDEN: any test file changed after the build (fix or address rounds) fails the verdict,
+      # whatever the reviewer ruled. The owner decides on the PR instead.
+      edits=$ARTIFACTS_DIR/review2/fix-test-edits.txt; [ -f "$edits" ] || edits=$ARTIFACTS_DIR/review/fix-test-edits.txt
+      HARDEN=$brief.output.harden EDITS="$(cat "$edits" 2>/dev/null)" node -e '
         const o = JSON.parse(require("fs").readFileSync(process.env.NODE_OUTCOMES_FILE, "utf8"));
         const list = Array.isArray(o) ? o : (o.nodes || o.outcomes || Object.values(o));
         const get = id => list.filter(n => n.node_id === id || String(n.node_id).endsWith("__" + id)).pop();
@@ -198,7 +205,9 @@ nodes:
         const pick = r2 && r2.state === "completed" ? r2 : r1;
         let v = pick && pick.output || {}; if (typeof v === "string") { try { v = JSON.parse(v) } catch { v = {} } }
         const rejectedEdit = (v.test_edit_rulings || []).some(r => r.ruling === "reject");
-        console.log(JSON.stringify({ from: pick ? pick.node_id : "none", pass: v.verdict === "approve" && !rejectedEdit }));
+        const hardenEdits = process.env.HARDEN === "true" ? (process.env.EDITS || "").split("\n").filter(Boolean) : [];
+        const pass = v.verdict === "approve" && !rejectedEdit && hardenEdits.length === 0;
+        console.log(JSON.stringify({ from: pick ? pick.node_id : "none", pass, harden_test_edits: hardenEdits }));
       '
 
   - id: review-failed
@@ -221,8 +230,11 @@ nodes:
       base=$(harness/scripts/cfg.sh .base_branch)
       title="$(sed -n 2p "$ARTIFACTS_DIR/brief.md")"
       iss=$brief.output.issue; br=$push.output.branch
-      { echo "Closes #$iss"; echo; echo "Spec and plan: $(ls -d specs/*/ | sort | tail -1)"; } > "$ARTIFACTS_DIR/pr-body.md"
-      harness/scripts/forge.sh pr-create "$br" "$base" "$title" "$ARTIFACTS_DIR/pr-body.md"; true
+      { echo "Closes #$iss"; echo; echo "Spec and plan: $(ls -d specs/*/ | sort | tail -1)"
+        if [ "$brief.output.harden" = true ]; then echo; echo "HARDEN ($brief.output.harden_why): the owner reviews and merges this PR. Delegation does not change this."; fi
+      } > "$ARTIFACTS_DIR/pr-body.md"
+      lab=""; [ "$brief.output.harden" = true ] && lab=harden
+      harness/scripts/forge.sh pr-create "$br" "$base" "$title" "$ARTIFACTS_DIR/pr-body.md" $lab; true
 
   - id: pr-gate
     depends_on: [pr]
@@ -240,6 +252,7 @@ nodes:
       attention: |
         $pr-gate.output.text
         Normal tier: merge once CI is green, then approve. High tier: reject (it stays open for the owner).
+        HARDEN ($brief.output.harden): always reject. Only the owner merges a HARDEN PR, even if decisions were delegated.
 
   - id: checkpoint
     depends_on: [merge-gate]

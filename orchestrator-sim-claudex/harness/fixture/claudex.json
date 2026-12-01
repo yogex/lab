@@ -60,6 +60,35 @@
     "permission",
     "personal data"
   ],
+  "harden": {
+    "keywords": [
+      "sign-in",
+      "sign in",
+      "sign-up",
+      "sign up",
+      "login",
+      "log in",
+      "logout",
+      "log out",
+      "password",
+      "passwords",
+      "session",
+      "sessions",
+      "token",
+      "tokens",
+      "secret",
+      "secrets",
+      "authentication",
+      "authorisation",
+      "authorization",
+      "permission",
+      "permissions",
+      "personal data",
+      "payment",
+      "payments"
+    ],
+    "checklist_extra": null
+  },
   "fix_rounds": 2,
   "address_rounds": 1,
   "gap_thresholds": {
