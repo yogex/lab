@@ -3,7 +3,8 @@
 # Usage: review-pack.sh <out-dir> <issue-file> <checks.json> [fix-base-sha]
 source "$(dirname "$0")/lib.sh"
 out="${1:?out}"; issue="${2:?issue}"; checks="${3:?checks}"; fixbase="${4:-}"
-rm -rf "$out"; mkdir -p "$out"; spec="$(latest_spec)"
+feat="$(awk 'NR==1{print $2}' "$issue")"; spec="$CLAUDEX_ROOT/$("$(dirname "$0")/spec.sh" get "$feat")" || exit 1
+rm -rf "$out"; mkdir -p "$out"
 cp "$issue" "$out/issue.md"; cp "$checks" "$out/checks.json"
 for f in spec.md plan.md decisions.md; do [ -f "$spec/$f" ] && cp "$spec/$f" "$out/$f"; done
 excl=(); while IFS= read -r l; do excl+=(":(exclude,top)$l"); done < <(cfg ".lockfiles[]" | sed "s#^#$(git rev-parse --show-prefix)#")

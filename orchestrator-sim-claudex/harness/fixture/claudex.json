@@ -61,7 +61,6 @@
     "personal data"
   ],
   "fix_rounds": 2,
-  "address_rounds": 1,
   "gap_thresholds": {
     "mid_build_per_feature": 2,
     "consecutive_features_with_gaps": 2

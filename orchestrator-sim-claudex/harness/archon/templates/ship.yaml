@@ -221,7 +221,7 @@ nodes:
       base=$(harness/scripts/cfg.sh .base_branch)
       title="$(sed -n 2p "$ARTIFACTS_DIR/brief.md")"
       iss=$brief.output.issue; br=$push.output.branch
-      { echo "Closes #$iss"; echo; echo "Spec and plan: $(ls -d specs/*/ | sort | tail -1)"; } > "$ARTIFACTS_DIR/pr-body.md"
+      { echo "Closes #$iss"; echo; echo "Spec and plan: $(harness/scripts/spec.sh get $brief.output.feature)"; } > "$ARTIFACTS_DIR/pr-body.md"
       harness/scripts/forge.sh pr-create "$br" "$base" "$title" "$ARTIFACTS_DIR/pr-body.md"; true
 
   - id: pr-gate
