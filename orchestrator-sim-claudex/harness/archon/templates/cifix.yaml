@@ -39,6 +39,7 @@ nodes:
       CI log: $ARTIFACTS_DIR/ci.log. Follow harness/vendor/superpowers/skills/systematic-debugging/SKILL.md.
       Reproduce locally first if you can. Fix the root cause. Never skip, delete or weaken a test,
       and if you change a test, say why. Don't run package installs.
+      $brief.output.harden_build
     model: {{BUILD_MODEL}}
     effort: {{BUILD_EFFORT}}
 
