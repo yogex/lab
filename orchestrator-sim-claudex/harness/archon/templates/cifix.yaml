@@ -71,4 +71,4 @@ nodes:
   - id: checkpoint
     depends_on: [ci-gate]
     bash: |
-      f=$brief.output.feature; harness/scripts/checkpoint.sh "$f" cifix-done "re-run claudex-ship-{{TIER}} for a fresh review"
+      f=$brief.output.feature; harness/scripts/checkpoint.sh "$f" cifix-done "re-run claudex-ship-{{TIER}} for a fresh review" || exit 1

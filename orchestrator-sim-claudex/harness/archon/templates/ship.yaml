@@ -2,15 +2,23 @@ name: claudex-ship-{{TIER}}
 description: |
   Ship one built feature ({{TIER}} tier): checks -> up to {{FIX_ROUNDS}} Codex fix rounds ->
   review pack -> fresh Claude review with no tools -> up to 1 Codex address round -> re-review
-  -> push -> PR (gh or forge request) -> merge gate. Message: the brief.
+  -> push -> PR (gh or forge request) -> merge gate (skipped for HARDEN, which records pr-open,
+  or opens a draft PR with the findings when the review did not approve). Message: the brief.
 provider: codex
 
 nodes:
   - id: brief
     bash: |
       mkdir -p "$ARTIFACTS_DIR"; msg=$ARGUMENTS; printf '%s\n' "$msg" > "$ARTIFACTS_DIR/brief.md"
-      git rev-parse HEAD > "$ARTIFACTS_DIR/fixbase.sha"
-      harness/scripts/brief.sh < "$ARTIFACTS_DIR/brief.md"
+      out=$(harness/scripts/brief.sh < "$ARTIFACTS_DIR/brief.md") || { echo "$out"; exit 1; }
+      # Test edits are listed from the post-build commit (recorded by the build checkpoint), so
+      # fix, address and CI-fix edits all show, across re-ships. HARDEN requires it.
+      pb=$(jq -r .postbuild <<<"$out"); h=$(jq -r .harden <<<"$out")
+      if [ -n "$pb" ] && git merge-base --is-ancestor "$pb" HEAD 2>/dev/null; then fb=$pb
+      elif [ "$h" = true ]; then echo "HARDEN: no post-build commit in state, or it is not in this branch's history. Run claudex-build-{{TIER}} first." >&2; exit 1
+      else fb=$(git rev-parse HEAD) || exit 1; fi
+      printf '%s\n' "$fb" > "$ARTIFACTS_DIR/fixbase.sha" || exit 1
+      printf '%s\n' "$out"
 
   - id: checks
     depends_on: [brief]
@@ -82,9 +90,9 @@ nodes:
     when: "$checks-final.output.ok == true"
     bash: |
       git fetch -q origin "$(harness/scripts/cfg.sh .base_branch)" || true
-      harness/scripts/review-pack.sh "$ARTIFACTS_DIR/review" "$ARTIFACTS_DIR/brief.md" "$ARTIFACTS_DIR/checks/latest/checks.json" "$(cat "$ARTIFACTS_DIR/fixbase.sha")" >/dev/null
+      harness/scripts/review-pack.sh "$ARTIFACTS_DIR/review" "$ARTIFACTS_DIR/brief.md" "$ARTIFACTS_DIR/checks/latest/checks.json" "$(cat "$ARTIFACTS_DIR/fixbase.sha")" >/dev/null || exit 1
       cd "$ARTIFACTS_DIR/review"
-      for f in issue.md spec.md decisions.md plan.md checks.json fix-test-edits.txt diff.patch; do
+      for f in head.txt issue.md spec.md decisions.md plan.md checks.json fix-test-edits.txt diff.patch; do
         [ -f "$f" ] && { echo "===== $f ====="; cat "$f"; echo; }
       done
 
@@ -168,9 +176,9 @@ nodes:
     depends_on: [recheck]
     when: "$recheck.output.ok == true"
     bash: |
-      harness/scripts/review-pack.sh "$ARTIFACTS_DIR/review2" "$ARTIFACTS_DIR/brief.md" "$ARTIFACTS_DIR/checks/latest/checks.json" "$(cat "$ARTIFACTS_DIR/fixbase.sha")" >/dev/null
+      harness/scripts/review-pack.sh "$ARTIFACTS_DIR/review2" "$ARTIFACTS_DIR/brief.md" "$ARTIFACTS_DIR/checks/latest/checks.json" "$(cat "$ARTIFACTS_DIR/fixbase.sha")" >/dev/null || exit 1
       cd "$ARTIFACTS_DIR/review2"
-      for f in issue.md spec.md decisions.md plan.md checks.json fix-test-edits.txt diff.patch; do
+      for f in head.txt issue.md spec.md decisions.md plan.md checks.json fix-test-edits.txt diff.patch; do
         [ -f "$f" ] && { echo "===== $f ====="; cat "$f"; echo; }
       done
 
@@ -194,56 +202,84 @@ nodes:
     depends_on: [review, review-2]
     trigger_rule: all_done
     bash: |
-      # HARDEN: test and test-config files changed after the build are listed on the PR for the
-      # owner, whatever the reviewer ruled (a HARDEN PR is never merged by the engine). If the
-      # list is missing, the verdict fails: the edits can't be shown.
-      edits=$ARTIFACTS_DIR/review2/fix-test-edits.txt; [ -f "$edits" ] || edits=$ARTIFACTS_DIR/review/fix-test-edits.txt
-      HAVE=$([ -f "$edits" ] && echo yes || echo no)
-      HARDEN=$brief.output.harden HAVE=$HAVE EDITS="$(cat "$edits" 2>/dev/null)" node -e '
-        const o = JSON.parse(require("fs").readFileSync(process.env.NODE_OUTCOMES_FILE, "utf8"));
+      # handoff: ready (approved), draft (HARDEN not approved: a draft PR shows the owner the
+      # findings), stop (not approved without HARDEN, or the review pack is incomplete).
+      # HARDEN: test and test-config files changed since the post-build commit are listed on the
+      # PR for the owner, whatever the reviewer ruled.
+      HARDEN=$brief.output.harden A="$ARTIFACTS_DIR" node -e '
+        const fs = require("fs"), A = process.env.A;
+        const o = JSON.parse(fs.readFileSync(process.env.NODE_OUTCOMES_FILE, "utf8"));
         const list = Array.isArray(o) ? o : (o.nodes || o.outcomes || Object.values(o));
         const get = id => list.filter(n => n.node_id === id || String(n.node_id).endsWith("__" + id)).pop();
         const r2 = get("review-2"), r1 = get("review");
         const pick = r2 && r2.state === "completed" ? r2 : r1;
+        const dir = A + "/" + (pick === r2 ? "review2" : "review");
         let v = pick && pick.output || {}; if (typeof v === "string") { try { v = JSON.parse(v) } catch { v = {} } }
-        const rejectedEdit = (v.test_edit_rulings || []).some(r => r.ruling === "reject");
+        const read = f => { try { return fs.readFileSync(dir + "/" + f, "utf8") } catch { return null } };
+        const edits = read("fix-test-edits.txt"), head = (read("head.txt") || "").match(/^Reviewed head: ([0-9a-f]{40})/m);
         const harden = process.env.HARDEN === "true";
-        const missing = harden && process.env.HAVE !== "yes";
-        const hardenEdits = harden ? (process.env.EDITS || "").split("\n").filter(Boolean) : [];
-        const pass = v.verdict === "approve" && !rejectedEdit && !missing;
-        console.log(JSON.stringify({ from: pick ? pick.node_id : "none", pass, harden_test_edits: hardenEdits,
-          ...(missing ? { error: "HARDEN: fix-test-edits.txt missing" } : {}) }));
+        const rejectedEdit = (v.test_edit_rulings || []).some(r => r.ruling === "reject");
+        const pass = v.verdict === "approve" && !rejectedEdit;
+        let error = null;
+        if (!pick || pick.state !== "completed" || !v.verdict) error = "no completed review";
+        else if (edits === null || !head) error = "review pack incomplete (fix-test-edits.txt or head.txt missing)";
+        const handoff = error ? "stop" : pass ? "ready" : harden ? "draft" : "stop";
+        const hardenEdits = harden && edits ? edits.split("\n").filter(Boolean) : [];
+        fs.writeFileSync(A + "/handoff-review.json", JSON.stringify(v));
+        fs.writeFileSync(A + "/handoff-edits.txt", hardenEdits.join("\n") + (hardenEdits.length ? "\n" : ""));
+        console.log(JSON.stringify({ from: pick ? pick.node_id : "none", pass, handoff,
+          reviewed_head: head ? head[1] : "", harden_test_edits: hardenEdits, ...(error ? { error } : {}) }));
       '
 
   - id: review-failed
     depends_on: [verdict]
-    when: "$verdict.output.pass == false"
+    when: "$verdict.output.handoff == 'stop'"
     cancel: "Not approved: $verdict.output"
 
   - id: push
     depends_on: [verdict]
-    when: "$verdict.output.pass == true"
+    when: "$verdict.output.handoff != 'stop'"
     bash: |
       set -e
-      f=$brief.output.feature; harness/scripts/checkpoint.sh "$f" reviewed "PR and merge gates" >/dev/null
+      f=$brief.output.feature; ho=$verdict.output.handoff; rh=$verdict.output.reviewed_head
+      st=reviewed; [ "$ho" = draft ] && st=changes-requested
+      harness/scripts/checkpoint.sh "$f" "$st" "PR and merge gates" >/dev/null
+      # The pushed head must be the reviewed head plus only the state checkpoint.
+      moved=$(git diff --name-only "$rh..HEAD" -- . ':(exclude)state')
+      [ -z "$moved" ] || { echo "head changed since review: $moved" >&2; exit 1; }
       b=$(git rev-parse --abbrev-ref HEAD); git push -q -u origin "$b"
-      jq -nc --arg b "$b" --arg sha "$(git rev-parse HEAD)" '{branch:$b,sha:$sha}'
+      jq -nc --arg b "$b" --arg sha "$(git rev-parse HEAD)" --arg rh "$rh" '{branch:$b,sha:$sha,reviewed_head:$rh}'
 
   - id: pr
     depends_on: [push]
     bash: |
+      set -e
       base=$(harness/scripts/cfg.sh .base_branch)
       title="$(sed -n 2p "$ARTIFACTS_DIR/brief.md")"
-      iss=$brief.output.issue; br=$push.output.branch
+      iss=$brief.output.issue; br=$push.output.branch; sha=$push.output.sha; rh=$push.output.reviewed_head
+      harden=$brief.output.harden; why=$brief.output.harden_why; ho=$verdict.output.handoff
+      fb=$(cat "$ARTIFACTS_DIR/fixbase.sha")
       { echo "Closes #$iss"; echo; echo "Spec and plan: $(ls -d specs/*/ | sort | tail -1)"
-        if [ "$brief.output.harden" = true ]; then
-          echo; echo "HARDEN ($brief.output.harden_why): the owner reviews and merges this PR. Delegation does not change this."
-          e=$ARTIFACTS_DIR/review2/fix-test-edits.txt; [ -f "$e" ] || e=$ARTIFACTS_DIR/review/fix-test-edits.txt
-          if [ -s "$e" ]; then echo; echo "Test or test-config files changed after the build (check each):"; sed 's/^/- `/; s/$/`/' "$e"; fi
+        echo; echo "Reviewed head: \`$rh\`. Pushed head: \`$sha\` (adds only the state checkpoint)."
+        if [ "$harden" = true ]; then
+          echo; echo "HARDEN ($why): the owner reviews and merges this PR. Delegation does not change this."
+          if [ -s "$ARTIFACTS_DIR/handoff-edits.txt" ]; then
+            echo; echo "Test or test-config files changed since the post-build commit \`$fb\` (check each):"
+            sed 's/^/- `/; s/$/`/' "$ARTIFACTS_DIR/handoff-edits.txt"
+          fi
+        fi
+        if [ "$ho" = draft ]; then
+          echo; echo "## Review did not approve: draft for the owner"; echo
+          jq -r '"Verdict: \(.verdict // "none")\n",
+            (.findings // [] | map("- **\(.severity)**\(if .file then " `\(.file)`" else "" end): \(.issue)")[]),
+            (.test_edit_rulings // [] | map(select(.ruling == "reject") | "- **rejected test edit** `\(.file)`: \(.why)")[])' \
+            "$ARTIFACTS_DIR/handoff-review.json"
         fi
       } > "$ARTIFACTS_DIR/pr-body.md"
-      lab=""; [ "$brief.output.harden" = true ] && lab=harden
-      harness/scripts/forge.sh pr-create "$br" "$base" "$title" "$ARTIFACTS_DIR/pr-body.md" $lab; true
+      lab=""; [ "$harden" = true ] && lab=harden
+      dr=""; [ "$ho" = draft ] && dr=draft
+      rc=0; harness/scripts/forge.sh pr-create "$br" "$base" "$title" "$ARTIFACTS_DIR/pr-body.md" "$lab" "$dr" || rc=$?
+      [ "$rc" = 0 ] || [ "$rc" = 3 ] || exit "$rc"
 
   - id: pr-gate
     depends_on: [pr]
@@ -251,8 +287,9 @@ nodes:
       form: message
       attention: |
         PR step: $pr.output
-        If this is a forge request, open the PR into the base branch, add the label, wait for CI,
-        then reply "PR #<n> CI <green|red> <run url>". If CI is red, run claudex-cifix-{{TIER}}.
+        If this is a forge request, open the PR into the base branch (or update the branch's open
+        PR), add the label, make it a draft if the request says draft, wait for CI, then reply
+        "PR #<n> CI <green|red> <run url>". If CI is red, run claudex-cifix-{{TIER}}.
 
   - id: merge-gate
     depends_on: [pr-gate]
@@ -265,10 +302,21 @@ nodes:
 
   - id: checkpoint
     depends_on: [merge-gate]
+    when: "$brief.output.harden == false"
     trigger_rule: all_done
     bash: |
       dec=$merge-gate.output.decision; f=$brief.output.feature
-      # A HARDEN PR is never merged by the engine: merge-gate is skipped and the state is pr-open.
-      if [ "$dec" = approve ] && [ "$brief.output.harden" != true ]; then st=merged; nx="next feature"; else st=pr-open; nx="owner reviews the PR"; fi
-      harness/scripts/checkpoint.sh "$f" "$st" "$nx"
+      if [ "$dec" = approve ]; then st=merged; nx="next feature"; else st=pr-open; nx="owner reviews the PR"; fi
+      harness/scripts/checkpoint.sh "$f" "$st" "$nx" || exit 1
+      git push -q || true
+
+  # A HARDEN PR is never merged by the engine: merge-gate is skipped and this records pr-open
+  # (or pr-draft when the review did not approve).
+  - id: checkpoint-harden
+    depends_on: [pr-gate]
+    when: "$brief.output.harden == true"
+    bash: |
+      f=$brief.output.feature; ho=$verdict.output.handoff
+      st=pr-open; [ "$ho" = draft ] && st=pr-draft
+      harness/scripts/checkpoint.sh "$f" "$st" "owner reviews the PR" || exit 1
       git push -q || true

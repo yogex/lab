@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Forge adapter. Uses gh when it is logged in; otherwise writes a request file that the
 # orchestrator carries out with its own GitHub access, and exits 3.
-# Ops: pr-create <head> <base> <title> <body-file> [extra-label] | issue-create <title> <body> [label] | merge <pr>
+# Ops: pr-create <head> <base> <title> <body-file> [extra-label] [draft] | issue-create <title> <body> [label] | merge <pr>
 # A PR labelled "harden" is merged only by the owner: merge refuses it (exit 4), and a merge
 # request file says so. The hard block is branch protection on the base branch; see CONTRACTS.md.
 source "$(dirname "$0")/lib.sh"
@@ -11,7 +11,17 @@ if gh auth status >/dev/null 2>&1; then
     pr-create)
       # Create the label if it's missing; an existing label keeps its colour and description.
       [ -n "${5:-}" ] && { gh label create "$5" --color B60205 --description "Security hardening: owner merges" >/dev/null 2>&1 || true; }
-      gh pr create --head "$1" --base "$2" --title "$3" --body-file "$4" ${5:+--label "$5"} ;;
+      # A re-ship updates the branch's open PR (body, label, draft state) instead of a duplicate.
+      cur="$(gh pr view "$1" --json number,isDraft -q '"\(.number) \(.isDraft)"' 2>/dev/null)" || cur=""
+      if [ -n "$cur" ]; then
+        n="${cur% *}"; isdraft="${cur#* }"
+        gh pr edit "$n" --body-file "$4" ${5:+--add-label "$5"} || exit 1
+        if [ "${6:-}" = draft ] && [ "$isdraft" != true ]; then gh pr ready "$n" --undo || exit 1
+        elif [ "${6:-}" != draft ] && [ "$isdraft" = true ]; then gh pr ready "$n" || exit 1; fi
+        echo "updated PR $n"
+      else
+        gh pr create --head "$1" --base "$2" --title "$3" --body-file "$4" ${5:+--label "$5"} ${6:+--draft}
+      fi ;;
     issue-create) gh issue create --title "$1" --body "$2" ${3:+--label "$3"} --label "$(cfg .label)" ;;
     merge)
       # Fail closed: if the labels can't be read, don't merge.
