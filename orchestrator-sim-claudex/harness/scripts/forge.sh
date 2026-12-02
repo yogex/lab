@@ -9,7 +9,8 @@ op="${1:?op}"; shift
 if gh auth status >/dev/null 2>&1; then
   case "$op" in
     pr-create)
-      [ -n "${5:-}" ] && gh label create "$5" --color B60205 --description "Security hardening: owner merges" --force >/dev/null 2>&1
+      # Create the label if it's missing; an existing label keeps its colour and description.
+      [ -n "${5:-}" ] && { gh label create "$5" --color B60205 --description "Security hardening: owner merges" >/dev/null 2>&1 || true; }
       gh pr create --head "$1" --base "$2" --title "$3" --body-file "$4" ${5:+--label "$5"} ;;
     issue-create) gh issue create --title "$1" --body "$2" ${3:+--label "$3"} --label "$(cfg .label)" ;;
     merge)

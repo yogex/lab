@@ -9,8 +9,11 @@ for f in spec.md plan.md decisions.md; do [ -f "$spec/$f" ] && cp "$spec/$f" "$o
 excl=(); while IFS= read -r l; do excl+=(":(exclude,top)$l"); done < <(cfg ".lockfiles[]" | sed "s#^#$(git rev-parse --show-prefix)#")
 excl+=(":(exclude)state")  # harness bookkeeping, not part of the change
 git diff "origin/$BASE_BRANCH...HEAD" -- . "${excl[@]}" > "$out/diff.patch"
-# Test files changed by fix or address rounds: the reviewer must rule on each.
+# Test files and test config (config test_config[], paths from the project folder) changed by
+# fix or address rounds: the reviewer must rule on each.
 if [ -n "$fixbase" ]; then
-  git diff --name-only "$fixbase..HEAD" -- . | grep -E '(^|/)(tests?|__tests__)/|\.(test|spec)\.' > "$out/fix-test-edits.txt" || true
+  pat='(^|/)(tests?|__tests__)/|\.(test|spec)\.'
+  while IFS= read -r p; do [ -n "$p" ] && pat="$pat|(^|/)$(sed 's/[.[\*^$()+?{|]/\\&/g' <<<"$p")\$"; done < <(cfg '.test_config[]? // empty')
+  git diff --name-only "$fixbase..HEAD" -- . | grep -E "$pat" > "$out/fix-test-edits.txt" || true
 else : > "$out/fix-test-edits.txt"; fi
 jq -n --arg dir "$out" --argjson lines "$(wc -l < "$out/diff.patch")" --argjson edits "$(wc -l < "$out/fix-test-edits.txt")" '{dir:$dir,diff_lines:$lines,fix_test_edits:$edits}'
