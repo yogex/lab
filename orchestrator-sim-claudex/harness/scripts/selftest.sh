@@ -29,7 +29,7 @@ mkdir -p "$tmp/bin"; cat > "$tmp/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 case "$1 $2" in
   "auth status") exit "${FAKE_AUTH:-0}" ;;
-  "pr view") printf '%s\n' ${FAKE_LABELS:-} ;;
+  "pr view") [ -n "${FAKE_VIEW_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }; printf '%s\n' ${FAKE_LABELS:-} ;;
   "pr merge") echo "merged $3" >> "$FAKE_LOG" ;;
   "label create") echo "label $3" >> "$FAKE_LOG" ;;
   "pr create") echo "create $*" >> "$FAKE_LOG" ;;
@@ -38,6 +38,8 @@ EOF
 chmod +x "$tmp/bin/gh"; export PATH="$tmp/bin:$PATH" FAKE_LOG="$tmp/gh.log"; : > "$FAKE_LOG"
 FAKE_LABELS="harden other" "$H/scripts/forge.sh" merge 7 2>/dev/null; rc=$?
 { [ "$rc" = 4 ] && ! grep -q "merged 7" "$FAKE_LOG"; } && ok "merge refuses a harden PR" || bad "merge refuses a harden PR (rc=$rc)"
+FAKE_VIEW_FAIL=1 "$H/scripts/forge.sh" merge 6 2>/dev/null; rc=$?
+{ [ "$rc" = 4 ] && ! grep -q "merged 6" "$FAKE_LOG"; } && ok "merge refuses when labels can't be read" || bad "merge refuses when labels can't be read (rc=$rc)"
 FAKE_LABELS="other" "$H/scripts/forge.sh" merge 8 >/dev/null 2>&1; rc=$?
 { [ "$rc" = 0 ] && grep -q "merged 8" "$FAKE_LOG"; } && ok "merge allows other PRs" || bad "merge allows other PRs (rc=$rc)"
 "$H/scripts/forge.sh" pr-create b base "t" /dev/null harden >/dev/null 2>&1

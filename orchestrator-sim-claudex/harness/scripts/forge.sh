@@ -13,7 +13,10 @@ if gh auth status >/dev/null 2>&1; then
       gh pr create --head "$1" --base "$2" --title "$3" --body-file "$4" ${5:+--label "$5"} ;;
     issue-create) gh issue create --title "$1" --body "$2" ${3:+--label "$3"} --label "$(cfg .label)" ;;
     merge)
-      if gh pr view "$1" --json labels -q '.labels[].name' | grep -qx harden; then
+      # Fail closed: if the labels can't be read, don't merge.
+      labels="$(gh pr view "$1" --json labels -q '.labels[].name')" \
+        || { echo "refused: could not read labels on PR $1; not merging" >&2; exit 4; }
+      if grep -qx harden <<<"$labels"; then
         echo "refused: PR $1 is labelled harden; only the owner merges it" >&2; exit 4
       fi
       gh pr merge "$1" --merge ;;
