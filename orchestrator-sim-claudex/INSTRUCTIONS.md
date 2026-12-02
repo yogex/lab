@@ -1,6 +1,6 @@
 # Instructions for the claudex simulation
 
-Read this whole file, then [DESIGN.md](DESIGN.md) and [PLAN.md](PLAN.md). This file sets goals, rules and what to hand back. DESIGN.md says how the engine works and PLAN.md gives the order of work. Where they disagree, this file wins. Paths are relative to this folder unless they start with the repository root.
+Read this whole file, then [DESIGN.md](https://github.com/yogex/lab/blob/37ed54f/orchestrator-sim-claudex/DESIGN.md) (the design as it stood for this run; the current one is [harness/DESIGN.md](harness/DESIGN.md)) and [PLAN.md](PLAN.md). This file sets goals, rules and what to hand back. DESIGN.md says how the engine works and PLAN.md gives the order of work. Where they disagree, this file wins. Paths are relative to this folder unless they start with the repository root.
 
 **How to start:** from the repository root, create the branch `simulation/claudex` from `master` if it doesn't exist. Otherwise check it out and merge `master` into it with a merge commit. Do not rebase. Then read `CHECKPOINT.md` if it exists and resume from it.
 
