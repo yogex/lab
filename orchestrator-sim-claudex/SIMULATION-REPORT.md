@@ -198,24 +198,27 @@ Added after the verifier ran and after the final merge; **not checked by the ver
 
 ### Change before the next run
 
-| # | Change | Why |
-|---|---|---|
-| 1 | Keep the orchestrator active while builds run (foreground waits), or run on an always-on host | Idle restarts killed builds |
-| 2 | Impact rule: whole-word keywords, and a second check that may confirm Low with a logged reason | Four false Highs in four features |
-| 3 | Add a `claudex-conflict` workflow; look up a feature's spec folder from its state, not folder order | Overlap cost about 80 minutes |
-| 4 | A protected access-rule test for every collection (user A, user B, signed out), plus one Claude review before a high-tier PR (revised in the post-run review; was: two reviews, one per model family) | A test fails on every open write; a second Codex-family review of Codex code repeats the builder's blind spots |
-| 5 | Gap-path smoke test in CI | The gap path was only proven on the fixture |
-| 6 | A CI guard that fails any Codex change to acceptance tests, `harness/` or `.github/` (added in the post-run review) | Reviews were the only check on test edits [C17] |
-| 7 | Agent PRs and merges under a bot or app identity, with branch protection that needs the owner's approval (added in the post-run review) | The orchestrator merged under the owner's login, so the record can't show who merged |
-| 8 | Record owner delegation as a decision row with its scope; a high-tier merge still needs the owner (added in the post-run review) | F4's remaining decisions were delegated in chat and it merged with security items open |
-| 9 | A `HARDEN` tag for security-sensitive features: hardening checklist in plan, build and review; the verdict fails on test edits after the build; PR labelled `harden` and merged only by the owner (added after the post-run review; in PR #54) | F4's open security items are all hardening items, and its two post-build test edits were accepted by review alone [C17] |
+State as of 2026-12-02, master `86acb2b`.
+
+| # | Change | Why | State |
+|---|---|---|---|
+| 1 | Keep the orchestrator active while builds run (foreground waits), or run on an always-on host | Idle restarts killed builds | Not started; a rule only |
+| 2 | Impact rule: whole-word keywords, and a second check that may confirm Low with a logged reason | Four false Highs in four features | Not started. `impact.sh` still matches substrings |
+| 3 | Add a `claudex-conflict` workflow; look up a feature's spec folder from its state, not folder order | Overlap cost about 80 minutes | Half done: the spec folder lookup is on branch `ccr-99148463-yu76k7` (`scripts/spec.sh`), not merged and with no PR. The conflict workflow isn't started |
+| 4 | A protected access-rule test for every collection (user A, user B, signed out), plus one Claude review before a high-tier PR (revised in the post-run review; was: two reviews, one per model family) | A test fails on every open write; a second Codex-family review of Codex code repeats the builder's blind spots | Not started |
+| 5 | Gap-path smoke test in CI | The gap path was only proven on the fixture | Not started |
+| 6 | A CI guard that fails any Codex change to acceptance tests, `harness/` or `.github/` (added in the post-run review) | Reviews were the only check on test edits [C17] | Not started |
+| 7 | Agent PRs and merges under a bot or app identity, with branch protection that needs the owner's approval (added in the post-run review) | The orchestrator merged under the owner's login, so the record can't show who merged | Not started. `master` has no branch protection [C28] |
+| 8 | Record owner delegation as a decision row with its scope; a high-tier merge still needs the owner (added in the post-run review) | F4's remaining decisions were delegated in chat and it merged with security items open | Partly: for HARDEN features the engine can't merge (change 9). The delegation row isn't built |
+| 9 | A `HARDEN` tag for security-sensitive features (added after the post-run review): hardening checklist in plan, build and review; test and test-config files changed since the post-build commit listed on the PR; the merge gate skipped, so the engine never merges it; a review that doesn't approve opens a draft PR with the findings | F4's open security items are all hardening items, and its two post-build test edits were accepted by review alone [C17] | Done, PR #54 [C27]. The hard block is still branch protection (change 7) |
 
 ### Still open
 
 - F4 is merged (D32 to D34, delegated by the owner). Carried forward from its last review: whitespace-only passwords skip the timing equalisation; a signed-in user can change their own password without the current one; no GraphQL test (the scripted pass showed GraphQL applies the owner rules); CSRF and `serverURL` to set before any deployment (the cookie is `SameSite=Lax`).
 - The baseline's first migration doesn't roll back (`DROP TABLE media`) [C25].
 - PR #50 landed on `master` as a squash commit (`cc4a020`, one parent). The owner says they merged it as a squash. GitHub's record shows one merge by their login at 17:39:33 UTC, and my API call, which asked for a merge commit, returned the same commit. Both of us act under that login, so the record alone doesn't show who did it. My earlier statement that GitHub ignored the requested method was a guess with no evidence behind it. Every other PR I merged by API (#43 to #46, #48, #51, #52) made a merge commit, which fits the owner's account. #52 later merged `simulation/claudex` into `master`, so the run's individual commits are now in `master`'s history. (Corrected after the owner pointed it out; not checked by the verifier.)
-- PLAN.md Phase 4 (laptop replay on WSL) and Phase 5 (install the harness in a second repo) are not done.
+- PLAN.md Phase 4 (laptop replay on WSL) and Phase 5 (install the harness in a second repo) are not done. Phase 5 was blocked by `install.sh`: it stopped at `specify init` in any folder that already had files, and it linked `.archon/workflows` to a folder that doesn't exist, so `render.sh` wrote nothing and still exited 0. Branch `ccr-99148463-yu76k7` fixes both (an install into an empty scratch repo loads all 10 workflows) and drops `address_rounds`, which nothing read. It isn't merged, and F0 hasn't been run in the installed copy.
+- HARDEN's GitHub-side block is untested: the automation uses the owner's account, and there's no protected branch to test against [C27][C28].
 
 ## Post-run review
 
@@ -225,7 +228,7 @@ Added on 2026-11-30 after the final merge, from a review in a separate Claude ch
 
 The harness has no hard check that the builder or orchestrator cannot get round.
 
-- **Test edits are judged, not blocked.** Codex may change test files in fix and address rounds; a reviewer rules on them (F4: two files, both accepted) [C17]. No CI step or `CODEOWNERS` file protects acceptance tests, `harness/` or `.github/` (checked in `.github/workflows/orchestrator-sim-claudex.yml`; the repo has no `CODEOWNERS`).
+- **Test edits are judged, not blocked.** Codex may change test files in fix and address rounds; a reviewer rules on them (F4: two files, both accepted) [C17]. No CI step or `CODEOWNERS` file protects acceptance tests, `harness/` or `.github/` (checked in `.github/workflows/orchestrator-sim-claudex.yml`; the repo has no `CODEOWNERS`). Update 2026-12-02: for HARDEN features, those edits are now listed on the PR for the owner and the engine can't merge the PR [C27]. They are still not blocked (change 6).
 - **The orchestrator merges as the owner.** It merged #43 to #46, #48, #51 and #52 by API under the owner's login (Still open, above), so GitHub's record can't separate its merges from the owner's, and branch protection can't require the owner's approval.
 
 The Bengine todo-lab design blocked both: a `guard-tests` check and a bot identity for agent PRs. Neither made it into this harness. **Judgement:** acceptable for a simulation where the orchestrator plays the owner; it must change before unattended use on a real product.
@@ -251,5 +254,21 @@ The Bengine todo-lab design blocked both: a `guard-tests` check and a bot identi
 
 - Change 1 (always-on host): **judgement** that the laptop also sleeps; GitHub Actions jobs plus `archon workflow resume` remove the single host as a failure point. Worth testing in Phase 4.
 - Changes 2, 3 and 5: agreed as written.
-- Change 4: revised; changes 6 to 8 added (table in Learnings). Change 9 (`HARDEN` tag) was added afterwards at the owner's request and is in PR #54.
+- Change 4: revised; changes 6 to 8 added (table in Learnings). Change 9 (`HARDEN` tag) was added afterwards at the owner's request and merged in PR #54.
 - Count fix: the Division of work table said the owner made 12 High decisions; corrected to 11 to match the Summary, and `EVIDENCE.md` C9 updated to match.
+
+### Update, 2026-12-02: HARDEN verified
+
+Change 9 merged in PR #54 [C27]. Before the merge, it was checked against the PR head `cadc61e` with live Archon runs (Codex and Claude) on a disposable local repo with no GitHub access. It found the five gaps below, all fixed before the merge. **Not checked by the verifier.**
+
+An earlier wording of change 9 here overstated what it enforced (the owner's comment on PR #55). "Merged only by the owner" was then a line of text at the merge gate, and an edit to a test config file such as `playwright.config.ts` got past the test-edit check. Both were fixed during PR #54's review.
+
+| Found at `cadc61e` | Fixed in `1995699` |
+|---|---|
+| A CI-fix edit to test config, made before a re-ship, wasn't listed on the PR | Edits are listed since the post-build commit, which the build records in the feature's state |
+| The PR didn't name the head that was reviewed | The PR body names the reviewed and pushed heads; the push fails if anything outside `state/` changed after review |
+| A HARDEN review that didn't approve ended with no PR | It opens a draft PR with the findings (checked at node level, not by a live rejection) |
+| The checkpoint after the skipped merge gate failed, so `pr-open` was never recorded | A separate HARDEN checkpoint records `pr-open` or `pr-draft` |
+| A failed state write or a missing git comparison passed silently | Both stop the run before a review or push |
+
+Self-tests went from 29 to 43; the 14 added for these fixes all fail on `cadc61e`. A normal-tier ship still merged through the gate.
