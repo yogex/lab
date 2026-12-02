@@ -41,11 +41,21 @@ One line per decision: `- <decision> (<log id>, <gap id>)`. Wins over `spec.md` 
 
 ## Checkpoint: `state/<feature>.json`
 
-`{"feature","state","next","branch","head","gaps_mid_build","at","harden"?}`. `checkpoint.sh` updates the file in place and keeps fields it doesn't set. `brief.sh` adds `"harden": true` when HARDEN turns on.
+`{"feature","state","next","branch","head","gaps_mid_build","at","harden"?,"postbuild"?}`. `checkpoint.sh` updates the file in place and keeps fields it doesn't set. State `built` also records `postbuild`, the commit the build ended on. `brief.sh` adds `"harden": true` when HARDEN turns on. If the file isn't valid JSON or can't be written, `checkpoint.sh` and `brief.sh` exit 1 and the workflow node fails.
+
+Ship states: `reviewed` or `changes-requested` (at push), then `merged`, `pr-open` or `pr-draft`.
 
 ## Forge request: `state/forge/<time>-<op>.json`
 
-`{"op": "pr-create"|"issue-create"|"merge", "args": [...], "label", "note"?}`. Written when `gh` isn't logged in; the orchestrator carries it out. A fifth `pr-create` arg is an extra label for the PR (`harden`). A `merge` request carries a note: a PR labelled `harden` is merged only by the owner.
+`{"op": "pr-create"|"issue-create"|"merge", "args": [...], "label", "note"?}`. Written when `gh` isn't logged in; the orchestrator carries it out. A fifth `pr-create` arg is an extra label for the PR (`harden`); a sixth, `draft`, opens it as a draft. With `gh`, a re-ship updates the branch's open PR (body, label, draft state) instead of opening a second one. A `merge` request carries a note: a PR labelled `harden` is merged only by the owner.
+
+## Review pack: `review-pack.sh`
+
+Writes the reviewer's input and `head.txt` (`Reviewed head: <sha>`, `Test edits listed since: <sha>`). Exits 1 if the base ref or fix base can't be found, a `git diff` fails, the fix base isn't in the branch's history, or the diff against the base is empty. The ship node fails with it, so no review runs.
+
+## Ship verdict (verdict node output)
+
+`{"from","pass","handoff": "ready"|"draft"|"stop","reviewed_head","harden_test_edits": [str],"error"?}`. `ready`: approved. `draft`: HARDEN and not approved; the PR opens as a draft with the findings and rejected test edits in its body. `stop`: not approved without HARDEN, or no completed review or an incomplete pack; the run is cancelled and nothing is pushed. The push node fails if anything but `state/` changed between the reviewed head and the pushed head.
 
 ## Brief
 
@@ -58,10 +68,12 @@ Security hardening for one feature. It is on when the brief's first line ends in
 - The planner adds a Hardening section to `plan.md`: one task per item in `harness/hardening/CHECKLIST.md` (and `harden.checklist_extra`), each with a test, or marked n/a with a reason.
 - The builder, fix, address and CI-fix rounds are told those tests and test config are final once committed, and to say why if they change one.
 - The reviewer checks every checklist item; an item that applies and isn't done is an important finding.
-- Test and test-config files changed after the build are listed in the PR body for the owner, whatever the reviewer ruled. If that list can't be built, the verdict fails.
+- Test and test-config files changed since the post-build commit (`postbuild` in the state file) are listed in the PR body for the owner, whatever the reviewer ruled. This covers fix, address and CI-fix rounds across re-ships. Ship refuses to start without `postbuild`, and fails if the list can't be built.
+- The PR body names the reviewed head and the pushed head.
+- If the review doesn't approve, the PR opens as a draft with the findings visible, instead of the run ending with no PR.
 - The PR gets the `harden` label and a body line saying the owner merges it.
-- The engine never merges it (code, not prompt): `merge-gate` is skipped and the checkpoint records `pr-open`. `forge.sh merge` also refuses a PR labelled `harden`, and refuses any merge when it can't read the labels.
+- The engine never merges it (code, not prompt): `merge-gate` is skipped and `checkpoint-harden` records `pr-open` (or `pr-draft`). `forge.sh merge` also refuses a PR labelled `harden`, and refuses any merge when it can't read the labels.
 
 Owner delegation does not lift any of this. The hard block on merging is outside the harness: branch protection on the base branch that requires the owner's review. Without it, anyone with the owner's token can still merge.
 
-Known gap: test edits made by `claudex-cifix` before a re-ship are not listed on the PR, because the re-ship starts its own fix base.
+Known limit: if the base branch is merged into the feature branch after the build, test files changed by that merge are listed too.

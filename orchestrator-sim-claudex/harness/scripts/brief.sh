@@ -7,6 +7,7 @@
 #   - a configured harden keyword matches the brief (whole words; HTML comments and the
 #     "Out of scope" section's first paragraph and list items are not matched);
 #   - state/<feature>.json already says harden: true (an earlier run turned it on).
+# A state file that isn't valid JSON, or a failed write of the flag, stops with an error.
 # When on, it is recorded in state/<feature>.json, so later workflows keep it even if their
 # brief is shorter. Nothing turns it off. A HARDEN brief must be TIER high.
 source "$(dirname "$0")/lib.sh"
@@ -17,9 +18,13 @@ feat="${BASH_REMATCH[1]}"; issue="${BASH_REMATCH[2]}"; tier="${BASH_REMATCH[3]}"
 state="$CLAUDEX_ROOT/state/$feat.json"
 harden=false; why=""
 [ -n "${BASH_REMATCH[4]}" ] && { harden=true; why="brief"; }
-if [ "$harden" = false ] && [ "$(jq -r '.harden // false' "$state" 2>/dev/null)" = true ]; then
+if [ -e "$state" ]; then
+  st_json="$(jq -c . "$state")" || { echo '{"error":"state file is not valid JSON"}'; exit 1; }
+else st_json='{}'; fi
+if [ "$harden" = false ] && [ "$(jq -r '.harden // false' <<<"$st_json")" = true ]; then
   harden=true; why="state"
 fi
+postbuild="$(jq -r '.postbuild // ""' <<<"$st_json")"
 if [ "$harden" = false ]; then
   # Text the keywords are matched against: HTML comments removed (template hints live there).
   # In an "Out of scope" section, its first paragraph and list items are skipped, because naming
@@ -40,8 +45,9 @@ if [ "$harden" = true ] && [ "$tier" != high ]; then
 fi
 if [ "$harden" = true ] && [ "$why" != state ]; then
   mkdir -p "$(dirname "$state")"
-  { jq '. + {harden:true}' "$state" 2>/dev/null || jq -n --arg f "$feat" '{feature:$f,harden:true}'; } > "$state.tmp" \
-    && mv "$state.tmp" "$state"
+  jq --arg f "$feat" '{feature:$f} + . + {harden:true}' <<<"$st_json" > "$state.tmp" && mv "$state.tmp" "$state" \
+    && jq -e '.harden == true' "$state" >/dev/null \
+    || { echo '{"error":"could not record harden in the state file"}'; exit 1; }
 fi
 plan=""; build=""; review=""
 if [ "$harden" = true ]; then
@@ -53,5 +59,5 @@ if [ "$harden" = true ]; then
 fi
 jq -nc --arg f "$feat" --argjson i "$issue" --arg t "$tier" --argjson h "$harden" --arg why "$why" \
   --arg hp "$plan" --arg hb "$build" --arg hr "$review" \
-  --arg app "$(cfg .app_dir)" --arg spec "$(cfg .spec_dir)" --arg base "$BASE_BRANCH" \
-  '{feature:$f,issue:$i,tier:$t,harden:$h,harden_why:$why,harden_plan:$hp,harden_build:$hb,harden_review:$hr,app_dir:$app,spec_dir:$spec,base:$base}'
+  --arg pb "$postbuild" --arg app "$(cfg .app_dir)" --arg spec "$(cfg .spec_dir)" --arg base "$BASE_BRANCH" \
+  '{feature:$f,issue:$i,tier:$t,harden:$h,harden_why:$why,harden_plan:$hp,harden_build:$hb,harden_review:$hr,postbuild:$pb,app_dir:$app,spec_dir:$spec,base:$base}'
