@@ -20,15 +20,8 @@ test.beforeAll(async ({ request }) => { await resetWorld(request) })
 
 for (const slug of slugs) {
   const spec = expected.collections[slug]
-  test(`${slug}: has an entry in expected.json`, () => {
-    expect(spec, `collection "${slug}" has no entry in access-matrix/expected.json`).toBeTruthy()
-  })
-  if (!spec) continue
+  if (!spec) continue   // coverage.acceptance.spec.ts fails it
   for (const op of OPERATIONS) for (const channel of CHANNELS) {
-    test(`${slug} ${op} ${channel}: has expected outcomes for every caller`, () => {
-      const missing = CALLERS.filter((c) => expectedFor(spec, op, channel, c) === undefined)
-      expect(missing, `${slug} ${op} ${channel}: no expected outcome for ${missing.join(', ')}`).toEqual([])
-    })
     for (const caller of CALLERS) {
       test(`${slug} ${op} ${caller} ${channel}`, async ({ request }) => {
         const want = expectedFor(spec, op, channel, caller)

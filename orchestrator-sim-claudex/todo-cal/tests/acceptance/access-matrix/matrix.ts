@@ -47,9 +47,9 @@ export const ACCOUNTS = {
 let payloadP: Promise<Payload> | undefined
 export const payload = () => (payloadP ??= getPayload({ config }))
 
+// The sanitized config only: no database connection, so coverage checks run even when the app can't start.
 export async function collectionSlugs(): Promise<string[]> {
-  const p = await payload()
-  return p.config.collections.map((c) => c.slug)
+  return (await config).collections.map((c) => c.slug)
 }
 
 // ---------- accounts and tokens ----------
