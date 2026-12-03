@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     media: Media;
     todos: Todo;
+    'matrix-dummy': MatrixDummy;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -80,6 +81,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     todos: TodosSelect<false> | TodosSelect<true>;
+    'matrix-dummy': MatrixDummySelect<false> | MatrixDummySelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -179,6 +181,16 @@ export interface Todo {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matrix-dummy".
+ */
+export interface MatrixDummy {
+  id: number;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -212,6 +224,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'todos';
         value: number | Todo;
+      } | null)
+    | ({
+        relationTo: 'matrix-dummy';
+        value: number | MatrixDummy;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -305,6 +321,15 @@ export interface TodosSelect<T extends boolean = true> {
   title?: T;
   completed?: T;
   dueDate?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matrix-dummy_select".
+ */
+export interface MatrixDummySelect<T extends boolean = true> {
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
 }
