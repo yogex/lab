@@ -173,4 +173,46 @@ jq -n '{feature:"F8",state:"merged",branch:"simulation/claudex-f8"}' > "$CLAUDEX
 ( cd "$CLAUDEX_ROOT" && FAKE_API_FAIL=1 "$H/scripts/feature.sh" start F11 simulation/claudex-f8 ) >/dev/null 2>&1; [ $? = 0 ] && ok "feature: non-draft dependency not checked" || bad "feature: non-draft dependency not checked"
 git -C "$CLAUDEX_ROOT" worktree prune 2>/dev/null
 
+# verify-base.sh (Layer 2a): real node:test runs against the base commit of a scratch repo.
+R="$tmp/vb"; mkdir -p "$R/app/src" "$R/app/test/unit"
+jq -n '{version:1,project:"vb",owner:"fixture-owner",base_branch:"main",app_dir:"app",spec_dir:"specs",
+  test_config:[],hooks:{pre_checks:null},checks:[],
+  verify:{base_setup:[],budget_minutes:15,runners:[{glob:"test/unit/*",
+    run:"node --test --test-reporter=junit --test-reporter-destination={junit} --test-name-pattern={name} {file}"}]}}' > "$tmp/vb.json"
+echo 'export function add(a, b) { return a + b }' > "$R/app/src/add.mjs"
+printf "import { test } from 'node:test'\nimport assert from 'node:assert/strict'\nimport { add } from '../../src/add.mjs'\ntest('adds', () => assert.equal(add(1, 2), 3))\n" > "$R/app/test/unit/add.test.mjs"
+( cd "$R" && git init -q -b main && git config user.email t@t && git config user.name t && git add -A && git commit -qm base \
+  && git update-ref refs/remotes/origin/main HEAD ) >/dev/null 2>&1
+printf 'export function add(a, b) { return a + b }\nexport function double(x) { return 2 * x }\n' > "$R/app/src/add.mjs"
+cat >> "$R/app/test/unit/add.test.mjs" <<EOF2
+test('doubles', async () => { const m = await import('../../src/add.mjs'); assert.equal(m.double?.(2), 4) })
+test('flaky one', async () => { const fs = await import('node:fs'); const f = '$tmp/flaky-count'
+  const n = fs.existsSync(f) ? Number(fs.readFileSync(f, 'utf8')) : 0; fs.writeFileSync(f, String(n + 1)); assert.equal(n % 2, 1) })
+test('evil \$(touch $tmp/PWNED)', () => assert.ok(true))
+EOF2
+( cd "$R" && git add -A && git commit -qm head ) >/dev/null 2>&1; vbh="$(git -C "$R" rev-parse HEAD)"
+jq -n --arg t "$tmp" '{verdict:"approve",findings:[],test_edit_rulings:[],cannot_verify:[],ac:[
+  {ac:"A1",status:"met",evidence:"app/test/unit/add.test.mjs \"doubles\""},
+  {ac:"A2",status:"met",evidence:"test/unit/add.test.mjs \"adds\""},
+  {ac:"A3",status:"met",evidence:"test/unit/add.test.mjs \"flaky one\""},
+  {ac:"A4",status:"met",evidence:("test/unit/add.test.mjs \"evil $(touch " + $t + "/PWNED)\"")},
+  {ac:"A5",status:"met",evidence:"test/unit/add.test.mjs \"doubles\""}]}' > "$tmp/vb-rev.json"
+jq -n '{ok:true,claims:(([range(1;5)] | map({kind:"ac",claim:("A"+tostring),status:"verified",reason:""})) + [{kind:"ac",claim:"A5",status:"unverified",reason:""}])}' > "$tmp/vb-l1.json"
+vb() { ( cd "$R" && CLAUDEX_ROOT="$R" CLAUDEX_CONFIG="$1" "$H/scripts/verify-base.sh" "$tmp/vb-rev.json" "$tmp/vb-l1.json" "$vbh" "$tmp/vb-out-$2" 2>&1 ); }
+out="$(vb "$tmp/vb.json" 1)"
+st() { jq -r --arg a "$1" '.claims[] | select(.ac == $a) | .status + "/" + .reason' <<<"$out" 2>/dev/null; }
+[ "$(st A1)" = verified/fails_on_base ] && ok "2a: new test fails on base" || bad "2a: new test fails on base ($(st A1) $out)"
+[ "$(st A2)" = open/passes_on_base ] && ok "2a: old test passes on base" || bad "2a: old test passes on base ($(st A2))"
+[ "$(st A3)" = open/flaky_on_base ] && ok "2a: flaky test stays open" || bad "2a: flaky test stays open ($(st A3))"
+{ [ "$(st A4)" = open/passes_on_base ] && [ ! -e "$tmp/PWNED" ]; } && ok "2a: test name can't run shell" || bad "2a: test name can't run shell ($(st A4); pwned=$([ -e "$tmp/PWNED" ] && echo yes))"
+{ [ -z "$(st A5)" ] && jq -e '.needs_judge=="yes" and .open==3' >/dev/null <<<"$out"; } && ok "2a: only layer 1 verified claims run" || bad "2a: only layer 1 verified claims run"
+[ "$(git -C "$R" worktree list | wc -l)" = 1 ] && ok "2a: scratch worktree removed" || bad "2a: scratch worktree removed ($(git -C "$R" worktree list))"
+jq '.verify.budget_minutes = 0' "$tmp/vb.json" > "$tmp/vb0.json"; out="$(vb "$tmp/vb0.json" 2)"
+[ "$(st A1)" = open/not_runnable ] && ok "2a: budget used up" || bad "2a: budget used up ($(st A1))"
+jq '.verify.base_setup = ["false"]' "$tmp/vb.json" > "$tmp/vbf.json"; out="$(vb "$tmp/vbf.json" 3)"
+{ [ "$(st A1)" = open/not_runnable ] && jq -e '.claims[0].detail|test("base_setup")' >/dev/null <<<"$out"; } && ok "2a: setup failure is not_runnable" || bad "2a: setup failure is not_runnable ($out)"
+echo 'not json' > "$tmp/vb-bad.json"
+( cd "$R" && CLAUDEX_ROOT="$R" CLAUDEX_CONFIG="$tmp/vb.json" "$H/scripts/verify-base.sh" "$tmp/vb-bad.json" "$tmp/vb-l1.json" "$vbh" "$tmp/vb-out-4" ) >/dev/null 2>&1
+[ $? = 1 ] && ok "2a: unreadable review fails" || bad "2a: unreadable review fails"
+
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]
