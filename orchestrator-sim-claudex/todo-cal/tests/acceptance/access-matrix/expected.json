@@ -1,0 +1,616 @@
+{
+  "version": 1,
+  "note": "DRAFT, not yet owner-approved. Outcomes record the app's behaviour on master 8eea872 (observed run 2026-12-03). Callers: owner = the target's owner (for users: the account itself), other = a second signed-in user, anon = signed out, expired = the owner's token past exp, locked = the owner's session token used while the account is locked. Entries in 'decisions' need the owner's yes/no.",
+  "collections": {
+    "users": {
+      "target": "owner-account",
+      "create": {
+        "email": {
+          "$uniqueEmail": "example.com"
+        },
+        "password": "matrix-new-pass-1"
+      },
+      "update": {
+        "email": {
+          "$uniqueEmail": "example.com"
+        }
+      },
+      "expect": {
+        "list": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "read": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "create": {
+          "rest": {
+            "*": "allow"
+          },
+          "graphql": {
+            "*": "allow"
+          }
+        },
+        "update": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "delete": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "bulk-update": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "bulk-delete": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        }
+      }
+    },
+    "media": {
+      "target": {
+        "alt": "matrix target"
+      },
+      "file": {
+        "name": "matrix.txt",
+        "mimeType": "text/plain",
+        "content": "matrix"
+      },
+      "create": {
+        "alt": "matrix new"
+      },
+      "update": {
+        "alt": "matrix changed"
+      },
+      "expect": {
+        "list": {
+          "rest": {
+            "*": "allow"
+          },
+          "graphql": {
+            "*": "allow"
+          }
+        },
+        "read": {
+          "rest": {
+            "*": "allow"
+          },
+          "graphql": {
+            "*": "allow"
+          }
+        },
+        "create": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "update": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "delete": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "bulk-update": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "bulk-delete": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        }
+      }
+    },
+    "todos": {
+      "target": {
+        "title": "matrix target",
+        "owner": {
+          "$owner": true
+        }
+      },
+      "create": {
+        "title": "matrix new"
+      },
+      "update": {
+        "title": "matrix changed"
+      },
+      "owner_field": "owner",
+      "expect": {
+        "list": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "read": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "create": {
+          "rest": {
+            "*": "allow",
+            "anon": "deny",
+            "expired": "deny"
+          },
+          "graphql": {
+            "*": "allow",
+            "anon": "deny",
+            "expired": "deny"
+          }
+        },
+        "update": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "delete": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "bulk-update": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "bulk-delete": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        }
+      }
+    },
+    "payload-kv": {
+      "target": {
+        "key": {
+          "$unique": true
+        },
+        "data": {
+          "a": 1
+        }
+      },
+      "create": {
+        "key": {
+          "$unique": true
+        },
+        "data": {
+          "a": 2
+        }
+      },
+      "update": {
+        "data": {
+          "a": 3
+        }
+      },
+      "expect": {
+        "list": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "read": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "create": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "update": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "delete": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "bulk-update": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "bulk-delete": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        }
+      }
+    },
+    "payload-locked-documents": {
+      "target": {
+        "user": {
+          "$ownerRef": true
+        },
+        "globalSlug": "matrix"
+      },
+      "create": {
+        "user": {
+          "$ownerRef": true
+        },
+        "globalSlug": "matrix-new"
+      },
+      "update": {
+        "globalSlug": "matrix-changed"
+      },
+      "expect": {
+        "list": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "read": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "create": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "update": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "delete": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny"
+          }
+        },
+        "bulk-update": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "bulk-delete": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        }
+      }
+    },
+    "payload-preferences": {
+      "target": {
+        "user": {
+          "$ownerRef": true
+        },
+        "key": {
+          "$unique": true
+        },
+        "value": {
+          "a": 1
+        }
+      },
+      "create": {
+        "key": {
+          "$unique": true
+        },
+        "value": {
+          "a": 2
+        }
+      },
+      "update": {
+        "value": {
+          "a": 3
+        }
+      },
+      "expect": {
+        "list": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "read": {
+          "rest": {
+            "*": "deny"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "create": {
+          "rest": {
+            "*": "allow",
+            "anon": "deny",
+            "expired": "deny"
+          },
+          "graphql": {
+            "*": "allow",
+            "anon": "deny",
+            "expired": "deny"
+          }
+        },
+        "update": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "delete": {
+          "rest": {
+            "*": "deny",
+            "owner": "error",
+            "other": "error",
+            "locked": "error"
+          },
+          "graphql": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          }
+        },
+        "bulk-update": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "bulk-delete": {
+          "rest": {
+            "*": "deny",
+            "owner": "allow",
+            "locked": "allow"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        }
+      }
+    },
+    "payload-migrations": {
+      "target": {
+        "name": {
+          "$unique": true
+        },
+        "batch": 99
+      },
+      "create": {
+        "name": {
+          "$unique": true
+        },
+        "batch": 98
+      },
+      "update": {
+        "batch": 97
+      },
+      "expect": {
+        "list": {
+          "rest": {
+            "*": "absent"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "read": {
+          "rest": {
+            "*": "absent"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "create": {
+          "rest": {
+            "*": "absent"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "update": {
+          "rest": {
+            "*": "absent"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "delete": {
+          "rest": {
+            "*": "absent"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "bulk-update": {
+          "rest": {
+            "*": "absent"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        },
+        "bulk-delete": {
+          "rest": {
+            "*": "absent"
+          },
+          "graphql": {
+            "*": "absent"
+          }
+        }
+      }
+    }
+  },
+  "decisions": [
+    "locked: the owner's existing session keeps full access while the account is locked (users, todos, payload-preferences). Recorded as allow = today's behaviour. Owner: accept for now (fix in F5) or mark deny (matrix goes red until fixed)?",
+    "users create: allowed for every caller, including signed-in and expired tokens (public sign-up, Users.access.create = () => true). Accept?",
+    "media list/read: public to every caller (Media.access.read = () => true). Accept?",
+    "payload-preferences REST delete by id: HTTP 500 'Something went wrong.' for every signed-in caller (owner, other, locked); the target is not deleted. Recorded as 'error' (an approved server error). Owner: accept, or treat as a bug to fix?",
+    "payload-preferences REST read/delete use the preference key, not the id (Payload's custom endpoints), so by-id read and delete over REST are deny for everyone; over GraphQL the owner can.",
+    "payload-kv and payload-locked-documents: deny to every caller on both channels. payload-migrations: no REST or GraphQL (absent).",
+    "todos and payload-preferences: only the owner (and the locked owner) can see or change the target; other users and signed-out callers can't. todos create: any signed-in caller."
+  ]
+}
