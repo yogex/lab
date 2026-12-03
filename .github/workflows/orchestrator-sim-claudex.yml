@@ -2,7 +2,7 @@ name: orchestrator-sim-claudex
 
 on:
   pull_request:
-    branches: [simulation/claudex, master]
+    branches: [simulation/claudex, master, 'claudex-harden-**']
     paths:
       - 'orchestrator-sim-claudex/**'
       - '.github/workflows/orchestrator-sim-claudex.yml'
@@ -64,6 +64,18 @@ jobs:
         run: |
           set -a; [ -f todo-cal/.env ] && . todo-cal/.env; set +a
           harness/scripts/secret-guard.sh scan "$RUNNER_TEMP/checks-output.txt"
+      - name: Access matrix totals (issue #56 V5)
+        if: always()
+        run: |
+          f=todo-cal/test-results/access-matrix.json
+          if [ -f "$f" ]; then jq '{combinations,passed,failed,ownership_checks,ownership_failed,failures:[.failures[]|"\(.collection) \(.operation) \(.caller) \(.channel): expected \(.expected), got \(.actual)"]}' "$f"; else echo "no access-matrix report"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: access-matrix
+          path: orchestrator-sim-claudex/todo-cal/test-results/access-matrix.json
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
