@@ -1,6 +1,6 @@
 # claudex harness: design
 
-Status: describes the harness as built, at version 0.2.0 (master `86acb2b`, 2026-12-02). It was used for one simulation in this repo (features F1 to F4, 2026-11-29 to 2026-11-30) and for the live HARDEN checks on PR #54. It has not been installed in a second repo yet.
+Status: describes the harness as built, at version 0.3.0 (master `86acb2b` plus branch `claudex-harness-install-and-design-doc`, 2026-12-03). It was used for one simulation in this repo (features F1 to F4, 2026-11-29 to 2026-11-30) and for the live HARDEN checks on PR #54. `install.sh` has been tested by installing into an empty scratch repo; no feature has been run in an installed copy yet.
 
 The design written before the build is in git history at [`37ed54f`](https://github.com/yogex/lab/blob/37ed54f/orchestrator-sim-claudex/DESIGN.md). Where the build differs from it, this file says so in section 10. Evidence for the run is in `../SIMULATION-REPORT.md` and `../EVIDENCE.md` (claim IDs `C<n>`).
 
@@ -55,14 +55,14 @@ harness/                     reusable; no product names (CI checks)
   archon/templates/          design, build, ship, cifix, eval workflow templates
   scripts/                   see below
   hardening/CHECKLIST.md     H1 to H10, used by HARDEN features
-  templates/                 claudex.json, AGENTS.md, issue template for new projects
+  templates/                 claudex.json, AGENTS.md, issue template, ci.yml for new projects
   vendor/superpowers/        pinned Superpowers skills (MIT), read by path
   fixture/                   dependency-free Node project the harness tests itself on
   bootstrap.sh               installs the tools, pinned
-  install.sh                 copies the harness into another repo (untested)
+  install.sh                 copies the harness into another repo and writes missing starter files
   CONTRACTS.md               file formats; the harness's interface
   DESIGN.md                  this file
-  VERSION                    0.2.0
+  VERSION                    0.3.0
 project/                     one project's use of the harness
   claudex.json               every project-specific setting
   hooks/                     project steps the harness calls (e.g. pre-checks)
@@ -80,6 +80,7 @@ Scripts:
 | `checks.sh` | Runs `checks[]` in order and writes `checks.json`. The same script gates locally and in CI |
 | `review-pack.sh` | Builds the reviewer's only input; lists test edits since the post-build commit |
 | `checkpoint.sh` | Updates and commits `state/<feature>.json` |
+| `spec.sh` | Finds a feature's spec folder from `spec_dir` in its state (`get`); records it at design time (`new`, `snapshot`) |
 | `impact.sh`, `rate.sh` | Keyword rule; combines it with Haiku's rating, never lowering it |
 | `gap.sh`, `gaps.sh` | Settles or parks one gap; lists unsettled gaps |
 | `forge.sh` | GitHub writes: `gh` when logged in, otherwise a request file |
@@ -184,13 +185,13 @@ From the report's post-run review (changes 1 to 9) and the PR #54 checks. Change
 |---|---|---|
 | 1 | Run on a host that doesn't restart while the session is idle, or as GitHub Actions jobs with `archon workflow resume` | Not started |
 | 2 | Whole-word keyword matching in `impact.sh`, and a second check that may confirm Low with a logged reason | Not started. `brief.sh` already matches whole words for HARDEN |
-| 3 | A `claudex-conflict` workflow; find a feature's spec folder from its state, not folder order | Spec folder from state is on branch `ccr-99148463-yu76k7`, not merged |
+| 3 | A `claudex-conflict` workflow; find a feature's spec folder from its state, not folder order | Half done: spec folder from state (`spec.sh`) is on branch `claudex-harness-install-and-design-doc`, not merged. No conflict workflow |
 | 4 | A protected access-rule test for every data type (owner, other user, signed out), plus one Claude review before a high-tier PR | Not started |
 | 5 | Gap-path smoke test in CI | Not started |
 | 6 | A CI guard that fails any agent change to acceptance tests, `harness/` or `.github/` | Not started |
 | 7 | Agent PRs and merges under a bot or app identity; branch protection that needs the owner's approval | Not started. Blocks unattended use |
 | 8 | Owner delegation recorded as a decision row with its scope; a high-tier merge still needs the owner | Partly: HARDEN blocks engine merges; the delegation row isn't built |
-| — | `install.sh` tested in a second repo | Untested. A working version is on branch `ccr-99148463-yu76k7` |
+| — | `install.sh` tested in a second repo | Installs into an empty scratch repo at its root and `archon validate` passes (10 workflows). Installing into a subfolder gives skills warnings because Spec Kit puts its skills in the subfolder's `.claude`. No feature run in an installed copy yet |
 
 Other open items:
 
