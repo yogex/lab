@@ -1,13 +1,12 @@
 # Checkpoint: issue #56
 
 - Branch: `claudex-harden-pipeline` (from master `8eea8723f82f5a6d23cdee8138e2d579951d746e`). W1 PR: branch `claudex-harden-w1` into master.
-- Done: Step 0, Step 1 (P1-P18, P2b), W1 (V1, V2, V4 recorded; V3 BLOCKED on OWNER-SETUP.md)
+- Done: Step 0, Step 1 (P1-P19, P2b), W1 (V1, V2, V4 recorded; V3 BLOCKED on OWNER-SETUP.md)
 - Scratch branches kept for the verifier: `claudex-harden-scratch-v1` (PR #57, closed), `claudex-harden-scratch-v2` (PR #58, closed)
-- Open owner question: 3 (Semgrep host), needed by W3
 - W2: V5-V8 recorded (CI runs 47009730220, 47009749971, 47009755233, 47009758434). PR #60 head `5d587ae` (stacked on #59).
-  BLOCKED: owner approval of `todo-cal/tests/acceptance/access-matrix/expected.json` (draft; see its `decisions`).
+  `expected.json` owner-approved 2026-12-03 (STATE-REVIEW owner answer 4). W2 done.
   Scratch PRs #61 (V6), #62 (V7), #63 (V8) closed; branches kept for the verifier.
-- Open owner question 3 (Semgrep host) blocks W3's local Semgrep.
+- Owner question 3 answered "Allow semgrep": semgrep.dev on the `lab` allowlist (P19).
 - Next: W3 scanners.
 
 Resume:

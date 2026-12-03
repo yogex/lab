@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "DRAFT, not yet owner-approved. Outcomes record the app's behaviour on master 8eea872 (observed run 2026-12-03). Callers: owner = the target's owner (for users: the account itself), other = a second signed-in user, anon = signed out, expired = the owner's token past exp, locked = the owner's session token used while the account is locked. Entries in 'decisions' need the owner's yes/no.",
+  "note": "Owner-approved 2026-12-03 (issue #56, W2). Outcomes record the app's behaviour on master 8eea872 (observed run 2026-12-03). Callers: owner = the target's owner (for users: the account itself), other = a second signed-in user, anon = signed out, expired = the owner's token past exp, locked = the owner's session token used while the account is locked. A change to any outcome needs the owner's approval.",
   "collections": {
     "users": {
       "target": "owner-account",
@@ -605,10 +605,10 @@
     }
   },
   "decisions": [
-    "locked: the owner's existing session keeps full access while the account is locked (users, todos, payload-preferences). Recorded as allow = today's behaviour. Owner: accept for now (fix in F5) or mark deny (matrix goes red until fixed)?",
-    "users create: allowed for every caller, including signed-in and expired tokens (public sign-up, Users.access.create = () => true). Accept?",
-    "media list/read: public to every caller (Media.access.read = () => true). Accept?",
-    "payload-preferences REST delete by id: HTTP 500 'Something went wrong.' for every signed-in caller (owner, other, locked); the target is not deleted. Recorded as 'error' (an approved server error). Owner: accept, or treat as a bug to fix?",
+    "locked: the owner's existing session keeps full access while the account is locked (users, todos, payload-preferences). Recorded as allow = today's behaviour. Owner approved 2026-12-03; candidate fix in F5.",
+    "users create: allowed for every caller, including signed-in and expired tokens (public sign-up, Users.access.create = () => true). Owner approved 2026-12-03.",
+    "media list/read: public to every caller (Media.access.read = () => true). Owner approved 2026-12-03.",
+    "payload-preferences REST delete by id: HTTP 500 'Something went wrong.' for every signed-in caller (owner, other, locked); the target is not deleted. Recorded as 'error' (an approved server error). Owner approved 2026-12-03; candidate fix in F5.",
     "payload-preferences REST read/delete use the preference key, not the id (Payload's custom endpoints), so by-id read and delete over REST are deny for everyone; over GraphQL the owner can.",
     "payload-kv and payload-locked-documents: deny to every caller on both channels. payload-migrations: no REST or GraphQL (absent).",
     "todos and payload-preferences: only the owner (and the locked owner) can see or change the target; other users and signed-out callers can't. todos create: any signed-in caller."

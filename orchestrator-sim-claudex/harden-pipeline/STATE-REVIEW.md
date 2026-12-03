@@ -88,4 +88,5 @@ Effect on #56: W7's deterministic verdict replaces the `draft` branch of `handof
 
 1. Agent PRs are tagged with the label `bengine`; the mechanism must be generic, not tied to this repo. Done in W1: `guard.agent_label` in the config, `guard.sh` in `harness/`.
 2. Yes: `base_branch: master`, `branch_prefix: claudex-harden-` (done in W1).
-3. Asked for an explanation; given in chat. Still open; it affects W3 only.
+3. Asked for an explanation; given in chat. Then "Allow semgrep": semgrep.dev added to the `lab` allowlist (P19).
+4. `expected.json` (W2, V5): "Approve" (2026-12-03). All four decisions accepted as recorded: locked session keeps access, public sign-up, public media read, preferences REST delete returns 500. Locked access and the 500 are candidate fixes for F5.
