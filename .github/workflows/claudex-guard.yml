@@ -31,7 +31,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          persist-credentials: false
+          # persist-credentials: false fails here: checkout's auth cleanup trips on the monorepo's
+          # broken submodule entry (learn-capacitor-next). The token is read-only (permissions above).
       - name: Guard protected paths (script and config from the base commit)
         env:
           GH_TOKEN: ${{ github.token }}
