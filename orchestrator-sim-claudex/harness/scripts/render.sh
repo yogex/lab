@@ -2,7 +2,21 @@
 # Render workflow templates into <root>/.archon/workflows, one copy per tier, with models
 # and limits from the config. Run again whenever the config or a template changes.
 source "$(dirname "$0")/lib.sh"
-dst="$CLAUDEX_ROOT/.archon/workflows"; mkdir -p "$dst"; rm -f "$dst"/claudex-*.yaml
+set -e
+dst="$CLAUDEX_ROOT/.archon/workflows"
+[ -L "$dst" ] && { echo "render: $dst is a symlink; replace it with a folder" >&2; exit 1; }
+mkdir -p "$dst"; rm -f "$dst"/claudex-*.yaml
+# Settings the templates no longer read: fail rather than ignore them.
+[ "$(cfg 'has("address_rounds")')" = true ] && { echo "render: address_rounds is not supported (ship has one fixed address round); remove it from the config" >&2; exit 1; }
+# Every value the templates take must be set: a missing one would render as "null" and
+# Archon rejects the workflow (or worse, runs with a default model).
+missing=""
+for k in .models.spec.normal .models.spec.high .models.plan.normal .models.plan.high \
+         .models.review.normal .models.review.high .models.triage .models.build.model \
+         .models.build.effort.normal .models.build.effort.high .models.verify.model .models.verify.effort .fix_rounds; do
+  [ "$(cfg "$k")" = null ] && missing="$missing $k"
+done
+[ -z "$missing" ] || { echo "render: config is missing:$missing (see harness/templates/claudex.json for defaults)" >&2; exit 1; }
 for tier in normal high; do
   for t in "$HARNESS_DIR"/archon/templates/*.yaml; do
     sed -e "s/{{TIER}}/$tier/g" \
@@ -18,5 +32,6 @@ for tier in normal high; do
         "$t" > "$dst/claudex-$(basename "$t" .yaml)-$tier.yaml"
   done
 done
-grep -l '{{' "$dst"/claudex-*.yaml && { echo "unfilled placeholder" >&2; exit 1; }
+n=$(ls "$dst"/claudex-*.yaml 2>/dev/null | wc -l); [ "$n" -gt 0 ] || { echo "render: nothing rendered into $dst" >&2; exit 1; }
+if grep -l '{{' "$dst"/claudex-*.yaml; then echo "unfilled placeholder" >&2; exit 1; fi
 ls "$dst" | sed 's/^/rendered /'

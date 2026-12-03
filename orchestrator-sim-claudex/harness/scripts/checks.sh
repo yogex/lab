@@ -35,6 +35,9 @@ if [ -n "$glob" ]; then
     run e2e-repeat "$cmd"
   fi
 fi
+# Protected-path guard: an agent change (CLAUDEX_AGENT=1, set by the engine's workflows) must not touch
+# guard.protected. Passes with a note for anyone else; CI runs the PR-level guard separately.
+run guard "\"$HARNESS_DIR/scripts/guard.sh\" local"
 # Secret scan: commits on this branch and the app's working tree.
 scan() {
   cd "$CLAUDEX_ROOT" || return 1

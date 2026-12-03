@@ -113,7 +113,6 @@
     "harness/fixture/package.json"
   ],
   "fix_rounds": 2,
-  "address_rounds": 1,
   "gap_thresholds": {
     "mid_build_per_feature": 2,
     "consecutive_features_with_gaps": 2
@@ -160,5 +159,15 @@
       }
     ],
     "budget_minutes": 15
+  },
+  "guard": {
+    "agent_label": "bengine",
+    "agent_logins": [],
+    "protected": [
+      "tests/acceptance/**",
+      "harness/**",
+      "project/**",
+      "/.github/**"
+    ]
   }
 }

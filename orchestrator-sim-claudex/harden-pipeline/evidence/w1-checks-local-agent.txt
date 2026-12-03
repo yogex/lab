@@ -1,0 +1,12 @@
+install    pass
+typecheck  pass
+lint       pass
+unit       pass
+build      pass
+e2e        pass
+guard      fail
+secrets    pass
+{"ok":false,"checks":[{"check":"install","status":"pass","seconds":0},{"check":"typecheck","status":"pass","seconds":0},{"check":"lint","status":"pass","seconds":0},{"check":"unit","status":"pass","seconds":0},{"check":"build","status":"pass","seconds":1},{"check":"e2e","status":"pass","seconds":0},{"check":"guard","status":"fail","seconds":0},{"check":"secrets","status":"pass","seconds":2}]}
+guard: FAIL: agent change (CLAUDEX_AGENT=1) touches protected paths:
+  .github/CODEOWNERS
+  .github/workflows/claudex-guard.yml

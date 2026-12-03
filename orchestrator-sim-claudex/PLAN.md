@@ -1,6 +1,6 @@
 # Plan: build and run the Claude + Codex orchestrator
 
-Implements [DESIGN.md](DESIGN.md), including the reusable harness in section 3a. Each phase ends with an exit check. Don't start a phase until the previous one passes. Everything lives under `orchestrator-sim-claudex/`, plus one path-filtered workflow at `.github/workflows/orchestrator-sim-claudex.yml`.
+Implements [DESIGN.md](https://github.com/yogex/lab/blob/37ed54f/orchestrator-sim-claudex/DESIGN.md) (the design as it stood for the run; the current one is [harness/DESIGN.md](harness/DESIGN.md)), including the reusable harness in section 3a. Each phase ends with an exit check. Don't start a phase until the previous one passes. Everything lives under `orchestrator-sim-claudex/`, plus one path-filtered workflow at `.github/workflows/orchestrator-sim-claudex.yml`.
 
 Integration branch: `simulation/claudex` (proposed; to be confirmed). `master` is never pushed to or merged into by the run.
 

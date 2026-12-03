@@ -26,7 +26,7 @@ nodes:
     depends_on: [brief]
     bash: |
       out="$ARTIFACTS_DIR/checks/round-0"; mkdir -p "$out"
-      harness/scripts/checks.sh "$out" > "$out.txt" 2>&1
+      CLAUDEX_AGENT=1 harness/scripts/checks.sh "$out" > "$out.txt" 2>&1
       rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"
       cat "$out/checks.json"
 
@@ -65,7 +65,7 @@ nodes:
       until_bash: |
         n=$(ls -d "$ARTIFACTS_DIR"/checks/round-* | wc -l); out="$ARTIFACTS_DIR/checks/round-$n"; mkdir -p "$out"
         git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: check failures (round $n)"
-        harness/scripts/checks.sh "$out" > "$out.txt" 2>&1; rc=$?
+        CLAUDEX_AGENT=1 harness/scripts/checks.sh "$out" > "$out.txt" 2>&1; rc=$?
         rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"; exit $rc
       prompt: |
         You are the BUILDER in a FIX ROUND. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
@@ -171,7 +171,7 @@ nodes:
     bash: |
       git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: address review"
       out="$ARTIFACTS_DIR/checks/round-review"; mkdir -p "$out"
-      harness/scripts/checks.sh "$out" > "$out.txt" 2>&1
+      CLAUDEX_AGENT=1 harness/scripts/checks.sh "$out" > "$out.txt" 2>&1
       rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"; cat "$out/checks.json"
 
   - id: review-pack-2
@@ -328,7 +328,8 @@ nodes:
         if (v) fs.writeFileSync(A + "/judge.json", JSON.stringify(v)); else { try { fs.unlinkSync(A + "/judge.json") } catch {} }
         fs.writeFileSync(A + "/judge-state.txt", j ? String(j.state) : "none");
       ' || echo none > "$ARTIFACTS_DIR/judge-state.txt"
-      harness/scripts/verify-gate.sh "$ARTIFACTS_DIR" $verdict.output.handoff "$(cat "$ARTIFACTS_DIR/judge-state.txt")"
+      ho=$verdict.output.handoff
+      harness/scripts/verify-gate.sh "$ARTIFACTS_DIR" "$ho" "$(cat "$ARTIFACTS_DIR/judge-state.txt")"
 
   - id: verify-failed
     depends_on: [verify-gate]
@@ -340,8 +341,8 @@ nodes:
     when: "$verdict.output.handoff != 'stop' && $verify-gate.output.handoff != 'stop'"
     bash: |
       set -e
-      f=$brief.output.feature; ho=$verify-gate.output.handoff; rh=$verdict.output.reviewed_head
-      st=reviewed; [ "$verify-gate.output.draft_reason" = review ] && st=changes-requested
+      f=$brief.output.feature; ho=$verify-gate.output.handoff; rh=$verdict.output.reviewed_head; dr=$verify-gate.output.draft_reason
+      st=reviewed; [ "$dr" = review ] && st=changes-requested
       harness/scripts/checkpoint.sh "$f" "$st" "PR and merge gates" >/dev/null
       # The pushed head must be the reviewed head plus only the state checkpoint.
       moved=$(git diff --name-only "$rh..HEAD" -- . ':(exclude)state')
@@ -355,10 +356,10 @@ nodes:
       set -e
       base=$(harness/scripts/cfg.sh .base_branch)
       title="$(sed -n 2p "$ARTIFACTS_DIR/brief.md")"
-      iss=$brief.output.issue; br=$push.output.branch; sha=$push.output.sha; rh=$push.output.reviewed_head
+      iss=$brief.output.issue; f=$brief.output.feature; br=$push.output.branch; sha=$push.output.sha; rh=$push.output.reviewed_head
       harden=$brief.output.harden; why=$brief.output.harden_why; ho=$verify-gate.output.handoff; dw=$verify-gate.output.draft_reason
       fb=$(cat "$ARTIFACTS_DIR/fixbase.sha")
-      { echo "Closes #$iss"; echo; echo "Spec and plan: $(ls -d specs/*/ | sort | tail -1)"
+      { echo "Closes #$iss"; echo; echo "Spec and plan: $(harness/scripts/spec.sh get "$f")"
         echo; echo "Reviewed head: \`$rh\`. Pushed head: \`$sha\` (adds only the state checkpoint)."
         if [ "$harden" = true ]; then
           echo; echo "HARDEN ($why): the owner reviews and merges this PR. Delegation does not change this."
@@ -424,12 +425,12 @@ nodes:
     depends_on: [pr-gate]
     when: "$brief.output.harden == true || $verify-gate.output.handoff == 'draft'"
     bash: |
-      f=$brief.output.feature; ho=$verify-gate.output.handoff; br=$push.output.branch
+      f=$brief.output.feature; ho=$verify-gate.output.handoff; br=$push.output.branch; dr=$verify-gate.output.draft_reason
       st=pr-open; [ "$ho" = draft ] && st=pr-draft
       harness/scripts/checkpoint.sh "$f" "$st" "owner reviews the PR" || exit 1
       git push -q || true
       if [ "$ho" = draft ]; then
-        harness/scripts/nudge.sh "$br" "claudex: $f needs you" "Draft PR ($verify-gate.output.draft_reason). Features that build on $f wait until you label it owner:accept or owner:rework." >&2
+        harness/scripts/nudge.sh "$br" "claudex: $f needs you" "Draft PR ($dr). Features that build on $f wait until you label it owner:accept or owner:rework." >&2
       else
         harness/scripts/nudge.sh "$br" "claudex: $f ready for your review" "HARDEN PR open; you merge it." >&2
       fi

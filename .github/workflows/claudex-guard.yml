@@ -1,0 +1,55 @@
+name: claudex-guard
+
+# harden-guard (issue #56, W1): fails when an agent PR changes a protected path.
+# An agent PR has, or ever had, the agent label (guard.agent_label, "bengine"), or its author is the
+# configured agent login (repo variable CLAUDEX_AGENT_LOGIN).
+#
+# The guard script and config run from the PR's BASE commit (a separate worktree), so a PR can't edit
+# guard.sh or claudex.json to pass itself. A PR can still edit this file; that is a .github/ change,
+# which CODEOWNERS sends to the owner. Own file, no path filter: the check must exist on every PR so
+# branch protection can require it.
+on:
+  pull_request:
+    branches: [master, simulation/claudex, 'claudex-harden-**']
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+
+concurrency:
+  group: claudex-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  harden-guard:
+    name: harden-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # persist-credentials: false fails here: checkout's auth cleanup trips on the monorepo's
+          # broken submodule entry (learn-capacitor-next). The token is read-only (permissions above).
+      - name: Guard protected paths (script and config from the base commit)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLAUDEX_AGENT_LOGIN: ${{ vars.CLAUDEX_AGENT_LOGIN }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base="$RUNNER_TEMP/base"
+          git worktree add -q --detach "$base" "$BASE_SHA"
+          g=orchestrator-sim-claudex/harness/scripts/guard.sh
+          if [ -x "$base/$g" ]; then
+            echo "Running guard.sh from base $BASE_SHA"
+            cd "$base/orchestrator-sim-claudex"
+          else
+            # Only while the guard isn't on the base branch yet (the PR that adds it).
+            echo "::warning::guard.sh is not on the base branch yet; running the PR's copy (bootstrap only)"
+            cd orchestrator-sim-claudex
+          fi
+          harness/scripts/guard.sh ci "$PR" "$BASE_SHA" "$HEAD_SHA"

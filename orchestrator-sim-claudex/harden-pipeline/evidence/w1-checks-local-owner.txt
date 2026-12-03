@@ -1,0 +1,10 @@
+install    pass
+typecheck  pass
+lint       pass
+unit       pass
+build      pass
+e2e        pass
+guard      pass
+secrets    pass
+{"ok":true,"checks":[{"check":"install","status":"pass","seconds":0},{"check":"typecheck","status":"pass","seconds":0},{"check":"lint","status":"pass","seconds":0},{"check":"unit","status":"pass","seconds":0},{"check":"build","status":"pass","seconds":0},{"check":"e2e","status":"pass","seconds":1},{"check":"guard","status":"pass","seconds":0},{"check":"secrets","status":"pass","seconds":1}]}
+guard: not an agent change (CLAUDEX_AGENT unset); nothing to check
