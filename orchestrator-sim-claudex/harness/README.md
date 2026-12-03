@@ -11,3 +11,4 @@ A product-agnostic build engine: Claude Code orchestrates, Archon runs the workf
 - `install.sh`: copies the harness into another repo with a starter config (untested until the reuse phase)
 
 Rules: no product names, paths or commands under `harness/` (`scripts/product-grep.sh` checks this in CI). Project steps go in hooks.
+# scratch V2
