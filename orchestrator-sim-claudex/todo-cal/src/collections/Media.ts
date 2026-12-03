@@ -4,7 +4,7 @@ export const Media: CollectionConfig = {
   slug: 'media',
   access: {
     read: () => true,
-    create: () => false,
+    create: () => true,
     update: () => false,
     delete: () => false,
   },
