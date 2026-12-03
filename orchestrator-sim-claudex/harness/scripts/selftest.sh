@@ -256,4 +256,27 @@ gset "$L1OK" "$B1" "$JF"; echo "0000 changed" > "$G/tree-before.txt"; : > "$FAKE
 ( cd "$R" && echo "$(git rev-parse HEAD) $(git status --porcelain | sha256sum | cut -c1-16)" ) > "$G/tree-before.txt"; out="$(gate ready completed)"
 { [ "$(gh_ .handoff)" = ready ] && jq -e '.handoff == "ready"' "$G/verify-gate.json" >/dev/null 2>&1; } && ok "gate: unchanged tree passes; output saved" || bad "gate: unchanged tree passes; output saved ($out)"
 
+# metrics.py: verifier counts from a small fake Archon database.
+python3 - "$tmp/archon.db" <<'PY'
+import json, sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+c.execute("create table remote_agent_workflow_runs (id text, workflow_name text, status text, started_at text, completed_at text, user_message text)")
+c.execute("create table remote_agent_workflow_events (id integer primary key, workflow_run_id text, event_type text, data text)")
+def run(rid, feat, day, gate, judged):
+    c.execute("insert into remote_agent_workflow_runs values (?,?,?,?,?,?)", (rid, "claudex-ship-normal", "completed", day + " 10:00", day + " 11:00", "FEATURE %s ISSUE #1 TIER normal\nx" % feat))
+    ev = [("verify-base", {"ok": True, "open": 1, "needs_judge": "yes", "by_reason": {"fails_on_base": 2, "passes_on_base": 1}}), ("verify-gate", gate)]
+    if judged: ev.insert(1, ("verify-judge", {"claims": []}))
+    for node, out in ev:
+        c.execute("insert into remote_agent_workflow_events (workflow_run_id, event_type, data) values (?,?,?)",
+                  (rid, "node_completed", json.dumps({"node": {"id": node}, "node_output": json.dumps(out)})))
+run("r1", "F20", "2026-12-01", {"handoff": "draft", "draft_reason": "verifier", "reasons": ["2b: 1 claim(s) contradicted"]}, True)
+run("r2", "F21", "2026-12-09", {"handoff": "ready", "draft_reason": "", "reasons": []}, False)
+c.commit()
+PY
+jq -n '{feature:"F20",state:"pr-draft",branch:"simulation/claudex-f20"}' > "$CLAUDEX_ROOT/state/F20.json"
+out="$(FAKE_LABELS="owner:rework" FAKE_EVENTS='owner:rework\tfixture-owner\n' python3 "$H/scripts/metrics.py" --db "$tmp/archon.db" --weekly --decisions 2>&1)"
+{ jq -e '.features[] | select(.id=="F20") | .verify | .drafts_by_judge==1 and .judge_calls==1 and .base_by_reason.passes_on_base==1 and .owner_decision=="rework"' >/dev/null <<<"$out" \
+  && jq -e '[.weekly[].week] == ["2026-W49","2026-W50"] and .weekly[0].owner_rework==1 and .weekly[1].drafts_by_verifier==0' >/dev/null <<<"$out"; } \
+  && ok "metrics: verifier counts, weekly, owner decisions" || bad "metrics: verifier counts, weekly, owner decisions ($(head -c 400 <<<"$out"))"
+
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

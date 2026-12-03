@@ -260,7 +260,7 @@ nodes:
     bash: |
       A="$ARTIFACTS_DIR"; rh=$verdict.output.reviewed_head
       if out=$(harness/scripts/verify-base.sh "$A/handoff-review.json" "$A/verify.json" "$rh" "$A/verify-base" 2>"$A/verify-base.err"); then
-        printf '%s\n' "$out" > "$A/verify-base.json"; jq -c '{ok, open, needs_judge}' "$A/verify-base.json"
+        printf '%s\n' "$out" > "$A/verify-base.json"; jq -c '{ok, open, needs_judge, by_reason: (.claims | group_by(.reason) | map({key: .[0].reason, value: length}) | from_entries)}' "$A/verify-base.json"
       else rm -f "$A/verify-base.json"; echo '{"ok":false,"open":0,"needs_judge":"no"}'; fi
 
   - id: judge-pack
