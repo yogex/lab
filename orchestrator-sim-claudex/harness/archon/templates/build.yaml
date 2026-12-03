@@ -15,10 +15,10 @@ nodes:
     depends_on: [brief]
     bash: |
       set -e
-      d=$(ls -d specs/*/ | sort | tail -1); d=${d%/}
+      f=$brief.output.feature; d=$(harness/scripts/spec.sh get "$f")
       mkdir -p "$d/gaps"
       # Installs need the network, which Codex's sandbox doesn't have: do them here.
-      harness/scripts/checks.sh "$ARTIFACTS_DIR/setup-checks" > "$ARTIFACTS_DIR/setup-checks.txt" 2>&1 || true
+      CLAUDEX_AGENT=1 harness/scripts/checks.sh "$ARTIFACTS_DIR/setup-checks" > "$ARTIFACTS_DIR/setup-checks.txt" 2>&1 || true
       un=$(harness/scripts/gaps.sh unsettled "$d" | grep -c . || true)
       jq -nc --arg d "$d" --argjson open "$(grep -c '^\s*- \[ \]' "$d/plan.md" || true)" --argjson un "$un" '{spec_dir:$d,open_tasks:$open,unsettled_gaps:$un}'
 

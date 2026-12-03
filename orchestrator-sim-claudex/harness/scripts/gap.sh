@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Settle or park one gap file (DESIGN.md section 8a).
+# Settle or park one gap file (harness/DESIGN.md, section 7).
 # Usage: gap.sh <gap.json> <rating Low|Medium|High> <decision-text> <log-id>
 #   Low/Medium (small): writes one line to <spec>/decisions.md, prints {"action":"resume"}.
 #   High or big: writes decisions/PENDING.md entry (and a gap-issue request for big), prints {"action":"park"}.

@@ -1,0 +1,59 @@
+ok   plain normal brief
+ok   HARDEN on the first line
+ok   keyword turns HARDEN on
+ok   HARDEN refuses normal tier
+ok   keyword refuses normal tier
+ok   whole words only
+ok   out-of-scope mention ignored
+ok   keyword after out of scope
+ok   hint in an HTML comment ignored
+ok   out-of-scope list items ignored
+ok   text after out-of-scope checked
+ok   plural and access words
+ok   sharing and owners
+ok   uploads and accounts
+ok   shared with is a keyword
+ok   shared header stays normal
+ok   HARDEN recorded in state
+ok   state file says harden
+ok   state keeps HARDEN on
+ok   state refuses normal tier
+ok   bad first line
+ok   postbuild exposed (empty)
+ok   review text names the gate
+ok   checkpoint keeps harden
+ok   test config edit listed
+ok   pack records the reviewed head
+ok   review-pack fails on an unknown fix base
+ok   review-pack fails without the base ref
+ok   review-pack fails on an empty diff
+ok   built records postbuild
+ok   brief exposes postbuild
+ok   checkpoint fails when the write fails
+/tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/neg/harness/scripts/brief.sh: line 48: /tmp/tmp.3qQAtwzUP2/root/state/F6.json.tmp: Is a directory
+ok   brief fails when HARDEN can't be recorded
+jq: parse error: Invalid numeric literal at line 1, column 5
+ok   brief fails on a corrupt state file
+ok   checkpoint refuses a corrupt state file
+ok   merge refuses a harden PR
+ok   merge refuses when labels can't be read
+ok   merge allows other PRs
+ok   pr-create adds the harden label
+ok   pr-create opens a draft
+ok   re-ship updates the open PR and makes it a draft
+ok   approved re-ship marks the draft ready
+ok   offline merge request carries the harden note
+FAIL guard: non-agent change passes (rc=127 harness/scripts/selftest.sh: line 116: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/neg/harness/scripts/guard.sh: No such file or directory)
+FAIL guard: agent edit to harness/ fails (rc=127 harness/scripts/selftest.sh: line 116: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/neg/harness/scripts/guard.sh: No such file or directory)
+FAIL guard: agent edit outside protected paths passes (rc=127 harness/scripts/selftest.sh: line 116: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/neg/harness/scripts/guard.sh: No such file or directory)
+FAIL guard: repo-root and test paths listed (rc=127 harness/scripts/selftest.sh: line 116: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/neg/harness/scripts/guard.sh: No such file or directory)
+FAIL guard: uncommitted new test file fails (rc=127 harness/scripts/selftest.sh: line 116: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/neg/harness/scripts/guard.sh: No such file or directory)
+FAIL guard: a removed agent label still counts (rc=127 harness/scripts/selftest.sh: line 116: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/neg/harness/scripts/guard.sh: No such file or directory)
+FAIL guard: agent login counts (rc=127 harness/scripts/selftest.sh: line 116: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/neg/harness/scripts/guard.sh: No such file or directory)
+FAIL guard: owner PR without the label passes (rc=127 harness/scripts/selftest.sh: line 116: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/neg/harness/scripts/guard.sh: No such file or directory)
+FAIL guard: fails closed when GitHub can't be read (rc=127 harness/scripts/selftest.sh: line 116: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/neg/harness/scripts/guard.sh: No such file or directory)
+FAIL forge: pr-create adds the agent label (create pr create --head b --base base --title t --body-file /dev/null;)
+FAIL forge: bot token used when configured (create pr create --head b --base base --title t --body-file /dev/null;)
+ok   forge: no bot, harden PR: merge refused
+FAIL forge: offline PR request carries the agent label
+selftest: 44 passed, 12 failed

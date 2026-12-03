@@ -10,7 +10,7 @@ These file formats are the harness's interface. A project hook or replacement sc
 | `project` | Project name, for messages only |
 | `owner` | The owner's GitHub login. Only owner labels this login added count (see Owner decision) |
 | `base_branch`, `branch_prefix`, `label` | Integration branch, prefix for feature branches, GitHub label |
-| `app_dir`, `spec_dir` | Paths relative to the folder holding `harness/` |
+| `app_dir`, `spec_dir` | Paths relative to the folder holding `harness/`. Spec Kit creates one folder per feature under `spec_dir` |
 | `checks[]` | `{name, run}` in order; each `run` executes in `app_dir` |
 | `e2e_repeat` | `{glob, times, run, self_repeats}`: changed e2e specs re-run to catch flakes |
 | `hooks.pre_checks` | Script run in `app_dir` before the checks (secrets, browsers), or `null` |
@@ -19,8 +19,11 @@ These file formats are the harness's interface. A project hook or replacement sc
 | `high_keywords[]` | Any match forces an impact rating of High |
 | `harden.keywords[]` | Whole-word matches in a brief turn HARDEN on. HTML comments, and the first paragraph and list items of an "Out of scope" section, are not matched |
 | `harden.checklist_extra` | Path to project-specific hardening items, read with `harness/hardening/CHECKLIST.md`, or `null` |
+| `guard.agent_label` | Label the forge puts on every PR it opens (default `bengine`). A PR that has it, or ever had it, is agent work for `guard.sh ci` |
+| `guard.agent_logins[]` | GitHub logins whose PRs are agent work (the bot). CI also reads the repo variable `CLAUDEX_AGENT_LOGIN` |
+| `guard.protected[]` | Paths an agent change must not touch. Relative to the folder holding `harness/`; a leading `/` means the repo root. `*` and `**` match across folders |
 | `test_config[]` | Test config files (paths from the project folder), such as the Playwright and Vitest configs and `package.json`. Changes to them after the build count as test edits |
-| `fix_rounds`, `address_rounds` | Limits per feature |
+| `fix_rounds` | Codex fix rounds per check failure. The review has one address round, fixed in `ship.yaml`; `render.sh` refuses a config that still sets `address_rounds` |
 | `gap_thresholds` | When to ask the owner for clearer briefs |
 | `models` | Model per step: `spec`, `plan`, `review` by tier; `triage`; `build.model`, `build.effort` by tier |
 
@@ -69,13 +72,21 @@ It always exits 0 and prints `{"sent": bool, "via", "reason"?}`.
 
 ## Checkpoint: `state/<feature>.json`
 
-`{"feature","state","next","branch","head","gaps_mid_build","at","harden"?,"postbuild"?}`. `checkpoint.sh` updates the file in place and keeps fields it doesn't set. State `built` also records `postbuild`, the commit the build ended on. `brief.sh` adds `"harden": true` when HARDEN turns on. If the file isn't valid JSON or can't be written, `checkpoint.sh` and `brief.sh` exit 1 and the workflow node fails.
+`{"feature","state","next","branch","head","gaps_mid_build","at","spec_dir","harden"?,"postbuild"?}`. `checkpoint.sh` updates the file in place and keeps fields it doesn't set. State `built` also records `postbuild`, the commit the build ended on. `brief.sh` adds `"harden": true` when HARDEN turns on. If the file isn't valid JSON or can't be written, `checkpoint.sh` and `brief.sh` exit 1 and the workflow node fails.
 
 Ship states: `reviewed` or `changes-requested` (at push), then `merged`, `pr-open` or `pr-draft`.
 
+`spec_dir` is the feature's spec folder relative to the project root (for example `specs/004-auth-own-todos`). The design workflow records it once, as the single folder Spec Kit created during that run (`scripts/spec.sh new`), and later checkpoints keep it. Build, ship and the review pack read it with `scripts/spec.sh get <feature>` and fail if it is missing. No step picks a spec folder by number or as the newest, because two branches can create the same number.
+
+## Guard: `guard.sh`
+
+`guard.sh local [base-ref]`: when `CLAUDEX_AGENT=1` (the build, ship and CI-fix workflows set it for `checks.sh`), fails if `base...HEAD`, uncommitted or untracked files touch `guard.protected`. Otherwise passes with a note. `checks.sh` runs it as the `guard` check.
+`guard.sh ci <pr> <base-sha> <head-sha>`: fails if the PR is agent work (label now or ever, or an agent login) and its diff touches `guard.protected`. Fails closed when GitHub can't be read. CI (`claudex-guard.yml`, `pull_request`) runs the base commit's copy of the script and config in a separate worktree, so a PR can't change the guard it is checked by; a change to the workflow file itself is a `.github/` change for Code Owner review.
+Output lists every protected file touched. Exit 0 pass, 1 fail, 2 usage.
+
 ## Forge request: `state/forge/<time>-<op>.json`
 
-`{"op": "pr-create"|"issue-create"|"merge", "args": [...], "label", "note"?}`. Written when `gh` isn't logged in; the orchestrator carries it out. A fifth `pr-create` arg is an extra label for the PR (`harden`); a sixth, `draft`, opens it as a draft. With `gh`, a re-ship updates the branch's open PR (body, label, draft state) instead of opening a second one. A `merge` request carries a note: a PR labelled `harden` is merged only by the owner.
+`{"op": "pr-create"|"issue-create"|"merge", "args": [...], "label", "note"?}`. Written when `gh` isn't logged in; the orchestrator carries it out. A fifth `pr-create` arg is an extra label for the PR (`harden`); a sixth, `draft`, opens it as a draft. With `gh`, a re-ship updates the branch's open PR (body, label, draft state) instead of opening a second one. A `pr-create` request carries `agent_label`; the orchestrator adds that label. With `gh`, every PR gets `guard.agent_label`, and `CLAUDEX_BOT_TOKEN`, when set, is used as `GH_TOKEN`. A `merge` request carries a note: a PR labelled `harden` is merged only by the owner.
 
 ## Review pack: `review-pack.sh`
 

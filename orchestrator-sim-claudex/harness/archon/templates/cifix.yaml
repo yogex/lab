@@ -47,7 +47,7 @@ nodes:
     depends_on: [fix]
     bash: |
       git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: CI-only failure"
-      out="$ARTIFACTS_DIR/checks"; harness/scripts/checks.sh "$out" > "$out.txt" 2>&1; cat "$out/checks.json"
+      out="$ARTIFACTS_DIR/checks"; CLAUDEX_AGENT=1 harness/scripts/checks.sh "$out" > "$out.txt" 2>&1; cat "$out/checks.json"
 
   - id: push
     depends_on: [checks]
