@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Plain checks. The same script gates locally (Archon) and in CI.
 # Usage: checks.sh <out-dir>
+#   CLAUDEX_ONLY="a b"  run only these config checks (no hook, e2e-repeat, guard or secrets). For CI jobs
+#                       that give one check its own status, e.g. a gate that is known red.
+#   CLAUDEX_SKIP="a b"  skip these config checks; everything else runs. Use with a CLAUDEX_ONLY job.
 # Writes <out-dir>/checks.json {"ok":bool,"checks":[{check,status,seconds}]} and one log per check.
 source "$(dirname "$0")/lib.sh"
 OUT="${1:?usage: checks.sh <out-dir>}"; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
@@ -11,15 +14,26 @@ run() { # name, command...
   results+=("{\"check\":\"$name\",\"status\":\"$s\",\"seconds\":$(( $(date +%s) - start ))}")
   printf '%-10s %s\n' "$name" "$s"
 }
+only=" ${CLAUDEX_ONLY:-} "; skip=" ${CLAUDEX_SKIP:-} "
 hook="$(cfg '.hooks.pre_checks // empty')"
-if [ -n "$hook" ]; then run pre-checks "$CLAUDEX_ROOT/$hook"; fi
+if [ -n "$hook" ] && [ "$only" = "  " ]; then run pre-checks "$CLAUDEX_ROOT/$hook"; fi
 # Load env the hook wrote; mask generated secrets in CI logs.
 if [ -f "$APP_DIR/.env" ]; then set -a; . "$APP_DIR/.env"; set +a; fi
 "$HARNESS_DIR/scripts/secret-guard.sh" mask
 n=$(cfg '.checks|length')
+ran=0
 for i in $(seq 0 $((n-1))); do
-  run "$(cfg ".checks[$i].name")" "$(cfg ".checks[$i].run")"
+  c="$(cfg ".checks[$i].name")"
+  if [ "$only" != "  " ] && [[ "$only" != *" $c "* ]]; then continue; fi
+  if [[ "$skip" == *" $c "* ]]; then printf '%-10s %s\n' "$c" "skipped (CLAUDEX_SKIP)"; continue; fi
+  run "$c" "$(cfg ".checks[$i].run")"; ran=$((ran+1))
 done
+if [ "$only" != "  " ]; then
+  [ "$ran" -gt 0 ] || { echo "checks: CLAUDEX_ONLY matched no check:$only"; fail=1; }
+  (IFS=,; echo "{\"ok\":$([ $fail = 0 ] && echo true || echo false),\"checks\":[${results[*]}]}") > "$OUT/checks.json"
+  if [ "${CI:-}" = "true" ] && [ $fail = 1 ]; then for f in "$OUT"/*.log; do echo "::group::$(basename "$f" .log)"; tail -n 150 "$f" | "$HARNESS_DIR/scripts/secret-guard.sh" filter; echo "::endgroup::"; done; fi
+  cat "$OUT/checks.json"; exit $fail
+fi
 # Flake gate: changed or new e2e specs run several times.
 glob="$(cfg '.e2e_repeat.glob // empty')"
 if [ -n "$glob" ]; then

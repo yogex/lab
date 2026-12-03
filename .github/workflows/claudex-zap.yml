@@ -1,0 +1,74 @@
+name: claudex-zap
+
+# OWASP ZAP baseline (issue #56, W3.3) against a local production build of the app.
+# Runs on HARDEN PRs only: the PR has the `harden` label (set by the engine's forge for HARDEN features),
+# or its head branch is one of the HARDEN pipeline's own branches (claudex-harden-*).
+# Report-only for now: alerts are recorded (job summary, artifact, sha256), not failed on.
+# Part C's V25 turns "no medium or high alert" into a gate.
+on:
+  pull_request:
+    branches: [master, simulation/claudex, 'claudex-harden-**']
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - 'orchestrator-sim-claudex/**'
+      - '.github/workflows/claudex-zap.yml'
+
+concurrency:
+  group: claudex-zap-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    name: zap-baseline
+    if: contains(github.event.pull_request.labels.*.name, 'harden') || startsWith(github.head_ref, 'claudex-harden-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: orchestrator-sim-claudex/todo-cal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10.28.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: pnpm, cache-dependency-path: orchestrator-sim-claudex/todo-cal/pnpm-lock.yaml }
+      - name: Install, migrate, build (production)
+        run: |
+          pnpm install --frozen-lockfile
+          printf 'PAYLOAD_SECRET=%s\nDATABASE_URL=file:./data/zap.db\n' "$(openssl rand -hex 32)" > .env
+          mkdir -p data
+          set -a; . ./.env; set +a
+          echo "::add-mask::$PAYLOAD_SECRET"
+          pnpm migrate
+          pnpm build
+      - name: Start the app
+        run: |
+          set -a; . ./.env; set +a
+          nohup pnpm start -p 3000 > "$RUNNER_TEMP/app.log" 2>&1 &
+          for i in $(seq 60); do curl -fs -o /dev/null http://localhost:3000/ && exit 0; sleep 2; done
+          echo "app did not start"; tail -50 "$RUNNER_TEMP/app.log"; exit 1
+      - name: ZAP baseline
+        run: |
+          mkdir -p "$RUNNER_TEMP/zap" && chmod 777 "$RUNNER_TEMP/zap"
+          docker pull -q ghcr.io/zaproxy/zaproxy:stable
+          echo "image: $(docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/zaproxy/zaproxy:stable)"
+          # -I: warnings don't fail the job (report-only until V25). Exit 1 (a FAIL rule) or 3 (ZAP error) still fails.
+          docker run --rm --network host -v "$RUNNER_TEMP/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:3000 -J zap-report.json -r zap-report.html -I
+      - name: Alerts and report hash (issue #56 V11)
+        if: always()
+        run: |
+          r="$RUNNER_TEMP/zap/zap-report.json"
+          [ -f "$r" ] || { echo "no ZAP report"; exit 1; }
+          echo "sha256: $(sha256sum "$r" | cut -d' ' -f1)  zap-report.json"
+          jq -r '.site[].alerts[] | "\(.riskdesc)\t\(.pluginid)\t\(.alert)\t\(.count) instance(s)"' "$r" | sort | tee "$RUNNER_TEMP/zap/alerts.tsv"
+          { echo "### ZAP baseline alerts"; echo; echo '```'; cat "$RUNNER_TEMP/zap/alerts.tsv"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-report
+          path: ${{ runner.temp }}/zap
+          retention-days: 30

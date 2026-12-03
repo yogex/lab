@@ -145,4 +145,17 @@ grep -q "token=bot-xyz create" "$FAKE_LOG" && ok "forge: bot token used when con
 out="$(FAKE_AUTH=1 "$H/scripts/forge.sh" pr-create b base t /dev/null)"; f="$(jq -r .request <<<"$out" 2>/dev/null)"
 jq -e '.agent_label=="bengine"' "$f" >/dev/null 2>&1 && ok "forge: offline PR request carries the agent label" || bad "forge: offline PR request carries the agent label"
 
+# checks.sh CLAUDEX_ONLY / CLAUDEX_SKIP (W3): a known-red gate gets its own CI status.
+mkdir -p "$tmp/ck/app"; jq -n '{app_dir:"app",spec_dir:"specs",base_branch:"main",checks:[{name:"good",run:"true"},{name:"red",run:"false"},{name:"also",run:"true"}]}' > "$tmp/ck/c.json"
+ck() { CLAUDEX_ROOT="$tmp/ck" CLAUDEX_CONFIG="$tmp/ck/c.json" "$H/scripts/checks.sh" "$tmp/ck/out" 2>&1; }
+out="$(CLAUDEX_ONLY=red ck)"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.checks|map(.check)==["red"]' "$tmp/ck/out/checks.json" >/dev/null; } && ok "checks: CLAUDEX_ONLY runs only the named check" || bad "checks: CLAUDEX_ONLY runs only the named check (rc=$rc $out)"
+out="$(CLAUDEX_ONLY="good also" ck)"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.ok and (.checks|map(.check)==["good","also"])' "$tmp/ck/out/checks.json" >/dev/null; } && ok "checks: CLAUDEX_ONLY passes when its checks pass" || bad "checks: CLAUDEX_ONLY passes when its checks pass (rc=$rc $out)"
+out="$(CLAUDEX_ONLY=nosuch ck)"; rc=$?
+[ "$rc" = 1 ] && ok "checks: CLAUDEX_ONLY with an unknown name fails" || bad "checks: CLAUDEX_ONLY with an unknown name fails (rc=$rc $out)"
+out="$(CLAUDEX_SKIP=red ck)"
+{ grep -q "red .*skipped" <<<"$out" && ! jq -e '.checks|map(.check)|index("red")' "$tmp/ck/out/checks.json" >/dev/null && jq -e '.checks|map(.check)|index("also")' "$tmp/ck/out/checks.json" >/dev/null; } && ok "checks: CLAUDEX_SKIP skips only the named check" || bad "checks: CLAUDEX_SKIP skips only the named check ($out)"
+out="$(ck)"; jq -e '.checks|map(.check)|index("red")' "$tmp/ck/out/checks.json" >/dev/null && ok "checks: no env runs every check" || bad "checks: no env runs every check ($out)"
+
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]
