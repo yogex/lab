@@ -9,7 +9,8 @@ Run 2026-12-03 00:16 to 00:20 UTC, container of session `session_016efoipS4sWRj5
 | ID | Check | Command | Exit | Result (verbatim excerpt) | Status |
 |---|---|---|---|---|---|
 | P1 | Codex CLI version | `codex --version` | 0 | `codex-cli 0.172.0` | pass |
-| P2 | Codex signed in | `codex login status` | 1 | `Not logged in` | **fail: device login started 00:16 UTC, waiting for the owner** |
+| P2 | Codex signed in | `codex login status` | 1 | `Not logged in` | **fail: device login started 00:16 UTC, waiting for the owner** (superseded by P2b) |
+| P2b | Codex signed in and runs (supersedes P2) | `codex login --device-auth` (second code; first process killed when the session's machine changed), then `codex login status`, then `codex exec -m gpt-6.2-sol -c model_reasoning_effort=medium --sandbox workspace-write --skip-git-repo-check "Reply with exactly the word READY and nothing else."` | 0 | Codex log: `2026-12-03T00:25:44.550430Z  INFO codex_login::server: oauth token exchange succeeded`; status: `Logged in using ChatGPT`; exec: `model: gpt-6.2-sol` / `reasoning effort: medium` / `READY` | pass |
 | P3 | Archon version | `archon --version` | 0 | `Archon CLI v0.17.1` / `Platform: linux-x64` | pass |
 | P4 | Network: OpenAI hosts | `curl -s -o /dev/null -w "%{http_code}" --max-time 10 <host>` | 0 | `https://api.openai.com 421`, `https://auth.openai.com 302`, `https://chatgpt.com 200` (all reached; 421 is OpenAI's answer to a bare GET, not a proxy refusal) | pass |
 | P5 | Network: other hosts this work needs | same | — | `registry.npmjs.org 200`, `pypi.org 200`, `ghcr.io 301`, `semgrep.dev 000` with proxy line `semgrep.dev:443 — connect_rejected, HTTP 403` | partial: semgrep.dev blocked (STATE-REVIEW E1) |

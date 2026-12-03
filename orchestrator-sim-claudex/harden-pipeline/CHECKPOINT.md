@@ -2,7 +2,8 @@
 
 - Branch: `claudex-harden-pipeline` (from master `8eea8723f82f5a6d23cdee8138e2d579951d746e`)
 - Done: Step 0 (STATE-REVIEW.md), Step 1 preflight rows P1-P18 (EVIDENCE.md)
-- Blocked: P2 Codex login (owner device login); owner questions 1-3 in STATE-REVIEW.md
+- Codex: signed in (P2b)
+- Blocked: owner questions 1-3 in STATE-REVIEW.md (question 1 blocks W1)
 - Next: W1 once the owner answers question 1
 
 Resume:
