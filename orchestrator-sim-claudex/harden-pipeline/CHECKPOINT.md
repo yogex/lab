@@ -4,10 +4,11 @@
 - Done: Step 0, Step 1 (P1-P18, P2b), W1 (V1, V2, V4 recorded; V3 BLOCKED on OWNER-SETUP.md)
 - Scratch branches kept for the verifier: `claudex-harden-scratch-v1` (PR #57, closed), `claudex-harden-scratch-v2` (PR #58, closed)
 - Open owner question: 3 (Semgrep host), needed by W3
-- W2 in progress: matrix built (`282b59b`), PR #60 (stacked on #59). Local: 490/490, ownership 4/4.
-  Waiting on CI: #60 (V5), scratch PRs #61 (V6), #62 (V7), #63 (V8) into `claudex-harden-pipeline`.
-  Owner must approve `todo-cal/tests/acceptance/access-matrix/expected.json` (draft; `decisions` list).
-- Next after W2: W3 scanners (needs owner answer 3 for local Semgrep)
+- W2: V5-V8 recorded (CI runs 47009730220, 47009749971, 47009755233, 47009758434). PR #60 head `5d587ae` (stacked on #59).
+  BLOCKED: owner approval of `todo-cal/tests/acceptance/access-matrix/expected.json` (draft; see its `decisions`).
+  Scratch PRs #61 (V6), #62 (V7), #63 (V8) closed; branches kept for the verifier.
+- Open owner question 3 (Semgrep host) blocks W3's local Semgrep.
+- Next: W3 scanners.
 
 Resume:
 ```
