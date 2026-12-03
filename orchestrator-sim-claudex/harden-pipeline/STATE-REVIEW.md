@@ -83,3 +83,9 @@ Effect on #56: W7's deterministic verdict replaces the `draft` branch of `handof
 1. **How does `harden-guard` tell an agent PR from yours, while the agent uses your login?** (A5) My recommendation: the guard treats a PR as the agent's when **either** its author equals the repo variable `CLAUDEX_AGENT_LOGIN` (set once the bot from OWNER-SETUP.md exists) **or** its head branch starts with the engine's prefix (`claudex-harden-` from A18; Codex has no network, so only harness code names and pushes branches). V1/V2 red runs then use scratch branches with that prefix. Risk: until the bot and branch protection exist, anything holding your token can push from a branch with another name and skip the guard. That's the gap V3 closes; the guard alone can't.
 2. **Confirm `project/claudex.json` may change `base_branch` to `master` and `branch_prefix` to `claudex-harden-`** (A18). Both are engine settings, not owner-approved inputs, so I'll go ahead unless you say no.
 3. **Semgrep locally (E1):** allow `semgrep.dev` in the `lab` environment, or accept CI-only Semgrep (local check skipped and recorded as a substitute)? Recommendation: allow `semgrep.dev`, because V10 and S5/S6/S11 need Semgrep inside the engine's local checks, not only in CI.
+
+## Owner answers (2026-12-03)
+
+1. Agent PRs are tagged with the label `bengine`; the mechanism must be generic, not tied to this repo. Done in W1: `guard.agent_label` in the config, `guard.sh` in `harness/`.
+2. Yes: `base_branch: master`, `branch_prefix: claudex-harden-` (done in W1).
+3. Asked for an explanation; given in chat. Still open; it affects W3 only.
