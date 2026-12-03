@@ -9,7 +9,7 @@ These file formats are the harness's interface. A project hook or replacement sc
 | `version` | Contract version, `1` |
 | `project` | Project name, for messages only |
 | `base_branch`, `branch_prefix`, `label` | Integration branch, prefix for feature branches, GitHub label |
-| `app_dir`, `spec_dir` | Paths relative to the folder holding `harness/` |
+| `app_dir`, `spec_dir` | Paths relative to the folder holding `harness/`. Spec Kit creates one folder per feature under `spec_dir` |
 | `checks[]` | `{name, run}` in order; each `run` executes in `app_dir` |
 | `e2e_repeat` | `{glob, times, run, self_repeats}`: changed e2e specs re-run to catch flakes |
 | `hooks.pre_checks` | Script run in `app_dir` before the checks (secrets, browsers), or `null` |
@@ -22,7 +22,7 @@ These file formats are the harness's interface. A project hook or replacement sc
 | `guard.agent_logins[]` | GitHub logins whose PRs are agent work (the bot). CI also reads the repo variable `CLAUDEX_AGENT_LOGIN` |
 | `guard.protected[]` | Paths an agent change must not touch. Relative to the folder holding `harness/`; a leading `/` means the repo root. `*` and `**` match across folders |
 | `test_config[]` | Test config files (paths from the project folder), such as the Playwright and Vitest configs and `package.json`. Changes to them after the build count as test edits |
-| `fix_rounds`, `address_rounds` | Limits per feature |
+| `fix_rounds` | Codex fix rounds per check failure. The review has one address round, fixed in `ship.yaml`; `render.sh` refuses a config that still sets `address_rounds` |
 | `gap_thresholds` | When to ask the owner for clearer briefs |
 | `models` | Model per step: `spec`, `plan`, `review` by tier; `triage`; `build.model`, `build.effort` by tier |
 
@@ -48,9 +48,11 @@ One line per decision: `- <decision> (<log id>, <gap id>)`. Wins over `spec.md` 
 
 ## Checkpoint: `state/<feature>.json`
 
-`{"feature","state","next","branch","head","gaps_mid_build","at","harden"?,"postbuild"?}`. `checkpoint.sh` updates the file in place and keeps fields it doesn't set. State `built` also records `postbuild`, the commit the build ended on. `brief.sh` adds `"harden": true` when HARDEN turns on. If the file isn't valid JSON or can't be written, `checkpoint.sh` and `brief.sh` exit 1 and the workflow node fails.
+`{"feature","state","next","branch","head","gaps_mid_build","at","spec_dir","harden"?,"postbuild"?}`. `checkpoint.sh` updates the file in place and keeps fields it doesn't set. State `built` also records `postbuild`, the commit the build ended on. `brief.sh` adds `"harden": true` when HARDEN turns on. If the file isn't valid JSON or can't be written, `checkpoint.sh` and `brief.sh` exit 1 and the workflow node fails.
 
 Ship states: `reviewed` or `changes-requested` (at push), then `merged`, `pr-open` or `pr-draft`.
+
+`spec_dir` is the feature's spec folder relative to the project root (for example `specs/004-auth-own-todos`). The design workflow records it once, as the single folder Spec Kit created during that run (`scripts/spec.sh new`), and later checkpoints keep it. Build, ship and the review pack read it with `scripts/spec.sh get <feature>` and fail if it is missing. No step picks a spec folder by number or as the newest, because two branches can create the same number.
 
 ## Guard: `guard.sh`
 

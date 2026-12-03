@@ -13,5 +13,4 @@ cfg_json() { jq -c "$1" "$CFG"; }
 APP_DIR="$CLAUDEX_ROOT/$(cfg .app_dir)"
 SPEC_DIR="$CLAUDEX_ROOT/$(cfg .spec_dir)"
 BASE_BRANCH="$(cfg .base_branch)"
-# Newest feature spec folder (Spec Kit numbers them).
-latest_spec() { ls -d "$SPEC_DIR"/*/ 2>/dev/null | sort | tail -1 | sed 's#/$##'; }
+# A feature's spec folder comes from its state file (scripts/spec.sh), never from folder order.

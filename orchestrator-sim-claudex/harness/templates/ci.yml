@@ -1,0 +1,52 @@
+name: {{NAME}}
+
+# Written by harness/install.sh. Runs the same checks script as local gating.
+# Put the app's toolchain setup (language runtime, package manager, browsers) in
+# project/hooks/ci-setup.sh; it runs as root before the checks.
+
+on:
+  pull_request:
+    paths:
+      - '{{PATHS}}'
+      - '.github/workflows/{{NAME}}.yml'
+
+concurrency:
+  group: {{NAME}}-${{ github.head_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: {{DIR}}
+
+jobs:
+  harness:
+    name: harness (fixture smoke)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Install gitleaks 8.30.1
+        run: curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | sudo tar xz -C /usr/local/bin gitleaks
+      - name: Fixture checks
+        env: { CLAUDEX_CONFIG: harness/fixture/claudex.json }
+        run: git fetch -q origin "${{ github.base_ref }}" && harness/scripts/checks.sh "$RUNNER_TEMP/checks-fixture"
+
+  app:
+    name: app checks (same script as local)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Install gitleaks 8.30.1
+        run: curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | sudo tar xz -C /usr/local/bin gitleaks
+      - name: Project toolchain
+        run: if [ -x project/hooks/ci-setup.sh ]; then sudo env "PATH=$PATH" project/hooks/ci-setup.sh; fi
+      - name: Checks
+        run: git fetch -q origin "${{ github.base_ref }}" && harness/scripts/checks.sh "$RUNNER_TEMP/checks"

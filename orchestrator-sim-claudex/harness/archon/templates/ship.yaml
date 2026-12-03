@@ -256,10 +256,10 @@ nodes:
       set -e
       base=$(harness/scripts/cfg.sh .base_branch)
       title="$(sed -n 2p "$ARTIFACTS_DIR/brief.md")"
-      iss=$brief.output.issue; br=$push.output.branch; sha=$push.output.sha; rh=$push.output.reviewed_head
+      iss=$brief.output.issue; f=$brief.output.feature; br=$push.output.branch; sha=$push.output.sha; rh=$push.output.reviewed_head
       harden=$brief.output.harden; why=$brief.output.harden_why; ho=$verdict.output.handoff
       fb=$(cat "$ARTIFACTS_DIR/fixbase.sha")
-      { echo "Closes #$iss"; echo; echo "Spec and plan: $(ls -d specs/*/ | sort | tail -1)"
+      { echo "Closes #$iss"; echo; echo "Spec and plan: $(harness/scripts/spec.sh get "$f")"
         echo; echo "Reviewed head: \`$rh\`. Pushed head: \`$sha\` (adds only the state checkpoint)."
         if [ "$harden" = true ]; then
           echo; echo "HARDEN ($why): the owner reviews and merges this PR. Delegation does not change this."
