@@ -1,0 +1,236 @@
+﻿2026-12-03T07:56:57.7488469Z Current runner version: '2.338.2'
+2026-12-03T07:56:57.7505022Z ##[group]Runner Image Provisioner
+2026-12-03T07:56:57.7505711Z Hosted Compute Agent
+2026-12-03T07:56:57.7506184Z Version: 20261111.635
+2026-12-03T07:56:57.7506648Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T07:56:57.7507163Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T07:56:57.7507983Z Worker ID: {c8baaee8-e3c4-4ee5-84b4-137e550f4b84}
+2026-12-03T07:56:57.7508558Z Region: us-west-2
+2026-12-03T07:56:57.7508962Z Cloud: AWS
+2026-12-03T07:56:57.7509354Z ##[endgroup]
+2026-12-03T07:56:57.7510348Z ##[group]Operating System
+2026-12-03T07:56:57.7510812Z Ubuntu
+2026-12-03T07:56:57.7511195Z 24.04.5
+2026-12-03T07:56:57.7511554Z LTS
+2026-12-03T07:56:57.7511919Z ##[endgroup]
+2026-12-03T07:56:57.7512282Z ##[group]Runner Image
+2026-12-03T07:56:57.7512724Z Image: ubuntu-24.04
+2026-12-03T07:56:57.7513109Z Version: 20261129.29.1
+2026-12-03T07:56:57.7514042Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-03T07:56:57.7515106Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-03T07:56:57.7515803Z ##[endgroup]
+2026-12-03T07:56:57.7516606Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T07:56:57.7518357Z Contents: read
+2026-12-03T07:56:57.7518758Z Metadata: read
+2026-12-03T07:56:57.7519159Z ##[endgroup]
+2026-12-03T07:56:57.7520635Z Secret source: Actions
+2026-12-03T07:56:57.7521304Z Cache mode: write
+2026-12-03T07:56:57.7521803Z Prepare workflow directory
+2026-12-03T07:56:57.7791574Z Prepare all required actions
+2026-12-03T07:56:57.7843043Z Getting action download info
+2026-12-03T07:56:58.2407126Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-03T07:56:59.1659560Z Download action repository 'pnpm/action-setup@v4' (SHA:b906affcce14559ad1aafd4ab0e942779e9f58b1)
+2026-12-03T07:56:59.6312622Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-03T07:56:59.8012854Z Complete job name: audit (pnpm audit --prod, high)
+2026-12-03T07:56:59.8584744Z ##[group]Run actions/checkout@v4
+2026-12-03T07:56:59.8585300Z with:
+2026-12-03T07:56:59.8585604Z   repository: yogex/lab
+2026-12-03T07:56:59.8588091Z   token: ***
+2026-12-03T07:56:59.8588433Z   ssh-strict: true
+2026-12-03T07:56:59.8588695Z   ssh-user: git
+2026-12-03T07:56:59.8588965Z   persist-credentials: true
+2026-12-03T07:56:59.8589258Z   clean: true
+2026-12-03T07:56:59.8589564Z   sparse-checkout-cone-mode: true
+2026-12-03T07:56:59.8589882Z   fetch-depth: 1
+2026-12-03T07:56:59.8590150Z   fetch-tags: false
+2026-12-03T07:56:59.8590415Z   show-progress: true
+2026-12-03T07:56:59.8590690Z   lfs: false
+2026-12-03T07:56:59.8590953Z   submodules: false
+2026-12-03T07:56:59.8591221Z   set-safe-directory: true
+2026-12-03T07:56:59.8591508Z   allow-unsafe-pr-checkout: false
+2026-12-03T07:56:59.8591965Z ##[endgroup]
+2026-12-03T07:57:02.5022618Z Syncing repository: yogex/lab
+2026-12-03T07:57:02.5024299Z ##[group]Getting Git version info
+2026-12-03T07:57:02.5024868Z Working directory is '/home/runner/work/lab/lab'
+2026-12-03T07:57:02.5025543Z [command]/usr/bin/git version
+2026-12-03T07:57:02.7114119Z git version 2.56.1
+2026-12-03T07:57:02.7129687Z ##[endgroup]
+2026-12-03T07:57:02.7139643Z Temporarily overriding HOME='/home/runner/work/_temp/0689cfcc-1b21-4f81-8cf2-582a66ba54c0' before making global git config changes
+2026-12-03T07:57:02.7140560Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T07:57:02.7143435Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lab/lab
+2026-12-03T07:57:02.7723633Z Deleting the contents of '/home/runner/work/lab/lab'
+2026-12-03T07:57:02.7726695Z ##[group]Initializing the repository
+2026-12-03T07:57:02.7730468Z [command]/usr/bin/git init /home/runner/work/lab/lab
+2026-12-03T07:57:02.8932159Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T07:57:02.8932670Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T07:57:02.8933475Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T07:57:02.8933885Z hint: call:
+2026-12-03T07:57:02.8934059Z hint:
+2026-12-03T07:57:02.8934316Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T07:57:02.8934563Z hint:
+2026-12-03T07:57:02.8934814Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T07:57:02.8935185Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T07:57:02.8935522Z hint:
+2026-12-03T07:57:02.8935704Z hint: 	git branch -m <name>
+2026-12-03T07:57:02.8935926Z hint:
+2026-12-03T07:57:02.8936192Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T07:57:02.8941690Z Initialized empty Git repository in /home/runner/work/lab/lab/.git/
+2026-12-03T07:57:02.8951327Z [command]/usr/bin/git remote add origin https://github.com/yogex/lab
+2026-12-03T07:57:02.8991920Z ##[endgroup]
+2026-12-03T07:57:02.8992510Z ##[group]Disabling automatic garbage collection
+2026-12-03T07:57:02.8995094Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T07:57:02.9017732Z ##[endgroup]
+2026-12-03T07:57:02.9018294Z ##[group]Setting up auth
+2026-12-03T07:57:02.9022751Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T07:57:02.9050682Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T07:57:03.1826061Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T07:57:03.1852023Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T07:57:03.2001965Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T07:57:03.2026245Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T07:57:03.2177602Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T07:57:03.2204609Z ##[endgroup]
+2026-12-03T07:57:03.2205059Z ##[group]Fetching the repository
+2026-12-03T07:57:03.2213376Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +d454d4a3a85708bc68ce3dcaca4e8c4f0b9c24d1:refs/remotes/pull/65/merge
+2026-12-03T07:57:03.8890436Z From https://github.com/yogex/lab
+2026-12-03T07:57:03.8890948Z  * [new ref]         d454d4a3a85708bc68ce3dcaca4e8c4f0b9c24d1 -> pull/65/merge
+2026-12-03T07:57:03.8894485Z ##[endgroup]
+2026-12-03T07:57:03.8894976Z ##[group]Determining the checkout info
+2026-12-03T07:57:03.8897608Z ##[endgroup]
+2026-12-03T07:57:03.8902496Z [command]/usr/bin/git sparse-checkout disable
+2026-12-03T07:57:03.8952499Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-03T07:57:03.8981825Z ##[group]Checking out the ref
+2026-12-03T07:57:03.8985513Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/65/merge
+2026-12-03T07:57:03.9563439Z Note: switching to 'refs/remotes/pull/65/merge'.
+2026-12-03T07:57:03.9563690Z 
+2026-12-03T07:57:03.9564104Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-03T07:57:03.9564547Z changes and commit them, and you can discard any commits you make in this
+2026-12-03T07:57:03.9564959Z state without impacting any branches by switching back to a branch.
+2026-12-03T07:57:03.9565206Z 
+2026-12-03T07:57:03.9565414Z If you want to create a new branch to retain commits you create, you may
+2026-12-03T07:57:03.9565791Z do so (now or later) by using -c with the switch command. Example:
+2026-12-03T07:57:03.9566017Z 
+2026-12-03T07:57:03.9566135Z   git switch -c <new-branch-name>
+2026-12-03T07:57:03.9566653Z 
+2026-12-03T07:57:03.9566784Z Or undo this operation with:
+2026-12-03T07:57:03.9566975Z 
+2026-12-03T07:57:03.9567089Z   git switch -
+2026-12-03T07:57:03.9567207Z 
+2026-12-03T07:57:03.9567433Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-03T07:57:03.9567762Z 
+2026-12-03T07:57:03.9568299Z HEAD is now at d454d4a Merge 00b010265a1c31cc9e1da3fb55350566b6a69b26 into 2b8b2590a933969f339d32bb77a4bdf1203dca00
+2026-12-03T07:57:03.9603683Z ##[endgroup]
+2026-12-03T07:57:03.9606491Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T07:57:03.9624554Z d454d4a3a85708bc68ce3dcaca4e8c4f0b9c24d1
+2026-12-03T07:57:03.9801606Z ##[group]Run pnpm/action-setup@v4
+2026-12-03T07:57:03.9801813Z with:
+2026-12-03T07:57:03.9801963Z   version: 10.28.0
+2026-12-03T07:57:03.9802136Z   dest: ~/setup-pnpm
+2026-12-03T07:57:03.9802299Z   run_install: null
+2026-12-03T07:57:03.9802448Z   cache: false
+2026-12-03T07:57:03.9802615Z   cache_dependency_path: pnpm-lock.yaml
+2026-12-03T07:57:03.9802855Z   package_json_file: package.json
+2026-12-03T07:57:03.9803043Z   standalone: false
+2026-12-03T07:57:03.9803203Z ##[endgroup]
+2026-12-03T07:57:04.0898393Z ##[group]Running self-installer...
+2026-12-03T07:57:04.7248255Z (node:2172) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-03T07:57:04.7249147Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-03T07:57:04.8701650Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-03T07:57:04.8760298Z Packages: +1
+2026-12-03T07:57:04.8760783Z +
+2026-12-03T07:57:05.2287054Z Progress: resolved 1, reused 0, downloaded 1, added 1, done
+2026-12-03T07:57:05.3161512Z 
+2026-12-03T07:57:05.3161829Z dependencies:
+2026-12-03T07:57:05.3162121Z + pnpm 10.28.0 (12.25.1 is available)
+2026-12-03T07:57:05.3162329Z 
+2026-12-03T07:57:05.3179279Z Done in 1.1s
+2026-12-03T07:57:05.3328583Z ##[endgroup]
+2026-12-03T07:57:05.3328839Z Installation Completed!
+2026-12-03T07:57:05.3456543Z ##[group]Run actions/setup-node@v4
+2026-12-03T07:57:05.3456752Z with:
+2026-12-03T07:57:05.3456904Z   node-version: 22
+2026-12-03T07:57:05.3457060Z   always-auth: false
+2026-12-03T07:57:05.3457234Z   check-latest: false
+2026-12-03T07:57:05.3459428Z   token: ***
+2026-12-03T07:57:05.3459585Z env:
+2026-12-03T07:57:05.3459773Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-03T07:57:05.3459991Z ##[endgroup]
+2026-12-03T07:57:05.6665197Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-03T07:57:05.6667438Z (node:2186) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-03T07:57:05.6668218Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-03T07:57:05.6670197Z ##[group]Environment details
+2026-12-03T07:57:06.7515643Z node: v22.23.5
+2026-12-03T07:57:06.7515993Z npm: 10.9.9
+2026-12-03T07:57:06.7516149Z yarn: 1.22.22
+2026-12-03T07:57:06.7517033Z ##[endgroup]
+2026-12-03T07:57:06.7613796Z ##[group]Run harness/scripts/checks.sh "$RUNNER_TEMP/checks"
+2026-12-03T07:57:06.7614185Z [36;1mharness/scripts/checks.sh "$RUNNER_TEMP/checks"[0m
+2026-12-03T07:57:07.1658202Z shell: /usr/bin/bash -e {0}
+2026-12-03T07:57:07.1658439Z env:
+2026-12-03T07:57:07.1658645Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-03T07:57:07.1658885Z   CLAUDEX_ONLY: audit
+2026-12-03T07:57:07.1659050Z ##[endgroup]
+2026-12-03T07:57:07.8861330Z audit      fail
+2026-12-03T07:57:07.9028054Z ##[group]audit
+2026-12-03T07:57:07.9245559Z ┌─────────────────────┬────────────────────────────────────────────────────────┐
+2026-12-03T07:57:07.9246067Z │ high                │ sharp : Vulnerability in librsvg dependency            │
+2026-12-03T07:57:07.9246486Z │                     │ CVE-2026-96889                                         │
+2026-12-03T07:57:07.9246882Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9247555Z │ Package             │ sharp                                                  │
+2026-12-03T07:57:07.9248131Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9248550Z │ Vulnerable versions │ <0.35.5                                                │
+2026-12-03T07:57:07.9248963Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9249351Z │ Patched versions    │ >=0.35.5                                               │
+2026-12-03T07:57:07.9249756Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9250177Z │ Paths               │ .>sharp                                                │
+2026-12-03T07:57:07.9250563Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9251053Z │ More info           │ https://github.com/advisories/GHSA-wq5f-xc86-pv6w      │
+2026-12-03T07:57:07.9251559Z └─────────────────────┴────────────────────────────────────────────────────────┘
+2026-12-03T07:57:07.9252061Z ┌─────────────────────┬────────────────────────────────────────────────────────┐
+2026-12-03T07:57:07.9252451Z │ high                │ Happy DOM: Incomplete fix for CVE-2026-33943:          │
+2026-12-03T07:57:07.9252847Z │                     │ unsanitized import alias leads to host code execution  │
+2026-12-03T07:57:07.9253254Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9253626Z │ Package             │ happy-dom                                              │
+2026-12-03T07:57:07.9254034Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9254427Z │ Vulnerable versions │ >=17.0.0 <=21.0.3                                      │
+2026-12-03T07:57:07.9254838Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9255235Z │ Patched versions    │ >=21.0.4                                               │
+2026-12-03T07:57:07.9255752Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9256156Z │ Paths               │ .>@payloadcms/richtext-lexical>@lexical/               │
+2026-12-03T07:57:07.9256579Z │                     │ headless>happy-dom                                     │
+2026-12-03T07:57:07.9256996Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9257390Z │ More info           │ https://github.com/advisories/GHSA-834v-8h66-3h79      │
+2026-12-03T07:57:07.9257950Z └─────────────────────┴────────────────────────────────────────────────────────┘
+2026-12-03T07:57:07.9258384Z ┌─────────────────────┬────────────────────────────────────────────────────────┐
+2026-12-03T07:57:07.9258770Z │ high                │ Happy DOM: SSRF via iframe and link stylesheet when    │
+2026-12-03T07:57:07.9259157Z │                     │ parsing untrusted HTML                                 │
+2026-12-03T07:57:07.9259653Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9260034Z │ Package             │ happy-dom                                              │
+2026-12-03T07:57:07.9260493Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9260884Z │ Vulnerable versions │ <=20.14.6                                              │
+2026-12-03T07:57:07.9261299Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9261680Z │ Patched versions    │ >=21.0.0                                               │
+2026-12-03T07:57:07.9262089Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9262485Z │ Paths               │ .>@payloadcms/richtext-lexical>@lexical/               │
+2026-12-03T07:57:07.9262873Z │                     │ headless>happy-dom                                     │
+2026-12-03T07:57:07.9263349Z ├─────────────────────┼────────────────────────────────────────────────────────┤
+2026-12-03T07:57:07.9263750Z │ More info           │ https://github.com/advisories/GHSA-c8p4-j97h-3vg8      │
+2026-12-03T07:57:07.9264168Z └─────────────────────┴────────────────────────────────────────────────────────┘
+2026-12-03T07:57:07.9264434Z 4 vulnerabilities found
+2026-12-03T07:57:07.9264635Z Severity: 1 moderate | 3 high
+2026-12-03T07:57:07.9273065Z ##[endgroup]
+2026-12-03T07:57:07.9279283Z {"ok":false,"checks":[{"check":"audit","status":"fail","seconds":0}]}
+2026-12-03T07:57:07.9294311Z ##[error]Process completed with exit code 1.
+2026-12-03T07:57:07.9363277Z Post job cleanup.
+2026-12-03T07:57:08.0407164Z Pruning is unnecessary.
+2026-12-03T07:57:08.0513084Z Post job cleanup.
+2026-12-03T07:57:08.1192424Z [command]/usr/bin/git version
+2026-12-03T07:57:08.1218880Z git version 2.56.1
+2026-12-03T07:57:08.1311259Z Temporarily overriding HOME='/home/runner/work/_temp/20b8c348-7191-4a83-bee3-6f23198f1fb4' before making global git config changes
+2026-12-03T07:57:08.1312373Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T07:57:08.1313004Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lab/lab
+2026-12-03T07:57:08.1314115Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T07:57:08.1315280Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T07:57:08.1480532Z fatal: No url found for submodule path 'learn-capacitor-next' in .gitmodules
+2026-12-03T07:57:08.1538953Z ##[warning]The process '/usr/bin/git' failed with exit code 128
+2026-12-03T07:57:08.1641676Z Cleaning up orphan processes
+2026-12-03T07:57:08.1918395Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, pnpm/action-setup@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

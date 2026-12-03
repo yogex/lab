@@ -1,0 +1,197 @@
+﻿2026-12-03T00:41:05.6910120Z Current runner version: '2.338.2'
+2026-12-03T00:41:05.6932667Z ##[group]Runner Image Provisioner
+2026-12-03T00:41:05.6933399Z Hosted Compute Agent
+2026-12-03T00:41:05.6934008Z Version: 20261111.635
+2026-12-03T00:41:05.6934545Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T00:41:05.6935201Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T00:41:05.6935793Z Worker ID: {1111c805-a116-4a46-8f33-2912f52726be}
+2026-12-03T00:41:05.6936398Z Region: westus2
+2026-12-03T00:41:05.6936934Z Cloud: Azure
+2026-12-03T00:41:05.6937396Z ##[endgroup]
+2026-12-03T00:41:05.6938469Z ##[group]Operating System
+2026-12-03T00:41:05.6939072Z Ubuntu
+2026-12-03T00:41:05.6939583Z 24.04.5
+2026-12-03T00:41:05.6940103Z LTS
+2026-12-03T00:41:05.6940566Z ##[endgroup]
+2026-12-03T00:41:05.6941027Z ##[group]Runner Image
+2026-12-03T00:41:05.6941793Z Image: ubuntu-24.04
+2026-12-03T00:41:05.6942276Z Version: 20261122.23.1
+2026-12-03T00:41:05.6943398Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-03T00:41:05.6944635Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-12-03T00:41:05.6945496Z ##[endgroup]
+2026-12-03T00:41:05.6946589Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T00:41:05.6948416Z Contents: read
+2026-12-03T00:41:05.6948927Z Issues: read
+2026-12-03T00:41:05.6949447Z Metadata: read
+2026-12-03T00:41:05.6949952Z PullRequests: read
+2026-12-03T00:41:05.6950464Z ##[endgroup]
+2026-12-03T00:41:05.6952392Z Secret source: Actions
+2026-12-03T00:41:05.6953142Z Cache mode: write
+2026-12-03T00:41:05.6954043Z Prepare workflow directory
+2026-12-03T00:41:05.7217885Z Prepare all required actions
+2026-12-03T00:41:05.7275509Z Getting action download info
+2026-12-03T00:41:06.1303592Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-03T00:41:06.4151027Z Complete job name: harden-guard
+2026-12-03T00:41:06.4829178Z ##[group]Run actions/checkout@v4
+2026-12-03T00:41:06.4829846Z with:
+2026-12-03T00:41:06.4830215Z   fetch-depth: 0
+2026-12-03T00:41:06.4830586Z   repository: yogex/lab
+2026-12-03T00:41:06.4833694Z   token: ***
+2026-12-03T00:41:06.4834050Z   ssh-strict: true
+2026-12-03T00:41:06.4834408Z   ssh-user: git
+2026-12-03T00:41:06.4834769Z   persist-credentials: true
+2026-12-03T00:41:06.4835165Z   clean: true
+2026-12-03T00:41:06.4835526Z   sparse-checkout-cone-mode: true
+2026-12-03T00:41:06.4835940Z   fetch-tags: false
+2026-12-03T00:41:06.4836298Z   show-progress: true
+2026-12-03T00:41:06.4836652Z   lfs: false
+2026-12-03T00:41:06.4836985Z   submodules: false
+2026-12-03T00:41:06.4837350Z   set-safe-directory: true
+2026-12-03T00:41:06.4837751Z   allow-unsafe-pr-checkout: false
+2026-12-03T00:41:06.4838330Z ##[endgroup]
+2026-12-03T00:41:06.7464242Z Syncing repository: yogex/lab
+2026-12-03T00:41:06.7466608Z ##[group]Getting Git version info
+2026-12-03T00:41:06.7467719Z Working directory is '/home/runner/work/lab/lab'
+2026-12-03T00:41:06.7469242Z [command]/usr/bin/git version
+2026-12-03T00:41:06.7560788Z git version 2.56.1
+2026-12-03T00:41:06.7593246Z ##[endgroup]
+2026-12-03T00:41:06.7608513Z Temporarily overriding HOME='/home/runner/work/_temp/fc668f3e-7b4a-4660-8eb6-e4e959a44fa0' before making global git config changes
+2026-12-03T00:41:06.7610740Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T00:41:06.7615163Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lab/lab
+2026-12-03T00:41:06.7681053Z Deleting the contents of '/home/runner/work/lab/lab'
+2026-12-03T00:41:06.7702591Z ##[group]Initializing the repository
+2026-12-03T00:41:06.7703863Z [command]/usr/bin/git init /home/runner/work/lab/lab
+2026-12-03T00:41:06.7803140Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T00:41:06.7804926Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T00:41:06.7807729Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T00:41:06.7809890Z hint: call:
+2026-12-03T00:41:06.7810680Z hint:
+2026-12-03T00:41:06.7815393Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T00:41:06.7816485Z hint:
+2026-12-03T00:41:06.7817502Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T00:41:06.7818963Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T00:41:06.7820180Z hint:
+2026-12-03T00:41:06.7820914Z hint: 	git branch -m <name>
+2026-12-03T00:41:06.7822010Z hint:
+2026-12-03T00:41:06.7823093Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T00:41:06.7824693Z Initialized empty Git repository in /home/runner/work/lab/lab/.git/
+2026-12-03T00:41:06.7851874Z [command]/usr/bin/git remote add origin https://github.com/yogex/lab
+2026-12-03T00:41:06.7903384Z ##[endgroup]
+2026-12-03T00:41:06.7904751Z ##[group]Disabling automatic garbage collection
+2026-12-03T00:41:06.7907061Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T00:41:06.7995144Z ##[endgroup]
+2026-12-03T00:41:06.7996241Z ##[group]Setting up auth
+2026-12-03T00:41:06.7997144Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T00:41:06.8095003Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T00:41:06.8454094Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T00:41:06.8493732Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T00:41:06.8697211Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T00:41:06.8734347Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T00:41:06.8938720Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T00:41:06.8982532Z ##[endgroup]
+2026-12-03T00:41:06.8983231Z ##[group]Fetching the repository
+2026-12-03T00:41:06.8992938Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +07137d1cbebcd95815e1e1512af08b8da17f2506:refs/remotes/pull/57/merge
+2026-12-03T00:41:07.5011596Z From https://github.com/yogex/lab
+2026-12-03T00:41:07.5013829Z  * [new branch]      ccr-779160f7-n41w2l                      -> origin/ccr-779160f7-n41w2l
+2026-12-03T00:41:07.5015846Z  * [new branch]      ccr-99148463-yu76k7                      -> origin/ccr-99148463-yu76k7
+2026-12-03T00:41:07.5017878Z  * [new branch]      claude/eval-final                        -> origin/claude/eval-final
+2026-12-03T00:41:07.5020008Z  * [new branch]      claude/eval-final2                       -> origin/claude/eval-final2
+2026-12-03T00:41:07.5022338Z  * [new branch]      claude/eval-trial                        -> origin/claude/eval-trial
+2026-12-03T00:41:07.5024511Z  * [new branch]      claude/f1-todos                          -> origin/claude/f1-todos
+2026-12-03T00:41:07.5026776Z  * [new branch]      claude/f2-calendar                       -> origin/claude/f2-calendar
+2026-12-03T00:41:07.5029430Z  * [new branch]      claude/f3-responsive                     -> origin/claude/f3-responsive
+2026-12-03T00:41:07.5032039Z  * [new branch]      claudex-harden-pipeline                  -> origin/claudex-harden-pipeline
+2026-12-03T00:41:07.5034527Z  * [new branch]      claudex-harden-scratch-v1                -> origin/claudex-harden-scratch-v1
+2026-12-03T00:41:07.5037001Z  * [new branch]      claudex-harden-tag                       -> origin/claudex-harden-tag
+2026-12-03T00:41:07.5039471Z  * [new branch]      claudex-post-run-review                  -> origin/claudex-post-run-review
+2026-12-03T00:41:07.5042383Z  * [new branch]      master                                   -> origin/master
+2026-12-03T00:41:07.5044198Z  * [new branch]      merge/orchestrator-sim-claude            -> origin/merge/orchestrator-sim-claude
+2026-12-03T00:41:07.5046484Z  * [new branch]      merge/orchestrator-sim-codex             -> origin/merge/orchestrator-sim-codex
+2026-12-03T00:41:07.5048948Z  * [new branch]      preflight/test-branch                    -> origin/preflight/test-branch
+2026-12-03T00:41:07.5051214Z  * [new branch]      simulation/archive-findings              -> origin/simulation/archive-findings
+2026-12-03T00:41:07.5054019Z  * [new branch]      simulation/claude                        -> origin/simulation/claude
+2026-12-03T00:41:07.5056166Z  * [new branch]      simulation/claudex                       -> origin/simulation/claudex
+2026-12-03T00:41:07.5058131Z  * [new branch]      simulation/claudex-eval                  -> origin/simulation/claudex-eval
+2026-12-03T00:41:07.5060139Z  * [new branch]      simulation/claudex-f0a                   -> origin/simulation/claudex-f0a
+2026-12-03T00:41:07.5062513Z  * [new branch]      simulation/claudex-f1                    -> origin/simulation/claudex-f1
+2026-12-03T00:41:07.5064640Z  * [new branch]      simulation/claudex-f2                    -> origin/simulation/claudex-f2
+2026-12-03T00:41:07.5066755Z  * [new branch]      simulation/claudex-f3                    -> origin/simulation/claudex-f3
+2026-12-03T00:41:07.5068879Z  * [new branch]      simulation/claudex-f4                    -> origin/simulation/claudex-f4
+2026-12-03T00:41:07.5071132Z  * [new branch]      simulation/claudex-harness               -> origin/simulation/claudex-harness
+2026-12-03T00:41:07.5073725Z  * [new branch]      simulation/claudex-learnings             -> origin/simulation/claudex-learnings
+2026-12-03T00:41:07.5076478Z  * [new branch]      simulation/claudex-squash-note           -> origin/simulation/claudex-squash-note
+2026-12-03T00:41:07.5078673Z  * [new branch]      simulation/codex                         -> origin/simulation/codex
+2026-12-03T00:41:07.5080729Z  * [new branch]      simulation/codex-blocked                 -> origin/simulation/codex-blocked
+2026-12-03T00:41:07.5083147Z  * [new branch]      simulation/codex-f1-28                   -> origin/simulation/codex-f1-28
+2026-12-03T00:41:07.5086252Z  * [new branch]      simulation/codex-f2-29                   -> origin/simulation/codex-f2-29
+2026-12-03T00:41:07.5089668Z  * [new branch]      simulation/codex-f3-30                   -> origin/simulation/codex-f3-30
+2026-12-03T00:41:07.5092900Z  * [new branch]      simulation/codex-findings                -> origin/simulation/codex-findings
+2026-12-03T00:41:07.5096465Z  * [new branch]      simulation/revert-archive                -> origin/simulation/revert-archive
+2026-12-03T00:41:07.5099615Z  * [new tag]         codex-simulation-2026-11-29-mode-b       -> codex-simulation-2026-11-29-mode-b
+2026-12-03T00:41:07.5103101Z  * [new tag]         codex-simulation-2026-11-29-mode-b-r2    -> codex-simulation-2026-11-29-mode-b-r2
+2026-12-03T00:41:07.5106042Z  * [new tag]         sim-codex-2026-11-29                     -> sim-codex-2026-11-29
+2026-12-03T00:41:07.5108557Z  * [new ref]         07137d1cbebcd95815e1e1512af08b8da17f2506 -> pull/57/merge
+2026-12-03T00:41:07.5113331Z ##[endgroup]
+2026-12-03T00:41:07.5114796Z ##[group]Determining the checkout info
+2026-12-03T00:41:07.5116352Z ##[endgroup]
+2026-12-03T00:41:07.5117312Z [command]/usr/bin/git sparse-checkout disable
+2026-12-03T00:41:07.5119880Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-03T00:41:07.5139428Z ##[group]Checking out the ref
+2026-12-03T00:41:07.5142111Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/57/merge
+2026-12-03T00:41:07.5910513Z Note: switching to 'refs/remotes/pull/57/merge'.
+2026-12-03T00:41:07.5911782Z 
+2026-12-03T00:41:07.5912819Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-03T00:41:07.5915238Z changes and commit them, and you can discard any commits you make in this
+2026-12-03T00:41:07.5917929Z state without impacting any branches by switching back to a branch.
+2026-12-03T00:41:07.5919337Z 
+2026-12-03T00:41:07.5920293Z If you want to create a new branch to retain commits you create, you may
+2026-12-03T00:41:07.5922723Z do so (now or later) by using -c with the switch command. Example:
+2026-12-03T00:41:07.5923981Z 
+2026-12-03T00:41:07.5924463Z   git switch -c <new-branch-name>
+2026-12-03T00:41:07.5925115Z 
+2026-12-03T00:41:07.5925500Z Or undo this operation with:
+2026-12-03T00:41:07.5926107Z 
+2026-12-03T00:41:07.5926546Z   git switch -
+2026-12-03T00:41:07.5927170Z 
+2026-12-03T00:41:07.5927950Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-03T00:41:07.5929062Z 
+2026-12-03T00:41:07.5930308Z HEAD is now at 07137d1 Merge e2606dd1e9983dd8cf47e5ca88fb388d578068cf into b9f305e7d6de5fe709abd7d662236ba04bd1175d
+2026-12-03T00:41:07.5934452Z ##[endgroup]
+2026-12-03T00:41:07.6300999Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T00:41:07.6339947Z 07137d1cbebcd95815e1e1512af08b8da17f2506
+2026-12-03T00:41:07.6604607Z ##[group]Run base="$RUNNER_TEMP/base"
+2026-12-03T00:41:07.6605695Z [36;1mbase="$RUNNER_TEMP/base"[0m
+2026-12-03T00:41:07.6606826Z [36;1mgit worktree add -q --detach "$base" "$BASE_SHA"[0m
+2026-12-03T00:41:07.6608251Z [36;1mg=orchestrator-sim-claudex/harness/scripts/guard.sh[0m
+2026-12-03T00:41:07.6609485Z [36;1mif [ -x "$base/$g" ]; then[0m
+2026-12-03T00:41:07.6610547Z [36;1m  echo "Running guard.sh from base $BASE_SHA"[0m
+2026-12-03T00:41:07.6611970Z [36;1m  cd "$base/orchestrator-sim-claudex"[0m
+2026-12-03T00:41:07.6613015Z [36;1melse[0m
+2026-12-03T00:41:07.6614152Z [36;1m  # Only while the guard isn't on the base branch yet (the PR that adds it).[0m
+2026-12-03T00:41:07.6616226Z [36;1m  echo "::warning::guard.sh is not on the base branch yet; running the PR's copy (bootstrap only)"[0m
+2026-12-03T00:41:07.6617911Z [36;1m  cd orchestrator-sim-claudex[0m
+2026-12-03T00:41:07.6618891Z [36;1mfi[0m
+2026-12-03T00:41:07.6619934Z [36;1mharness/scripts/guard.sh ci "$PR" "$BASE_SHA" "$HEAD_SHA"[0m
+2026-12-03T00:41:07.6662791Z shell: /usr/bin/bash -e {0}
+2026-12-03T00:41:07.6663661Z env:
+2026-12-03T00:41:07.6670976Z   GH_TOKEN: ***
+2026-12-03T00:41:07.6671964Z   CLAUDEX_AGENT_LOGIN: 
+2026-12-03T00:41:07.6672770Z   PR: 57
+2026-12-03T00:41:07.6673586Z   BASE_SHA: b9f305e7d6de5fe709abd7d662236ba04bd1175d
+2026-12-03T00:41:07.6674769Z   HEAD_SHA: e2606dd1e9983dd8cf47e5ca88fb388d578068cf
+2026-12-03T00:41:07.6675812Z ##[endgroup]
+2026-12-03T00:41:07.7545171Z Running guard.sh from base b9f305e7d6de5fe709abd7d662236ba04bd1175d
+2026-12-03T00:41:09.1766562Z guard: pass: agent change (label bengine) touches no protected path
+2026-12-03T00:41:09.1982795Z Post job cleanup.
+2026-12-03T00:41:09.2679497Z [command]/usr/bin/git version
+2026-12-03T00:41:09.2715472Z git version 2.56.1
+2026-12-03T00:41:09.2745456Z Temporarily overriding HOME='/home/runner/work/_temp/2f8cae30-c3f0-40b3-b7b9-538af4adbf2f' before making global git config changes
+2026-12-03T00:41:09.2746885Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T00:41:09.2749217Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lab/lab
+2026-12-03T00:41:09.2785655Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T00:41:09.2836729Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T00:41:09.3065058Z fatal: No url found for submodule path 'learn-capacitor-next' in .gitmodules
+2026-12-03T00:41:09.3108160Z ##[warning]The process '/usr/bin/git' failed with exit code 128
+2026-12-03T00:41:09.3200077Z Cleaning up orphan processes
+2026-12-03T00:41:09.3515360Z Terminate orphan process: pid (2695) (gh)
+2026-12-03T00:41:09.3599714Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
