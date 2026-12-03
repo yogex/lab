@@ -138,5 +138,15 @@
         "high": "high"
       }
     }
+  },
+  "guard": {
+    "agent_label": "bengine",
+    "agent_logins": [],
+    "protected": [
+      "tests/acceptance/**",
+      "harness/**",
+      "project/**",
+      "/.github/**"
+    ]
   }
 }

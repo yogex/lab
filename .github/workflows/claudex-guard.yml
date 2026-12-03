@@ -1,0 +1,46 @@
+name: claudex-guard
+
+# harden-guard (issue #56, W1): fails when an agent PR changes a protected path.
+# An agent PR has, or ever had, the agent label (guard.agent_label, "bengine"), or its author is the
+# configured agent login (repo variable CLAUDEX_AGENT_LOGIN).
+#
+# Why pull_request_target, in its own file: it runs the BASE branch's copy of this workflow, guard.sh and
+# claudex.json, so a PR can't edit the guard to pass itself. The PR's commits are fetched as data and
+# only diffed; no PR code runs. In a pull_request workflow, a PR-controlled run would also report a
+# check named harden-guard (even a skipped one counts as passing for a required check).
+on:
+  pull_request_target:
+    branches: [master, simulation/claudex, 'claudex-harden-**']
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+
+concurrency:
+  group: claudex-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  harden-guard:
+    name: harden-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the PR head as data (not checked out, not run)
+        run: git fetch -q origin "+refs/pull/${{ github.event.pull_request.number }}/head:refs/remotes/pr/head"
+      - name: Guard protected paths
+        working-directory: orchestrator-sim-claudex
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLAUDEX_AGENT_LOGIN: ${{ vars.CLAUDEX_AGENT_LOGIN }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: harness/scripts/guard.sh ci "$PR" "$BASE_SHA" "$HEAD_SHA"

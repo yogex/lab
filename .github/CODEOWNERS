@@ -1,0 +1,7 @@
+# Owner review required (with branch protection "Require review from Code Owners", see
+# orchestrator-sim-claudex/harden-pipeline/OWNER-SETUP.md). Same paths as the claudex harden-guard
+# (orchestrator-sim-claudex/project/claudex.json guard.protected). Issue #56, W1.2.
+/orchestrator-sim-claudex/todo-cal/tests/acceptance/ @yogex
+/orchestrator-sim-claudex/harness/ @yogex
+/orchestrator-sim-claudex/project/ @yogex
+/.github/ @yogex

@@ -145,5 +145,15 @@
     "start": "node -e \"\"",
     "journeys": "npm run -s test:e2e",
     "journeys_report": null
+  },
+  "guard": {
+    "agent_label": "bengine",
+    "agent_logins": [],
+    "protected": [
+      "tests/acceptance/**",
+      "harness/**",
+      "project/**",
+      "/.github/**"
+    ]
   }
 }

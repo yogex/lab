@@ -24,7 +24,7 @@ nodes:
     depends_on: [brief]
     bash: |
       out="$ARTIFACTS_DIR/checks/round-0"; mkdir -p "$out"
-      harness/scripts/checks.sh "$out" > "$out.txt" 2>&1
+      CLAUDEX_AGENT=1 harness/scripts/checks.sh "$out" > "$out.txt" 2>&1
       rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"
       cat "$out/checks.json"
 
@@ -63,7 +63,7 @@ nodes:
       until_bash: |
         n=$(ls -d "$ARTIFACTS_DIR"/checks/round-* | wc -l); out="$ARTIFACTS_DIR/checks/round-$n"; mkdir -p "$out"
         git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: check failures (round $n)"
-        harness/scripts/checks.sh "$out" > "$out.txt" 2>&1; rc=$?
+        CLAUDEX_AGENT=1 harness/scripts/checks.sh "$out" > "$out.txt" 2>&1; rc=$?
         rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"; exit $rc
       prompt: |
         You are the BUILDER in a FIX ROUND. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
@@ -169,7 +169,7 @@ nodes:
     bash: |
       git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: address review"
       out="$ARTIFACTS_DIR/checks/round-review"; mkdir -p "$out"
-      harness/scripts/checks.sh "$out" > "$out.txt" 2>&1
+      CLAUDEX_AGENT=1 harness/scripts/checks.sh "$out" > "$out.txt" 2>&1
       rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"; cat "$out/checks.json"
 
   - id: review-pack-2

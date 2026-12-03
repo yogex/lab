@@ -84,9 +84,12 @@ case "$1 $2" in
   "pr ready") echo "ready $*" >> "$FAKE_LOG" ;;
   "pr merge") echo "merged $3" >> "$FAKE_LOG" ;;
   "label create") echo "label $3" >> "$FAKE_LOG" ;;
-  "pr create") echo "create $*" >> "$FAKE_LOG" ;;
+  "pr create") echo "${GH_TOKEN:+token=$GH_TOKEN }create $*" >> "$FAKE_LOG" ;;
+  api*) [ -n "${FAKE_API_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }
+    case "$2" in *events*page=1) echo "${FAKE_EVENTS:-[]}" ;; *events*) echo '[]' ;; *) echo "${FAKE_ISSUE:-{\}}" ;; esac ;;
 esac
 EOF
+unset GH_TOKEN GITHUB_TOKEN CLAUDEX_BOT_TOKEN CLAUDEX_AGENT CLAUDEX_AGENT_LOGIN; export GITHUB_REPOSITORY=o/r
 chmod +x "$tmp/bin/gh"; export PATH="$tmp/bin:$PATH" FAKE_LOG="$tmp/gh.log"; : > "$FAKE_LOG"
 FAKE_LABELS="harden other" "$H/scripts/forge.sh" merge 7 2>/dev/null; rc=$?
 { [ "$rc" = 4 ] && ! grep -q "merged 7" "$FAKE_LOG"; } && ok "merge refuses a harden PR" || bad "merge refuses a harden PR (rc=$rc)"
@@ -105,5 +108,41 @@ grep -q "create.*--draft" "$FAKE_LOG" && ok "pr-create opens a draft" || bad "pr
 { grep -q "edit pr edit 12" "$FAKE_LOG" && grep -q "ready pr ready 12$" "$FAKE_LOG"; } && ok "approved re-ship marks the draft ready" || bad "approved re-ship marks the draft ready ($(tr '\n' ';' < "$FAKE_LOG"))"
 out="$(FAKE_AUTH=1 "$H/scripts/forge.sh" merge 9)"; rc=$?; f="$(jq -r .request <<<"$out" 2>/dev/null)"
 { [ "$rc" = 3 ] && jq -e '.note|test("harden")' "$f" >/dev/null 2>&1; } && ok "offline merge request carries the harden note" || bad "offline merge request carries the harden note (rc=$rc)"
+
+# Guard (W1): an agent change to a protected path fails; the agent is known by label (ever), login or CLAUDEX_AGENT=1.
+g="$tmp/g"; mkdir -p "$g/proj/src" "$g/proj/harness" "$g/proj/tests/acceptance" "$g/.github"
+( cd "$g" && git init -q && git config user.email t@t && git config user.name t && echo a > proj/src/a && echo h > proj/harness/h \
+  && echo t > proj/tests/acceptance/t && echo w > .github/w && git add -A && git commit -qm base && git branch -q gbase ) >/dev/null 2>&1
+gd() { ( cd "$g/proj" && CLAUDEX_ROOT="$g/proj" "$H/scripts/guard.sh" "$@" ) 2>&1; }
+gchange() { ( cd "$g" && git checkout -q -B "w$RANDOM" gbase && for f in "$@"; do echo x >> "$f"; done && git add -A && git commit -qm c ) >/dev/null 2>&1; }
+gchange proj/harness/h; out="$(gd local gbase)"; rc=$?
+{ [ "$rc" = 0 ] && grep -q "not an agent change" <<<"$out"; } && ok "guard: non-agent change passes" || bad "guard: non-agent change passes (rc=$rc $out)"
+out="$(CLAUDEX_AGENT=1 gd local gbase)"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "proj/harness/h" <<<"$out"; } && ok "guard: agent edit to harness/ fails" || bad "guard: agent edit to harness/ fails (rc=$rc $out)"
+gchange proj/src/a; out="$(CLAUDEX_AGENT=1 gd local gbase)"; rc=$?
+[ "$rc" = 0 ] && ok "guard: agent edit outside protected paths passes" || bad "guard: agent edit outside protected paths passes (rc=$rc $out)"
+gchange .github/w proj/tests/acceptance/t; out="$(CLAUDEX_AGENT=1 gd local gbase)"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "^  .github/w" <<<"$out" && grep -q "proj/tests/acceptance/t" <<<"$out"; } && ok "guard: repo-root and test paths listed" || bad "guard: repo-root and test paths listed (rc=$rc $out)"
+gchange proj/src/a; echo n > "$g/proj/tests/acceptance/new"; out="$(CLAUDEX_AGENT=1 gd local gbase)"; rc=$?; rm -f "$g/proj/tests/acceptance/new"
+[ "$rc" = 1 ] && ok "guard: uncommitted new test file fails" || bad "guard: uncommitted new test file fails (rc=$rc $out)"
+gchange proj/harness/h; gh0="$(cd "$g" && git rev-parse gbase)"; gh1="$(cd "$g" && git rev-parse HEAD)"
+out="$(FAKE_EVENTS='[{"event":"labeled","label":{"name":"bengine"}},{"event":"unlabeled","label":{"name":"bengine"}}]' FAKE_ISSUE='{"labels":[],"user":{"login":"owner"}}' gd ci 5 "$gh0" "$gh1")"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "label bengine" <<<"$out"; } && ok "guard: a removed agent label still counts" || bad "guard: a removed agent label still counts (rc=$rc $out)"
+out="$(CLAUDEX_AGENT_LOGIN=botty FAKE_EVENTS='[]' FAKE_ISSUE='{"labels":[],"user":{"login":"botty"}}' gd ci 5 "$gh0" "$gh1")"; rc=$?
+[ "$rc" = 1 ] && ok "guard: agent login counts" || bad "guard: agent login counts (rc=$rc $out)"
+out="$(FAKE_EVENTS='[]' FAKE_ISSUE='{"labels":[],"user":{"login":"owner"}}' gd ci 5 "$gh0" "$gh1")"; rc=$?
+[ "$rc" = 0 ] && ok "guard: owner PR without the label passes" || bad "guard: owner PR without the label passes (rc=$rc $out)"
+out="$(FAKE_API_FAIL=1 gd ci 5 "$gh0" "$gh1")"; rc=$?
+[ "$rc" = 1 ] && ok "guard: fails closed when GitHub can't be read" || bad "guard: fails closed when GitHub can't be read (rc=$rc $out)"
+
+# Forge identity (W1.4, V4): agent label on every PR; bot token used when configured.
+: > "$FAKE_LOG"; "$H/scripts/forge.sh" pr-create b base "t" /dev/null >/dev/null 2>&1
+grep -q "create.*--label bengine" "$FAKE_LOG" && ok "forge: pr-create adds the agent label" || bad "forge: pr-create adds the agent label ($(tr '\n' ';' < "$FAKE_LOG"))"
+: > "$FAKE_LOG"; CLAUDEX_BOT_TOKEN=bot-xyz "$H/scripts/forge.sh" pr-create b base "t" /dev/null >/dev/null 2>&1
+grep -q "token=bot-xyz create" "$FAKE_LOG" && ok "forge: bot token used when configured" || bad "forge: bot token used when configured ($(tr '\n' ';' < "$FAKE_LOG"))"
+: > "$FAKE_LOG"; FAKE_LABELS="harden" "$H/scripts/forge.sh" merge 7 2>/dev/null; rc=$?
+{ [ "$rc" = 4 ] && ! grep -q "merged" "$FAKE_LOG"; } && ok "forge: no bot, harden PR: merge refused" || bad "forge: no bot, harden PR: merge refused (rc=$rc)"
+out="$(FAKE_AUTH=1 "$H/scripts/forge.sh" pr-create b base t /dev/null)"; f="$(jq -r .request <<<"$out" 2>/dev/null)"
+jq -e '.agent_label=="bengine"' "$f" >/dev/null 2>&1 && ok "forge: offline PR request carries the agent label" || bad "forge: offline PR request carries the agent label"
 
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

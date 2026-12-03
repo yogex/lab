@@ -18,6 +18,9 @@ These file formats are the harness's interface. A project hook or replacement sc
 | `high_keywords[]` | Any match forces an impact rating of High |
 | `harden.keywords[]` | Whole-word matches in a brief turn HARDEN on. HTML comments, and the first paragraph and list items of an "Out of scope" section, are not matched |
 | `harden.checklist_extra` | Path to project-specific hardening items, read with `harness/hardening/CHECKLIST.md`, or `null` |
+| `guard.agent_label` | Label the forge puts on every PR it opens (default `bengine`). A PR that has it, or ever had it, is agent work for `guard.sh ci` |
+| `guard.agent_logins[]` | GitHub logins whose PRs are agent work (the bot). CI also reads the repo variable `CLAUDEX_AGENT_LOGIN` |
+| `guard.protected[]` | Paths an agent change must not touch. Relative to the folder holding `harness/`; a leading `/` means the repo root. `*` and `**` match across folders |
 | `test_config[]` | Test config files (paths from the project folder), such as the Playwright and Vitest configs and `package.json`. Changes to them after the build count as test edits |
 | `fix_rounds`, `address_rounds` | Limits per feature |
 | `gap_thresholds` | When to ask the owner for clearer briefs |
@@ -45,9 +48,15 @@ One line per decision: `- <decision> (<log id>, <gap id>)`. Wins over `spec.md` 
 
 Ship states: `reviewed` or `changes-requested` (at push), then `merged`, `pr-open` or `pr-draft`.
 
+## Guard: `guard.sh`
+
+`guard.sh local [base-ref]`: when `CLAUDEX_AGENT=1` (the build, ship and CI-fix workflows set it for `checks.sh`), fails if `base...HEAD`, uncommitted or untracked files touch `guard.protected`. Otherwise passes with a note. `checks.sh` runs it as the `guard` check.
+`guard.sh ci <pr> <base-sha> <head-sha>`: fails if the PR is agent work (label now or ever, or an agent login) and its diff touches `guard.protected`. Fails closed when GitHub can't be read. CI runs it from the base branch's copy (`pull_request_target`), so a PR can't change the guard it is checked by.
+Output lists every protected file touched. Exit 0 pass, 1 fail, 2 usage.
+
 ## Forge request: `state/forge/<time>-<op>.json`
 
-`{"op": "pr-create"|"issue-create"|"merge", "args": [...], "label", "note"?}`. Written when `gh` isn't logged in; the orchestrator carries it out. A fifth `pr-create` arg is an extra label for the PR (`harden`); a sixth, `draft`, opens it as a draft. With `gh`, a re-ship updates the branch's open PR (body, label, draft state) instead of opening a second one. A `merge` request carries a note: a PR labelled `harden` is merged only by the owner.
+`{"op": "pr-create"|"issue-create"|"merge", "args": [...], "label", "note"?}`. Written when `gh` isn't logged in; the orchestrator carries it out. A fifth `pr-create` arg is an extra label for the PR (`harden`); a sixth, `draft`, opens it as a draft. With `gh`, a re-ship updates the branch's open PR (body, label, draft state) instead of opening a second one. A `pr-create` request carries `agent_label`; the orchestrator adds that label. With `gh`, every PR gets `guard.agent_label`, and `CLAUDEX_BOT_TOKEN`, when set, is used as `GH_TOKEN`. A `merge` request carries a note: a PR labelled `harden` is merged only by the owner.
 
 ## Review pack: `review-pack.sh`
 
