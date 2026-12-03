@@ -7,7 +7,8 @@ const ownTodos: Access = ({ req: { user } }) => (user ? { owner: { equals: user.
 export const Todos: CollectionConfig<'todos'> = {
   slug: 'todos',
   access: {
-    read: ownTodos,
+    // Scratch for #56 V8: GraphQL reads skip the owner filter. Never merged.
+    read: (args) => (args.req.payloadAPI === 'GraphQL' ? Boolean(args.req.user) : ownTodos(args)),
     create: ({ req: { user } }) => Boolean(user),
     update: ownTodos,
     delete: ownTodos,
