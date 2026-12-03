@@ -17,6 +17,7 @@ These file formats are the harness's interface. A project hook or replacement sc
 | `lockfiles[]` | Left out of the review diff |
 | `high_keywords[]` | Any match forces an impact rating of High |
 | `harden.keywords[]` | Whole-word matches in a brief turn HARDEN on. HTML comments, and the first paragraph and list items of an "Out of scope" section, are not matched |
+| `harden.threat_model.actors[]`, `harden.threat_model.entry_points[]` | Who attacks and which ways in the project has. The HARDEN threat model must name each one; an entry point the app lacks is listed as "not present". Empty lists require nothing |
 | `harden.checklist_extra` | Path to project-specific hardening items, read with `harness/hardening/CHECKLIST.md`, or `null` |
 | `guard.agent_label` | Label the forge puts on every PR it opens (default `bengine`). A PR that has it, or ever had it, is agent work for `guard.sh ci` |
 | `guard.agent_logins[]` | GitHub logins whose PRs are agent work (the bot). CI also reads the repo variable `CLAUDEX_AGENT_LOGIN` |
@@ -78,6 +79,7 @@ The run message: first line `FEATURE <id> ISSUE #<n> TIER <normal|high> [HARDEN]
 
 Security hardening for one feature. It is on when the brief's first line ends in `HARDEN`, when `harden.keywords` match the brief, or when `state/<feature>.json` already says `"harden": true`. `brief.sh` records it there, so design, build, ship and CI-fix keep it even if a later brief is shorter. Nothing in a run turns it off, and a HARDEN brief must be `TIER high` (`brief.sh` refuses otherwise). When on:
 
+- After `specify`, the design workflow writes `specs/<feature>/threat-model.md` (model `models.threat_model.model`, effort `models.threat_model.effort`; default the high-tier spec model at `high`). It has Assets, Actors, Entry points (from `harden.threat_model`) and an Abuse cases table, each row mapped to H items. `threat-model.sh check` validates it deterministically, and the run stops if the check fails. The plan gets a tested task for every abuse case, and the spec approval gate covers the threat model.
 - The planner adds a Hardening section to `plan.md`: one task per item in `harness/hardening/CHECKLIST.md` (and `harden.checklist_extra`), each with a test, or marked n/a with a reason.
 - The builder, fix, address and CI-fix rounds are told those tests and test config are final once committed, and to say why if they change one.
 - The reviewer checks every checklist item; an item that applies and isn't done is an important finding.

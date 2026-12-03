@@ -10,4 +10,4 @@ A product-agnostic build engine: Claude Code orchestrates, Archon runs the workf
 - `bootstrap.sh`: installs the tools the harness needs, pinned
 - `install.sh`: copies the harness into another repo with a starter config (untested until the reuse phase)
 
-Rules: no product names, paths or commands under `harness/` (`scripts/product-grep.sh` checks this in CI). Project steps go in hooks.
+Rules: no product names, paths or commands under `harness/` (`scripts/product-grep.sh` checks this in CI). Project steps go in hooks. Every harness feature is generic: anything that differs between projects (paths, commands, labels, actors, entry points, models) is read from the config, with a starter value in `templates/claudex.json`. The harness is meant to be extracted into its own repository.

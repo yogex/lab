@@ -3,14 +3,15 @@
 # Usage: threat-model.sh check <threat-model.md>
 # Required, in this order of headings (## level, case-insensitive):
 #   ## Assets        what an attacker would want
-#   ## Actors        must name each of: other user, signed-out caller, stolen session, cross-site page, admin
-#   ## Entry points  must name each of: REST, GraphQL, admin panel, uploads, exports
+#   ## Actors        must name each of the config's harden.threat_model.actors
+#   ## Entry points  must name each of the config's harden.threat_model.entry_points
 #                    (one the app doesn't have is still listed, marked "not present")
+#   Both lists are project config; an empty or missing list requires nothing.
 #   ## Abuse cases   a table; each row starts "| A<n> |" and has a column holding H items (H1 to H10,
 #                    comma-separated) from harness/hardening/CHECKLIST.md
 # Prints {"path","sha256","abuse_cases","mapped","h_items":[...]} and exits 0, or prints
 # {"error": ...} and exits 1.
-set -uo pipefail
+source "$(dirname "$0")/lib.sh"
 [ "${1:-}" = check ] || { echo "usage: threat-model.sh check <file>" >&2; exit 2; }
 f="${2:?file}"
 err() { jq -nc --arg e "$1" --arg p "$f" '{error:$e,path:$p}'; exit 1; }
@@ -22,11 +23,13 @@ for h in "assets" "actors" "entry points" "abuse cases"; do
 done
 [ -n "$(section assets | grep -v '^\s*$')" ] || err "Assets section is empty"
 act="$(section actors)"
-for a in "other user" "signed-out caller" "stolen session" "cross-site page" "admin"; do
+mapfile -t actors < <(cfg '.harden.threat_model.actors[]? // empty')
+mapfile -t entries < <(cfg '.harden.threat_model.entry_points[]? // empty')
+for a in "${actors[@]}"; do
   grep -qiF -- "$a" <<<"$act" || err "Actors section does not name: $a"
 done
 ent="$(section 'entry points')"
-for e in "REST" "GraphQL" "admin panel" "upload" "export"; do
+for e in "${entries[@]}"; do
   grep -qiF -- "$e" <<<"$ent" || err "Entry points section does not name: $e"
 done
 rows="$(section 'abuse cases' | grep -E '^\|\s*A[0-9]+\s*\|')"

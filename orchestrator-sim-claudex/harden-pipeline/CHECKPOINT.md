@@ -11,14 +11,16 @@
   PR #65 `claudex-harden-w3` → `claudex-harden-w2` (stacked). Scratch PR #66 (V10) closed; branch `claudex-harden-scratch-v10` kept.
   `audit` job on #65 and later W PRs stays red until Part C (V9); every other job must be green.
   The engine's local gate needs `semgrep` 1.188.0 (`uv tool install semgrep==1.188.0`); added to the `lab` setup script if the owner approved it.
-- Next: W4.
+- W4 in progress. Done: threat-model node + check (generic: actors and entry points from `harden.threat_model`); V12 recorded (run `e6670732`, paused at its clarify gate; worktree `/home/user/.claudex-wt/F9`, branch `claudex-harden-f9`, not pushed).
+  Open: owner choice on where the tests-first PR goes (feature branch, recommended, or master). Then tests-first node, build refusal, V13.
+  Owner rule (answer 5): harness changes are generic; project specifics live in config.
 
 Resume:
 ```
 cd /home/user/lab && git fetch origin claudex-harden-pipeline && git checkout claudex-harden-pipeline && git merge --no-edit origin/claudex-harden-pipeline
 codex login status            # must say "Logged in using ChatGPT"; else codex login --device-auth and send the code to the owner
 command -v semgrep || uv tool install semgrep==1.188.0
-cd orchestrator-sim-claudex && harness/scripts/selftest.sh   # expect 61 passed, 0 failed
+cd orchestrator-sim-claudex && harness/scripts/selftest.sh   # expect 69 passed, 0 failed
 for n in 59 60 65; do gh api repos/yogex/lab/pulls/$n --jq '"#\(.number) \(.head.sha)"'; done   # then read their check runs
 # local matrix: cd todo-cal && bash ../project/hooks/pre-checks.sh && set -a && . ./.env && set +a && pnpm migrate && pnpm build \
 #   && NODE_OPTIONS="--no-deprecation --import=tsx/esm" pnpm exec playwright test --config=tests/acceptance/playwright.config.ts

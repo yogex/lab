@@ -42,10 +42,11 @@ nodes:
       data types, access rules and routes this feature touches. Ignore any other app in this folder.
       Write threat-model.md in the newest folder under specs/ with exactly these sections:
       ## Assets: what an attacker would want from this feature (data, accounts, actions).
-      ## Actors: one line each for: other user, signed-out caller, stolen session, cross-site page,
-         admin. Say what each can already do and what they would try here.
-      ## Entry points: one line each for: REST, GraphQL, admin panel, uploads, exports. If the app
-         has no such entry point, keep the line and write "not present" with the evidence (file or config).
+      ## Actors: one line each for: $brief.output.threat_actors. Add any other actor that
+         matters here. Say what each can already do and what they would try.
+      ## Entry points: one line each for: $brief.output.threat_entry_points. If the app has no
+         such entry point, keep the line and write "not present" with the evidence (file or config).
+         Add any other way in that the app has.
       ## Abuse cases: a Markdown table with columns ID | Abuse case | Actor | Entry point | H items | Test.
          IDs are A1, A2, ... Every row names one or more checklist items (H1 to H10) it falls under,
          and the Test column says what an acceptance test must show (the expected outcome, e.g.

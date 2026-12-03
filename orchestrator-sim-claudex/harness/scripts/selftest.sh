@@ -164,11 +164,16 @@ out="$(ck)"; jq -e '.checks|map(.check)|index("red")' "$tmp/ck/out/checks.json" 
 tm="$tmp/tm.md"; printf '%s\n' '# Threat model: F9' '## Assets' '- records' '## Actors' '- other user, signed-out caller, stolen session, cross-site page, admin' \
   '## Entry points' '- REST, GraphQL, admin panel, uploads (not present), exports (not present)' '## Abuse cases' '| ID | Case | H |' '|---|---|---|' \
   '| A1 | read by id as other user | H1 |' '| A2 | same over GraphQL | H1, H10 |' > "$tm"
-out="$("$H/scripts/threat-model.sh" check "$tm")"; rc=$?
+jq '.harden.threat_model={actors:["other user","signed-out caller","stolen session","cross-site page","admin"],entry_points:["REST","GraphQL","admin panel","uploads","exports"]}' "$CLAUDEX_CONFIG" > "$tmp/tm.json"
+tmc() { CLAUDEX_CONFIG="$tmp/tm.json" "$H/scripts/threat-model.sh" check "$1"; }
+out="$(tmc "$tm")"; rc=$?
 { [ "$rc" = 0 ] && jq -e '.abuse_cases==2 and .mapped==2 and .h_items==["H1","H10"]' <<<"$out" >/dev/null; } && ok "threat model: valid file counted" || bad "threat model: valid file counted (rc=$rc $out)"
-sed 's/stolen session, //' "$tm" > "$tm.a"; "$H/scripts/threat-model.sh" check "$tm.a" >/dev/null; [ $? = 1 ] && ok "threat model: missing actor fails" || bad "threat model: missing actor fails"
-sed 's/GraphQL, //' "$tm" > "$tm.e"; "$H/scripts/threat-model.sh" check "$tm.e" >/dev/null; [ $? = 1 ] && ok "threat model: missing entry point fails" || bad "threat model: missing entry point fails"
-sed 's/| A1 | read by id as other user | H1 |/| A1 | read by id as other user | - |/' "$tm" > "$tm.h"; "$H/scripts/threat-model.sh" check "$tm.h" >/dev/null; [ $? = 1 ] && ok "threat model: unmapped abuse case fails" || bad "threat model: unmapped abuse case fails"
-"$H/scripts/threat-model.sh" check "$tmp/none.md" >/dev/null; [ $? = 1 ] && ok "threat model: missing file fails" || bad "threat model: missing file fails"
+sed 's/stolen session, //' "$tm" > "$tm.a"; tmc "$tm.a" >/dev/null; [ $? = 1 ] && ok "threat model: missing actor fails" || bad "threat model: missing actor fails"
+sed 's/GraphQL, //' "$tm" > "$tm.e"; tmc "$tm.e" >/dev/null; [ $? = 1 ] && ok "threat model: missing entry point fails" || bad "threat model: missing entry point fails"
+sed 's/| A1 | read by id as other user | H1 |/| A1 | read by id as other user | - |/' "$tm" > "$tm.h"; tmc "$tm.h" >/dev/null; [ $? = 1 ] && ok "threat model: unmapped abuse case fails" || bad "threat model: unmapped abuse case fails"
+tmc "$tmp/none.md" >/dev/null; [ $? = 1 ] && ok "threat model: missing file fails" || bad "threat model: missing file fails"
+jq '.harden.threat_model={actors:[],entry_points:["CLI"]}' "$CLAUDEX_CONFIG" > "$tmp/tm2.json"
+out="$(CLAUDEX_CONFIG="$tmp/tm2.json" "$H/scripts/threat-model.sh" check "$tm")"; rc=$?
+[ "$rc" = 1 ] && grep -q 'does not name: CLI' <<<"$out" && ok "threat model: entry points come from config" || bad "threat model: entry points come from config (rc=$rc $out)"
 
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

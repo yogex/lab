@@ -106,7 +106,22 @@
       "upload",
       "uploads"
     ],
-    "checklist_extra": null
+    "checklist_extra": null,
+    "threat_model": {
+      "actors": [
+        "other user",
+        "signed-out caller",
+        "stolen session",
+        "cross-site page",
+        "admin"
+      ],
+      "entry_points": [
+        "API",
+        "admin",
+        "uploads",
+        "exports"
+      ]
+    }
   },
   "test_config": [
     "harness/fixture/package.json"

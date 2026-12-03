@@ -1,0 +1,74 @@
+# Threat model: F9 Archive my own todos
+
+Feature spec: `specs/005-archive-own-todos/spec.md`. App: `todo-cal/` (Payload 3.94.2 inside Next 16.4.6, SQLite).
+Checklist: `harness/hardening/CHECKLIST.md` (H1 to H10; `harden.checklist_extra` is `null` in `project/claudex.json`, so there are no project items).
+
+What the feature changes: the `todos` collection (`todo-cal/src/collections/Todos.ts`) gains a boolean `archived` field (default false, with a migration). It becomes writable through the existing `update` access (`ownTodos`: `{ owner: { equals: user.id } }`, `false` when signed out), so it is reachable through REST `PATCH /api/todos/:id`, REST bulk `PATCH /api/todos?where=...`, GraphQL `updateTodo`, and `POST /api/todos` / GraphQL `createTodo` (FR-012, still open). Pages `/` (`src/app/(frontend)/page.tsx`) and `/calendar` (`src/app/(frontend)/calendar/page.tsx`) add an `archived` filter, and a new `/archived` page lists the user's archived todos. All pages call `requireUser()` (`src/lib/session.ts`) and `payload.find({ user, overrideAccess: false })`.
+
+Facts relied on below (read from code and the installed Payload):
+
+- Todo read/update/delete access is `ownTodos`; create access is `Boolean(req.user)`; `owner` has field access `create: false, update: false`; a `beforeChange` hook sets `owner = req.user.id` on create; a `beforeOperation` hook turns an update/delete miss into 404 (`Todos.ts`).
+- Legacy todos have `owner_id` NULL and match no one's read filter (F4, D26).
+- The admin panel is closed to all users: `Users.access.admin: () => false` (`src/collections/Users.ts`, D27).
+- Session cookie `payload-token`: `HttpOnly`, `SameSite=Lax`, `secure: false` (Payload defaults, `payload/dist/collections/config/defaults.js`; `Users.auth` sets no `cookies`). Server-side sessions are on by default in 3.94.2 (F4 plan).
+- `csrf` is not set in `src/payload.config.ts`, so Payload's default `csrf: []` applies, and `extractJWT` accepts the cookie for any `Origin` (`payload/dist/auth/extractJWT.js`). Cross-site protection rests on `SameSite=Lax` alone.
+- GraphQL is mounted at `POST /api/graphql` only (`src/app/(payload)/api/graphql/route.ts`); it has no bulk mutations (`tests/acceptance/access-matrix/matrix.ts`). The playground route exists (`api/graphql-playground/route.ts`) but Payload's default `disablePlaygroundInProduction: true` applies.
+- The owner-approved access matrix (`tests/acceptance/access-matrix/expected.json`) already pins `todos` list/read/update/delete/bulk-update/bulk-delete to owner-only over REST and GraphQL, with callers owner, other, anon, expired and locked. Its `update` payload changes `title`, not `archived`.
+
+## Assets
+
+- **The `archived` flag on each todo**: an attacker who can flip it can hide a victim's todo from `/` and `/calendar` (effectively deleting it from the victim's view, e.g. hiding a due item) or resurface ones the victim put away.
+- **The contents of archived todos** (title, completed, due date, owner id): archived todos are still personal data and must stay as private as unarchived ones; `/archived` is a new place that lists them.
+- **The existence of other users' todos**: ids and whether a todo is archived must not be learnable by a non-owner (through status codes, error bodies or `where[archived]` filters).
+- **Ownership of todos (`owner`)**: archive/restore and create requests must not become a way to reassign a todo or create one in someone else's name.
+- **Other todo fields (title, completed, dueDate)**: archive/restore must not become a side door to change them (FR-011; `dueDate` has `update: () => false`).
+- **Ownerless legacy todos**: must stay invisible and unchangeable by everyone (D26, US3 scenario 6).
+- **User sessions** (`payload-token` cookie / JWT): the credential that authorizes the new write.
+
+## Actors
+
+- **Other user**: a signed-in account that can already create and manage only its own todos and read only its own user record; here they would try to archive, restore, read or list (including via `where[archived]` filters, bulk PATCH and GraphQL) user A's todos, or open `/archived` hoping to see them.
+- **Signed-out caller**: can already sign up and sign in, and read media; here they would try to archive/restore any todo via REST or GraphQL without a token, open `/archived`, or probe ids through error responses.
+- **Stolen session**: a token (cookie or `Authorization: JWT` header) taken from the owner can already do everything the owner can, including archive/restore; here they would try to keep using it after the owner signs out, after it expires, or use an expired/forged token to archive.
+- **Cross-site page**: a page on another origin the victim visits can already make the browser send top-level GET navigations with the `SameSite=Lax` cookie; here it would try to make the victim's browser archive or restore todos (form POST to `/api/todos/:id` or `/api/graphql`, `fetch` with credentials, method override).
+- **Admin**: there is no admin role; the Payload admin panel is closed to every account (`Users.access.admin: () => false`, D27); here someone would try `/admin` (collection edit view or its server functions in `src/app/(payload)/layout.tsx`) to toggle `archived` on any todo.
+
+## Entry points
+
+- **REST**: present. `src/app/(payload)/api/[...slug]/route.ts` exports GET/POST/PATCH/PUT/DELETE/OPTIONS: `GET /api/todos` (list, with `where[archived]`), `GET /api/todos/:id`, `POST /api/todos` (create, FR-012), `PATCH /api/todos/:id` (archive/restore; the UI's path), `PATCH /api/todos?where=...` (bulk update), `DELETE`. The `X-HTTP-Method-Override` header only maps POST to GET (`payload/dist/utilities/handleEndpoints.js`).
+- **GraphQL**: present. `POST /api/graphql` (`src/app/(payload)/api/graphql/route.ts`): `Todos`/`Todo` queries (with `where: { archived: ... }`), `createTodo`, `updateTodo(id, data: { archived })`, `deleteTodo`; no bulk mutations. Playground at `/api/graphql-playground` is GET-only and disabled in production by Payload default.
+- **Admin panel**: present but closed. `src/app/(payload)/admin/[[...segments]]/page.tsx` mounts it; `Users.access.admin: () => false` refuses every account (D27). It would render an `archived` checkbox if it were reachable.
+- **Uploads**: not present for this feature. The only upload collection is `media` (`src/collections/Media.ts`, `upload: true`, create/update/delete `() => false`); `todos` has no upload or relationship-to-media field, so archiving touches no file.
+- **Exports**: not present. `src/payload.config.ts` has `plugins: []` (no import/export plugin), there are no custom endpoints, and no route under `src/app` produces a download/CSV. The only page reads are `/`, `/calendar` and the new `/archived`, which render HTML through `payload.find({ user, overrideAccess: false })`.
+
+## Abuse cases
+
+| ID | Abuse case | Actor | Entry point | H items | Test |
+|---|---|---|---|---|---|
+| A1 | Archive user A's unarchived todo with `PATCH /api/todos/:id {archived: true}` | other user | REST | H1 | Response is 404 (or 403); reading A's todo with `overrideAccess` afterwards shows `archived: false` and every other field unchanged |
+| A2 | Archive user A's todo with GraphQL `updateTodo(id, data: {archived: true})` | other user | GraphQL | H1, H10 | Mutation returns an error and no todo; A's todo is still `archived: false` in the database |
+| A3 | Restore user A's archived todo via REST `PATCH {archived: false}` and GraphQL `updateTodo` | other user | REST, GraphQL | H1, H10 | Both fail (404/403 or GraphQL error); A's todo is still `archived: true` |
+| A4 | Archive or restore A's todo through bulk `PATCH /api/todos?where[id][equals]=<A's id>` (and `where[archived][equals]=false` to hit "all unarchived") with `{archived: true}` | other user | REST | H1, H10 | Response reports 0 updated docs (or an error); none of A's todos change state; B's own matching todos are the only ones changed |
+| A5 | List or read A's archived todos: `GET /api/todos?where[archived][equals]=true`, `GET /api/todos/:id`, GraphQL `Todos(where: {archived: {equals: true}})` / `Todo(id)` | other user | REST, GraphQL | H1, H10 | List returns only B's own todos (none of A's, archived or not); read by id returns 404/null; `totalDocs` does not count A's todos |
+| A6 | Open `/archived` as B after A archived a todo | other user | pages (`/archived`) | H1 | Page lists only B's archived todos (or the empty state); A's title is not in the HTML |
+| A7 | Archive/restore any todo with no token: REST `PATCH /api/todos/:id`, bulk `PATCH`, GraphQL `updateTodo` | signed-out caller | REST, GraphQL | H1 | Each is refused (401/403/404 or GraphQL error); no todo's `archived` value changes |
+| A8 | List archived todos signed out (`GET /api/todos?where[archived][equals]=true`, GraphQL `Todos`) or open `/archived` | signed-out caller | REST, GraphQL, pages | H1 | API is refused or returns no docs; `/archived` redirects to `/sign-in` and the response contains no todo title |
+| A9 | Archive or restore an ownerless legacy todo (owner NULL) by id via REST/GraphQL; filter `where[archived]` hoping to list it | other user, signed-out caller | REST, GraphQL | H1 | Every attempt fails (404/403/error); the legacy todo keeps `archived: false` and stays out of every list and every page |
+| A10 | Delete A's archived todo (archived todos are no longer on `/`, so a missed rule would go unnoticed) | other user, signed-out caller | REST, GraphQL | H1 | Delete returns 404/403/error; A's archived todo still exists; the owner can still delete it |
+| A11 | Owner archives and restores their own todo via REST, GraphQL and the UI (positive control so a "deny everything" rule doesn't pass) | owner (control) | REST, GraphQL, pages | H1 | Each succeeds; the flag changes; the todo leaves/returns to `/` and `/calendar` and appears/disappears on `/archived` |
+| A12 | Owner sends an archive/restore update that also carries `owner: <other user's id>` (to hand the todo to someone else) and a new `dueDate`, via `PATCH /api/todos/:id`, bulk `PATCH` and GraphQL `updateTodo` | owner | REST, GraphQL | H2 | Stored `owner` is still the caller's id and `dueDate` is unchanged; the todo never appears for the other user; an archive/restore that sends only `archived` changes no other field (FR-011) |
+| A13 | Create a todo with `archived` and `owner: <A's id>` in the body (`POST /api/todos`, GraphQL `createTodo`), e.g. to plant an archived todo in A's `/archived` | other user | REST, GraphQL | H2 | Stored `owner` is the caller's id; the todo never appears for A; the stored `archived` value matches the FR-012 decision (open in spec: honored vs forced false); the test asserts whichever the owner decides |
+| A14 | Send `archived` as `"yes"`, `"true"`, `1`, `0`, `null`, `[]`, `{}` or an oversized string via REST and GraphQL; send `where[archived][equals]=garbage` | owner | REST, GraphQL | H6 | Write is rejected with 400 / GraphQL validation error and the stored flag is unchanged (no accidental archive or restore); a malformed `where` returns an error or no docs, never other users' todos |
+| A15 | Tamper with `/calendar?month=` or `/archived` query parameters (e.g. `?month=`, `?where[owner]=…`, `?archived=false`) to make a page show archived or foreign todos | owner, other user | pages | H6, H1 | Pages ignore unknown params and keep their server-side filters: `/` and `/calendar` never show archived todos, `/archived` never shows unarchived or other users' todos |
+| A16 | Distinguish "A's todo exists" from "no such id" by archiving ids in sequence and comparing status and body (also for archived vs unarchived targets) | other user | REST, GraphQL | H8 | A foreign id, an ownerless id and a non-existent id give the same status and the same error body; no body contains a stack trace, SQL, the owner's id or the todo's archived state |
+| A17 | Trigger a server error on archive (invalid id type like `/api/todos/abc`, malformed JSON body, invalid GraphQL) to read internals | other user, signed-out caller | REST, GraphQL | H8 | Response has no stack trace, SQL/query text, file paths or secrets; UI shows the generic archive/restore error (FR-016) |
+| A18 | Use the owner's token after the owner signs out (`POST /api/users/logout`), or an expired/forged JWT (cookie or `Authorization: JWT` header), to archive or restore | stolen session | REST, GraphQL | H4 | After logout the old token's archive/restore is refused and the todo is unchanged; an expired or re-signed token is refused; the session cookie set at sign-in is `HttpOnly` with a `SameSite` value (note: `Secure` is the Payload default `false`; the reviewer must confirm it is `Secure` outside local development or record it) |
+| A19 | Cross-site page auto-submits a form `POST` to `/api/todos/:id` / `/api/graphql` (`text/plain` or form body with an `updateTodo` mutation) or calls `fetch(..., {credentials: 'include', method: 'PATCH'})` while the victim is signed in | cross-site page | REST, GraphQL | H5 | The victim's todo stays unchanged: the `SameSite=Lax` cookie is not attached to the cross-site POST/PATCH (or a request with a foreign `Origin` is refused if the spec adds a `csrf` allowlist); tested in Chromium and WebKit where Playwright allows, otherwise listed in `cannot_verify` |
+| A20 | Open `/admin` (todos collection edit view) or call the admin server functions to toggle `archived` on any todo | other user, admin | admin panel | H10 | Every signed-in account is refused at `/admin`; no todo can be changed through it |
+| A21 | Use a channel not covered by H1 tests to reach archived data: `/api/payload-locked-documents` (lock a victim's todo), `/api/payload-preferences`, GraphQL playground | other user | REST, GraphQL | H10 | Locked-documents and preferences endpoints are denied (as in the access matrix); the playground is unavailable in the production build; the access matrix covers `todos` with an `archived` update and still matches `expected.json` |
+| A22 | New tests/fixtures for two users commit real secrets or log tokens/passwords (e.g. printing the login response or `.env`) | signed-out caller (reads repo or logs) | repository, logs | H9, H8 | Secret scan passes; test accounts use throwaway fixture passwords; no `PAYLOAD_SECRET`, JWT or password appears in code, fixtures or logs; secrets come from the environment |
+
+## Not applicable
+
+- **H3 (Sign-in and account flows)**: the feature adds no sign-in, sign-up, password or email change; `src/collections/Users.ts`, `src/collections/usersHooks.ts` and `src/lib/credentials.ts` are untouched, and the brief puts nothing about accounts in scope. Existing F4 tests keep covering these flows.
+- **H7 (Repeated attempts)**: no new sign-in, sign-up or reset route; archive/restore is an authenticated, owner-only, reversible write with no secret to guess, and the existing lockout (`auth: { maxLoginAttempts: 5, lockTime: 600_000 }`) is unchanged.
