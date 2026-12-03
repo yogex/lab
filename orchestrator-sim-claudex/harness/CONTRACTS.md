@@ -51,7 +51,7 @@ Ship states: `reviewed` or `changes-requested` (at push), then `merged`, `pr-ope
 ## Guard: `guard.sh`
 
 `guard.sh local [base-ref]`: when `CLAUDEX_AGENT=1` (the build, ship and CI-fix workflows set it for `checks.sh`), fails if `base...HEAD`, uncommitted or untracked files touch `guard.protected`. Otherwise passes with a note. `checks.sh` runs it as the `guard` check.
-`guard.sh ci <pr> <base-sha> <head-sha>`: fails if the PR is agent work (label now or ever, or an agent login) and its diff touches `guard.protected`. Fails closed when GitHub can't be read. CI runs it from the base branch's copy (`pull_request_target`), so a PR can't change the guard it is checked by.
+`guard.sh ci <pr> <base-sha> <head-sha>`: fails if the PR is agent work (label now or ever, or an agent login) and its diff touches `guard.protected`. Fails closed when GitHub can't be read. CI (`claudex-guard.yml`, `pull_request`) runs the base commit's copy of the script and config in a separate worktree, so a PR can't change the guard it is checked by; a change to the workflow file itself is a `.github/` change for Code Owner review.
 Output lists every protected file touched. Exit 0 pass, 1 fail, 2 usage.
 
 ## Forge request: `state/forge/<time>-<op>.json`
