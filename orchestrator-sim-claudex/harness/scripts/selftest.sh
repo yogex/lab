@@ -80,8 +80,11 @@ case "$1 $2" in
   "auth status") exit "${FAKE_AUTH:-0}" ;;
   "pr view") [ -n "${FAKE_VIEW_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }
     case "$*" in *isDraft*) [ -n "${FAKE_PR:-}" ] || exit 1; echo "$FAKE_PR ${FAKE_ISDRAFT:-false}" ;;
-      *"json number"*) echo "${FAKE_PR:-12}" ;; *) printf '%s\n' ${FAKE_LABELS:-} ;; esac ;;
+      *"json number"*) echo "${FAKE_PR:-12}" ;; *"json comments"*) printf '%b' "${FAKE_COMMENTS:-}" ;;
+      *"json url"*) echo "https://github.com/o/r/pull/12" ;; *) printf '%s\n' ${FAKE_LABELS:-} ;; esac ;;
+  "api user") echo "${FAKE_ME:-claudex-bot}" ;;
   "api "*) [ -n "${FAKE_API_FAIL:-}" ] && exit 1; printf '%b' "${FAKE_EVENTS:-}" ;;
+  "pr comment") echo "comment $*" >> "$FAKE_LOG" ;;
   "pr edit") echo "edit $*" >> "$FAKE_LOG" ;;
   "pr ready") echo "ready $*" >> "$FAKE_LOG" ;;
   "pr merge") echo "merged $3" >> "$FAKE_LOG" ;;
@@ -148,17 +151,22 @@ cat > "$tmp/bin/curl" <<'EOF2'
 echo "curl $*" >> "$FAKE_LOG"; [ "${FAKE_CURL:-200}" = down ] && exit 7; printf '%s' "${FAKE_CURL:-200}"
 EOF2
 chmod +x "$tmp/bin/curl"
-out="$(CLAUDEX_NTFY_TOPIC= "$H/scripts/nudge.sh" t m)"; rc=$?
-{ [ "$rc" = 0 ] && jq -e '.sent==false' >/dev/null <<<"$out"; } && ok "nudge: no topic sends nothing" || bad "nudge: no topic sends nothing ($out)"
-out="$(CLAUDEX_NTFY_TOPIC=tp "$H/scripts/nudge.sh" t m https://x)"; jq -e '.sent==true' >/dev/null 2>&1 <<<"$out" && ok "nudge: sent" || bad "nudge: sent ($out)"
-out="$(CLAUDEX_NTFY_TOPIC=tp FAKE_CURL=down "$H/scripts/nudge.sh" t m)"; rc=$?
+: > "$FAKE_LOG"; out="$("$H/scripts/nudge.sh" b "T1" m)"
+{ jq -e '.sent==true and .via=="github"' >/dev/null 2>&1 <<<"$out" && grep -q "comment pr comment b --body" "$FAKE_LOG" && grep -q "^@fixture-owner \*\*T1" "$FAKE_LOG"; } && ok "nudge: github comment mentions owner" || bad "nudge: github comment mentions owner ($out)"
+: > "$FAKE_LOG"; out="$(FAKE_COMMENTS='x\n<!-- claudex-nudge: T1 -->\n' "$H/scripts/nudge.sh" b "T1" m)"
+{ jq -e '.sent==false' >/dev/null 2>&1 <<<"$out" && ! grep -q "pr comment" "$FAKE_LOG"; } && ok "nudge: same title sent once" || bad "nudge: same title sent once ($out)"
+out="$(FAKE_ME=fixture-owner "$H/scripts/nudge.sh" b "T2" m)"; jq -e '.reason|test("won.t notify")' >/dev/null 2>&1 <<<"$out" && ok "nudge: warns when gh is the owner" || bad "nudge: warns when gh is the owner ($out)"
+out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC= "$H/scripts/nudge.sh" b t m)"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.sent==false' >/dev/null <<<"$out"; } && ok "nudge: ntfy without topic sends nothing" || bad "nudge: ntfy without topic sends nothing ($out)"
+out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC=tp "$H/scripts/nudge.sh" b t m)"; jq -e '.sent==true' >/dev/null 2>&1 <<<"$out" && ok "nudge: ntfy sent" || bad "nudge: ntfy sent ($out)"
+out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC=tp FAKE_CURL=down "$H/scripts/nudge.sh" b t m)"; rc=$?
 { [ "$rc" = 0 ] && jq -e '.sent==false' >/dev/null <<<"$out"; } && ok "nudge: failure still exits 0" || bad "nudge: failure still exits 0 ($rc $out)"
 
 # feature.sh refuses to stack on a pr-draft feature until the owner accepts it.
 git -C "$CLAUDEX_ROOT" branch -q simulation/claudex-f8 2>/dev/null
 jq -n '{feature:"F8",state:"pr-draft",branch:"simulation/claudex-f8"}' > "$CLAUDEX_ROOT/state/F8.json"
-: > "$FAKE_LOG"; ( cd "$CLAUDEX_ROOT" && CLAUDEX_NTFY_TOPIC=tp FAKE_LABELS="needs-owner" "$H/scripts/feature.sh" start F10 simulation/claudex-f8 ) >/dev/null 2>&1; rc=$?
-{ [ "$rc" = 5 ] && grep -q "curl.*F10 blocked by F8" "$FAKE_LOG" && [ ! -d "$tmp/.claudex-wt/F10" ]; } && ok "feature: draft dependency blocks and nudges" || bad "feature: draft dependency blocks and nudges (rc=$rc)"
+: > "$FAKE_LOG"; ( cd "$CLAUDEX_ROOT" && FAKE_LABELS="needs-owner" "$H/scripts/feature.sh" start F10 simulation/claudex-f8 ) >/dev/null 2>&1; rc=$?
+{ [ "$rc" = 5 ] && grep -q "pr comment simulation/claudex-f8 .*F10 blocked by F8" "$FAKE_LOG" && [ ! -d "$tmp/.claudex-wt/F10" ]; } && ok "feature: draft dependency blocks and nudges" || bad "feature: draft dependency blocks and nudges (rc=$rc)"
 ( cd "$CLAUDEX_ROOT" && FAKE_LABELS="owner:accept" FAKE_EVENTS='owner:accept\tfixture-owner\n' "$H/scripts/feature.sh" start F10 simulation/claudex-f8 ) >/dev/null 2>&1; rc=$?
 { [ "$rc" = 0 ] && [ -d "$tmp/.claudex-wt/F10" ]; } && ok "feature: owner accept unblocks" || bad "feature: owner accept unblocks (rc=$rc)"
 jq -n '{feature:"F8",state:"merged",branch:"simulation/claudex-f8"}' > "$CLAUDEX_ROOT/state/F8.json"

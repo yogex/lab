@@ -21,7 +21,7 @@ case "$cmd" in
         dec="$("$HARNESS_DIR/scripts/forge.sh" owner-decision "$fb" 2>/dev/null | jq -r '.decision // empty' 2>/dev/null)"
         if [ "$dec" != accept ]; then
           why="$id builds on $df, whose PR is a draft waiting for you (decision: ${dec:-unreadable}). Label it owner:accept to unblock or owner:rework to send it back."
-          "$HARNESS_DIR/scripts/nudge.sh" "claudex: $id blocked by $df" "$why" >/dev/null
+          "$HARNESS_DIR/scripts/nudge.sh" "$fb" "claudex: $id blocked by $df" "$why" >/dev/null
           echo "refused: $why" >&2; exit 5
         fi
       fi

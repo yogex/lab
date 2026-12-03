@@ -59,7 +59,13 @@ Orchestrator duties: on exit 5, carry on with features that don't depend on the 
 
 ## Nudge: `nudge.sh`
 
-`nudge.sh <title> <message> [url]` posts a one-way notice to ntfy: topic from `CLAUDEX_NTFY_TOPIC` (keep it secret), server from `CLAUDEX_NTFY_SERVER` (default `https://ntfy.sh`). Unset topic: nothing is sent. It always exits 0 and prints `{"sent": bool, "reason"?}`. A nudge never carries a decision.
+`nudge.sh <pr-or-branch> <title> <message>` sends a one-way notice; it never carries a decision. `CLAUDEX_NUDGE` picks the channel:
+
+- `github` (default): a PR comment that @mentions `owner`, delivered through GitHub Mobile. GitHub doesn't notify you of your own activity, so it reaches the owner only when `gh` is logged in as a bot or app account; logged in as the owner, it still posts but says so in `reason`. A title is sent once per PR (a hidden marker in the comment), so retries don't spam.
+- `ntfy`: posts to `CLAUDEX_NTFY_TOPIC` on `CLAUDEX_NTFY_SERVER` (default `https://ntfy.sh`); needs the ntfy app. No topic: nothing is sent.
+- `none`: nothing is sent.
+
+It always exits 0 and prints `{"sent": bool, "via", "reason"?}`.
 
 ## Checkpoint: `state/<feature>.json`
 

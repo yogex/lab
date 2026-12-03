@@ -350,9 +350,8 @@ nodes:
       st=pr-open; [ "$ho" = draft ] && st=pr-draft
       harness/scripts/checkpoint.sh "$f" "$st" "owner reviews the PR" || exit 1
       git push -q || true
-      url=$(gh pr view "$br" --json url -q .url 2>/dev/null || true)
       if [ "$ho" = draft ]; then
-        harness/scripts/nudge.sh "claudex: $f needs you" "Draft PR ($verify.output.draft_reason). Features that build on $f wait until you label it owner:accept or owner:rework." "$url" >&2
+        harness/scripts/nudge.sh "$br" "claudex: $f needs you" "Draft PR ($verify.output.draft_reason). Features that build on $f wait until you label it owner:accept or owner:rework." >&2
       else
-        harness/scripts/nudge.sh "claudex: $f ready for your review" "HARDEN PR open; you merge it." "$url" >&2
+        harness/scripts/nudge.sh "$br" "claudex: $f ready for your review" "HARDEN PR open; you merge it." >&2
       fi
