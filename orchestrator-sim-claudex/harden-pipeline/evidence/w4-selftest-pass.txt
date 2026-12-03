@@ -1,0 +1,71 @@
+ok   plain normal brief
+ok   HARDEN on the first line
+ok   keyword turns HARDEN on
+ok   HARDEN refuses normal tier
+ok   keyword refuses normal tier
+ok   whole words only
+ok   out-of-scope mention ignored
+ok   keyword after out of scope
+ok   hint in an HTML comment ignored
+ok   out-of-scope list items ignored
+ok   text after out-of-scope checked
+ok   plural and access words
+ok   sharing and owners
+ok   uploads and accounts
+ok   shared with is a keyword
+ok   shared header stays normal
+ok   HARDEN recorded in state
+ok   state file says harden
+ok   state keeps HARDEN on
+ok   state refuses normal tier
+ok   bad first line
+ok   postbuild exposed (empty)
+ok   review text names the gate
+ok   threat-model text for HARDEN
+ok   no threat-model text otherwise
+ok   checkpoint keeps harden
+ok   test config edit listed
+ok   pack records the reviewed head
+ok   review-pack fails on an unknown fix base
+ok   review-pack fails without the base ref
+ok   review-pack fails on an empty diff
+ok   built records postbuild
+ok   brief exposes postbuild
+ok   checkpoint fails when the write fails
+/home/user/lab/orchestrator-sim-claudex/harness/scripts/brief.sh: line 48: /tmp/tmp.ZsTfj4ILJm/root/state/F6.json.tmp: Is a directory
+ok   brief fails when HARDEN can't be recorded
+jq: parse error: Invalid numeric literal at line 1, column 5
+ok   brief fails on a corrupt state file
+ok   checkpoint refuses a corrupt state file
+ok   merge refuses a harden PR
+ok   merge refuses when labels can't be read
+ok   merge allows other PRs
+ok   pr-create adds the harden label
+ok   pr-create opens a draft
+ok   re-ship updates the open PR and makes it a draft
+ok   approved re-ship marks the draft ready
+ok   offline merge request carries the harden note
+ok   guard: non-agent change passes
+ok   guard: agent edit to harness/ fails
+ok   guard: agent edit outside protected paths passes
+ok   guard: repo-root and test paths listed
+ok   guard: uncommitted new test file fails
+ok   guard: a removed agent label still counts
+ok   guard: agent login counts
+ok   guard: owner PR without the label passes
+ok   guard: fails closed when GitHub can't be read
+ok   forge: pr-create adds the agent label
+ok   forge: bot token used when configured
+ok   forge: no bot, harden PR: merge refused
+ok   forge: offline PR request carries the agent label
+ok   checks: CLAUDEX_ONLY runs only the named check
+ok   checks: CLAUDEX_ONLY passes when its checks pass
+ok   checks: CLAUDEX_ONLY with an unknown name fails
+ok   checks: CLAUDEX_SKIP skips only the named check
+ok   checks: no env runs every check
+ok   threat model: valid file counted
+ok   threat model: missing actor fails
+ok   threat model: missing entry point fails
+ok   threat model: unmapped abuse case fails
+ok   threat model: missing file fails
+selftest: 68 passed, 0 failed

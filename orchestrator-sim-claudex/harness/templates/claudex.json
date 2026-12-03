@@ -137,6 +137,10 @@
         "normal": "medium",
         "high": "high"
       }
+    },
+    "threat_model": {
+      "model": "claude-opus-5-5",
+      "effort": "high"
     }
   },
   "guard": {

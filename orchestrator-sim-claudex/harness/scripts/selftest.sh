@@ -36,6 +36,8 @@ expect "state refuses normal tier"       'FEATURE F7 ISSUE #1 TIER normal\nshort
 expect "bad first line"                'FEATURE F9 TIER high\n'                                             '.error=="bad brief first line"' 1
 expect "postbuild exposed (empty)"     'FEATURE F9 ISSUE #1 TIER high\nx\n'                                 '.postbuild==""' 0
 expect "review text names the gate"    'FEATURE F9 ISSUE #1 TIER high HARDEN\nx\n'                          '.harden_review|test("fix-test-edits")' 0
+expect "threat-model text for HARDEN"    'FEATURE F9 ISSUE #1 TIER high HARDEN\nx\n'                          '.harden_threat|test("threat-model.md")' 0
+expect "no threat-model text otherwise" 'FEATURE F9 ISSUE #1 TIER normal\nx\n'                               '.harden_threat==""' 0
 
 # checkpoint.sh keeps harden; review-pack.sh lists test config edits. Needs a git repo.
 ( cd "$CLAUDEX_ROOT" && git init -q && git config user.email t@t && git config user.name t \
@@ -157,5 +159,16 @@ out="$(CLAUDEX_ONLY=nosuch ck)"; rc=$?
 out="$(CLAUDEX_SKIP=red ck)"
 { grep -q "red .*skipped" <<<"$out" && ! jq -e '.checks|map(.check)|index("red")' "$tmp/ck/out/checks.json" >/dev/null && jq -e '.checks|map(.check)|index("also")' "$tmp/ck/out/checks.json" >/dev/null; } && ok "checks: CLAUDEX_SKIP skips only the named check" || bad "checks: CLAUDEX_SKIP skips only the named check ($out)"
 out="$(ck)"; jq -e '.checks|map(.check)|index("red")' "$tmp/ck/out/checks.json" >/dev/null && ok "checks: no env runs every check" || bad "checks: no env runs every check ($out)"
+
+# threat-model.sh (W4): structure, actors, entry points, every abuse case mapped to an H item.
+tm="$tmp/tm.md"; printf '%s\n' '# Threat model: F9' '## Assets' '- records' '## Actors' '- other user, signed-out caller, stolen session, cross-site page, admin' \
+  '## Entry points' '- REST, GraphQL, admin panel, uploads (not present), exports (not present)' '## Abuse cases' '| ID | Case | H |' '|---|---|---|' \
+  '| A1 | read by id as other user | H1 |' '| A2 | same over GraphQL | H1, H10 |' > "$tm"
+out="$("$H/scripts/threat-model.sh" check "$tm")"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.abuse_cases==2 and .mapped==2 and .h_items==["H1","H10"]' <<<"$out" >/dev/null; } && ok "threat model: valid file counted" || bad "threat model: valid file counted (rc=$rc $out)"
+sed 's/stolen session, //' "$tm" > "$tm.a"; "$H/scripts/threat-model.sh" check "$tm.a" >/dev/null; [ $? = 1 ] && ok "threat model: missing actor fails" || bad "threat model: missing actor fails"
+sed 's/GraphQL, //' "$tm" > "$tm.e"; "$H/scripts/threat-model.sh" check "$tm.e" >/dev/null; [ $? = 1 ] && ok "threat model: missing entry point fails" || bad "threat model: missing entry point fails"
+sed 's/| A1 | read by id as other user | H1 |/| A1 | read by id as other user | - |/' "$tm" > "$tm.h"; "$H/scripts/threat-model.sh" check "$tm.h" >/dev/null; [ $? = 1 ] && ok "threat model: unmapped abuse case fails" || bad "threat model: unmapped abuse case fails"
+"$H/scripts/threat-model.sh" check "$tmp/none.md" >/dev/null; [ $? = 1 ] && ok "threat model: missing file fails" || bad "threat model: missing file fails"
 
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

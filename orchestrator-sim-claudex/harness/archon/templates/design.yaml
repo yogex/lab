@@ -29,6 +29,36 @@ nodes:
       BRIEF:
       $ARGUMENTS
 
+  - id: threat-model
+    depends_on: [specify]
+    when: "$brief.output.harden == true"
+    context: fresh
+    model: {{THREAT_MODEL}}
+    effort: {{THREAT_EFFORT}}
+    prompt: |
+      You are the THREAT MODELLER, running headless: never ask the user anything.
+      Read AGENTS.md, harness/hardening/CHECKLIST.md, and the newest spec under specs/.
+      The app for this feature lives in `$brief.output.app_dir`; read its code to find the real
+      data types, access rules and routes this feature touches. Ignore any other app in this folder.
+      Write threat-model.md in the newest folder under specs/ with exactly these sections:
+      ## Assets: what an attacker would want from this feature (data, accounts, actions).
+      ## Actors: one line each for: other user, signed-out caller, stolen session, cross-site page,
+         admin. Say what each can already do and what they would try here.
+      ## Entry points: one line each for: REST, GraphQL, admin panel, uploads, exports. If the app
+         has no such entry point, keep the line and write "not present" with the evidence (file or config).
+      ## Abuse cases: a Markdown table with columns ID | Abuse case | Actor | Entry point | H items | Test.
+         IDs are A1, A2, ... Every row names one or more checklist items (H1 to H10) it falls under,
+         and the Test column says what an acceptance test must show (the expected outcome, e.g.
+         "other user's read returns no record"). Cover every checklist item that applies; for an
+         item that doesn't apply, add no row and say why under "## Not applicable".
+      Change no other file. Print the file path when done.
+
+  - id: threat-model-check
+    depends_on: [threat-model]
+    bash: |
+      d=$(ls -d specs/*/ | sort | tail -1); d=${d%/}
+      harness/scripts/threat-model.sh check "$d/threat-model.md"
+
   - id: clarify-ask
     depends_on: [specify]
     context: fresh
@@ -126,7 +156,8 @@ nodes:
       Answers: $clarify-answer.output.text
 
   - id: plan
-    depends_on: [clarify-apply]
+    depends_on: [clarify-apply, threat-model-check]
+    trigger_rule: none_failed_min_one_success
     context: fresh
     model: {{PLAN_MODEL}}
     prompt: |
@@ -145,6 +176,7 @@ nodes:
         questions belong in the spec's [NEEDS CLARIFICATION] markers, not in the plan.
       Read the spec, its Clarifications, and decisions.md if present. Ask nothing.
       $brief.output.harden_plan
+      $brief.output.harden_threat
 
   - id: spec-commit
     depends_on: [plan]
@@ -154,7 +186,8 @@ nodes:
       test -f "$d/spec.md" && test -f "$d/plan.md"
       git add specs .specify >/dev/null 2>&1 || true
       git diff --cached --quiet || git commit -q -m "spec+plan: $(head -1 "$ARTIFACTS_DIR/brief.md")"
-      jq -nc --arg d "$d" --arg sha "$(git rev-parse HEAD)" --argjson open "$(grep -c '^\s*- \[ \]' "$d/plan.md" || true)" '{spec_dir:$d,sha:$sha,open_tasks:$open}'
+      tm=null; [ -f "$d/threat-model.md" ] && tm=$(harness/scripts/threat-model.sh check "$d/threat-model.md")
+      jq -nc --arg d "$d" --arg sha "$(git rev-parse HEAD)" --argjson open "$(grep -c '^\s*- \[ \]' "$d/plan.md" || true)" --argjson tm "$tm" '{spec_dir:$d,sha:$sha,open_tasks:$open,threat_model:$tm}'
 
   - id: spec-approval
     depends_on: [spec-commit]
@@ -162,6 +195,8 @@ nodes:
       form: approval
       attention: |
         Approve the spec and plan before the build: $spec-commit.output
+        HARDEN: the same approval covers threat_model (specs/<feature>/threat-model.md): its
+        assets, actors, entry points and abuse cases. Reject if an abuse case is missing.
 
   - id: spec-rejected
     depends_on: [spec-approval]

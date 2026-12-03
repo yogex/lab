@@ -13,6 +13,8 @@ for tier in normal high; do
         -e "s/{{BUILD_MODEL}}/$(cfg .models.build.model)/g" \
         -e "s/{{BUILD_EFFORT}}/$(cfg ".models.build.effort.$tier")/g" \
         -e "s/{{FIX_ROUNDS}}/$(cfg .fix_rounds)/g" \
+        -e "s/{{THREAT_MODEL}}/$(cfg '.models.threat_model.model // .models.spec.high')/g" \
+        -e "s/{{THREAT_EFFORT}}/$(cfg '.models.threat_model.effort // "high"')/g" \
         "$t" > "$dst/claudex-$(basename "$t" .yaml)-$tier.yaml"
   done
 done
