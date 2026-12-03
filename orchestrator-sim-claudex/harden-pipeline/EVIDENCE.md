@@ -27,6 +27,7 @@ Run 2026-12-03 00:16 to 00:20 UTC, container of session `session_016efoipS4sWRj5
 | P16 | Superpowers vendored, pinned | `cat harness/vendor/superpowers/PINNED` | 0 | `commit: 22f0b463e7a5e579904dd6211a520321035526f7` / `version: 7.0.2` | pass |
 | P17 | Spec Kit present | `ls .specify` | 0 | `init-options.json integration.json integrations memory scripts templates workflows` | pass |
 | P18 | Harness self-test baseline | `harness/scripts/selftest.sh` | 0 | `selftest: 43 passed, 0 failed` | pass |
+| P19 | semgrep.dev reachable (added to `lab` allowlist 2026-12-03 on owner approval "Allow semgrep") | `curl -s -o /dev/null -w %{http_code} https://semgrep.dev/c/p/typescript` and `.../p/nextjs` at 2026-12-03T07:50:13Z | 0 | `200` / `200` | pass |
 
 ## Verifications V1 to V41
 
