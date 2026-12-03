@@ -2,8 +2,10 @@ name: claudex-ship-{{TIER}}
 description: |
   Ship one built feature ({{TIER}} tier): checks -> up to {{FIX_ROUNDS}} Codex fix rounds ->
   review pack -> fresh Claude review with no tools -> up to 1 Codex address round -> re-review
-  -> push -> PR (gh or forge request) -> merge gate (skipped for HARDEN, which records pr-open,
-  or opens a draft PR with the findings when the review did not approve). Message: the brief.
+  -> verify (script checks the review's claims; a contradicted claim turns the PR into a draft)
+  -> push -> PR (gh or forge request) -> merge gate (skipped for HARDEN and for drafts, which
+  record pr-open or pr-draft; HARDEN opens a draft PR with the findings when the review did not
+  approve). Message: the brief.
 provider: codex
 
 nodes:
@@ -227,6 +229,7 @@ nodes:
         const hardenEdits = harden && edits ? edits.split("\n").filter(Boolean) : [];
         fs.writeFileSync(A + "/handoff-review.json", JSON.stringify(v));
         fs.writeFileSync(A + "/handoff-edits.txt", hardenEdits.join("\n") + (hardenEdits.length ? "\n" : ""));
+        fs.writeFileSync(A + "/handoff-dir.txt", dir + "\n");
         console.log(JSON.stringify({ from: pick ? pick.node_id : "none", pass, handoff,
           reviewed_head: head ? head[1] : "", harden_test_edits: hardenEdits, ...(error ? { error } : {}) }));
       '
@@ -236,13 +239,28 @@ nodes:
     when: "$verdict.output.handoff == 'stop'"
     cancel: "Not approved: $verdict.output"
 
-  - id: push
+  # Layer 1 verifier: no model. Checks the review's claims against the reviewed head
+  # (harness/scripts/verify-claims.sh). It can only lower the handoff: ready -> draft on any
+  # contradicted claim, or when the check itself can't run (fail closed). It never raises one.
+  - id: verify
     depends_on: [verdict]
     when: "$verdict.output.handoff != 'stop'"
     bash: |
+      A="$ARTIFACTS_DIR"; ho=$verdict.output.handoff; rh=$verdict.output.reviewed_head
+      out=$(harness/scripts/verify-claims.sh "$(cat "$A/handoff-dir.txt" 2>/dev/null)" "$A/handoff-review.json" "$rh" 2>"$A/verify.err")
+      if [ $? = 0 ] && jq -e '.ok|type == "boolean"' >/dev/null 2>&1 <<<"$out"; then printf '%s\n' "$out" > "$A/verify.json"
+      else jq -nc --arg e "$(tail -c 500 "$A/verify.err")" '{ok:false,error:("verifier could not run: " + $e),contradicted:0,unverified:0,claims:[]}' > "$A/verify.json"; fi
+      why=""; [ "$ho" = draft ] && why=review
+      if [ "$(jq -r .ok "$A/verify.json")" != true ] && [ "$ho" = ready ]; then ho=draft; why=verifier; fi
+      jq -c --arg ho "$ho" --arg why "$why" '{handoff:$ho, draft_reason:$why, ok, contradicted, unverified} + (if .error then {error} else {} end)' "$A/verify.json"
+
+  - id: push
+    depends_on: [verify]
+    when: "$verdict.output.handoff != 'stop'"
+    bash: |
       set -e
-      f=$brief.output.feature; ho=$verdict.output.handoff; rh=$verdict.output.reviewed_head
-      st=reviewed; [ "$ho" = draft ] && st=changes-requested
+      f=$brief.output.feature; ho=$verify.output.handoff; rh=$verdict.output.reviewed_head
+      st=reviewed; [ "$verify.output.draft_reason" = review ] && st=changes-requested
       harness/scripts/checkpoint.sh "$f" "$st" "PR and merge gates" >/dev/null
       # The pushed head must be the reviewed head plus only the state checkpoint.
       moved=$(git diff --name-only "$rh..HEAD" -- . ':(exclude)state')
@@ -257,7 +275,7 @@ nodes:
       base=$(harness/scripts/cfg.sh .base_branch)
       title="$(sed -n 2p "$ARTIFACTS_DIR/brief.md")"
       iss=$brief.output.issue; br=$push.output.branch; sha=$push.output.sha; rh=$push.output.reviewed_head
-      harden=$brief.output.harden; why=$brief.output.harden_why; ho=$verdict.output.handoff
+      harden=$brief.output.harden; why=$brief.output.harden_why; ho=$verify.output.handoff; dw=$verify.output.draft_reason
       fb=$(cat "$ARTIFACTS_DIR/fixbase.sha")
       { echo "Closes #$iss"; echo; echo "Spec and plan: $(ls -d specs/*/ | sort | tail -1)"
         echo; echo "Reviewed head: \`$rh\`. Pushed head: \`$sha\` (adds only the state checkpoint)."
@@ -268,7 +286,15 @@ nodes:
             sed 's/^/- `/; s/$/`/' "$ARTIFACTS_DIR/handoff-edits.txt"
           fi
         fi
-        if [ "$ho" = draft ]; then
+        if [ "$dw" = verifier ]; then
+          echo; echo "## Verifier contradicted the review: draft for the owner"
+        fi
+        if jq -e '.error or (.claims | any(.status != "verified"))' "$ARTIFACTS_DIR/verify.json" >/dev/null 2>&1; then
+          echo; echo "### Verifier (script check of the review's claims)"; echo
+          jq -r '(if .error then "- **error** \(.error)" else empty end),
+            (.claims[] | select(.status != "verified") | "- **\(.status)** \(.kind) `\(.claim)`: \(.reason)")' "$ARTIFACTS_DIR/verify.json"
+        fi
+        if [ "$dw" = review ]; then
           echo; echo "## Review did not approve: draft for the owner"; echo
           jq -r '"Verdict: \(.verdict // "none")\n",
             (.findings // [] | map("- **\(.severity)**\(if .file then " `\(.file)`" else "" end): \(.issue)")[]),
@@ -293,7 +319,7 @@ nodes:
 
   - id: merge-gate
     depends_on: [pr-gate]
-    when: "$brief.output.harden == false"
+    when: "$brief.output.harden == false && $verify.output.handoff != 'draft'"
     wait:
       form: approval
       attention: |
@@ -302,7 +328,7 @@ nodes:
 
   - id: checkpoint
     depends_on: [merge-gate]
-    when: "$brief.output.harden == false"
+    when: "$brief.output.harden == false && $verify.output.handoff != 'draft'"
     trigger_rule: all_done
     bash: |
       dec=$merge-gate.output.decision; f=$brief.output.feature
@@ -310,13 +336,13 @@ nodes:
       harness/scripts/checkpoint.sh "$f" "$st" "$nx" || exit 1
       git push -q || true
 
-  # A HARDEN PR is never merged by the engine: merge-gate is skipped and this records pr-open
-  # (or pr-draft when the review did not approve).
+  # A HARDEN PR or a draft is never merged by the engine: merge-gate is skipped and this
+  # records pr-open (or pr-draft when the review did not approve or the verifier contradicted it).
   - id: checkpoint-harden
     depends_on: [pr-gate]
-    when: "$brief.output.harden == true"
+    when: "$brief.output.harden == true || $verify.output.handoff == 'draft'"
     bash: |
-      f=$brief.output.feature; ho=$verdict.output.handoff
+      f=$brief.output.feature; ho=$verify.output.handoff
       st=pr-open; [ "$ho" = draft ] && st=pr-draft
       harness/scripts/checkpoint.sh "$f" "$st" "owner reviews the PR" || exit 1
       git push -q || true

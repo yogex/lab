@@ -39,6 +39,12 @@ One line per decision: `- <decision> (<log id>, <gap id>)`. Wins over `spec.md` 
 
 `{"verdict": "approve"|"changes_requested", "ac": [{"ac","status": "met"|"partial"|"missing","evidence"}], "findings": [{"severity": "critical"|"important"|"minor","file","issue"}], "test_edit_rulings": [{"file","ruling": "accept"|"reject","why"}], "cannot_verify": [str]}`
 
+## Verifier: `verify-claims.sh` and the verify node
+
+`verify-claims.sh <review-dir> <review.json> <reviewed-head>` prints `{"ok": bool, "contradicted": int, "unverified": int, "claims": [{"kind": "ac"|"test_edit", "claim", "status": "verified"|"unverified"|"contradicted", "reason"}]}`. No model runs. For each criterion the review marked `met`: the evidence must cite a file path, every cited path must exist at the reviewed head, and every "double-quoted" name must appear in a cited test file. Every file in `fix-test-edits.txt` must have a ruling, and every ruling must name a listed file. `ok` is false when any claim is contradicted. It exits 1 when an input is missing or unreadable.
+
+The verify node runs it after the verdict and outputs `{"handoff", "draft_reason": ""|"review"|"verifier", "ok", "contradicted", "unverified", "error"?}`. It can only lower the handoff: `ready` becomes `draft` when a claim is contradicted or the script can't run (fail closed). A draft, in either tier, opens as a draft PR, skips the merge gate and records `pr-draft`. Unverified and contradicted claims are listed in the PR body.
+
 ## Checkpoint: `state/<feature>.json`
 
 `{"feature","state","next","branch","head","gaps_mid_build","at","harden"?,"postbuild"?}`. `checkpoint.sh` updates the file in place and keeps fields it doesn't set. State `built` also records `postbuild`, the commit the build ended on. `brief.sh` adds `"harden": true` when HARDEN turns on. If the file isn't valid JSON or can't be written, `checkpoint.sh` and `brief.sh` exit 1 and the workflow node fails.
@@ -55,7 +61,7 @@ Writes the reviewer's input and `head.txt` (`Reviewed head: <sha>`, `Test edits 
 
 ## Ship verdict (verdict node output)
 
-`{"from","pass","handoff": "ready"|"draft"|"stop","reviewed_head","harden_test_edits": [str],"error"?}`. `ready`: approved. `draft`: HARDEN and not approved; the PR opens as a draft with the findings and rejected test edits in its body. `stop`: not approved without HARDEN, or no completed review or an incomplete pack; the run is cancelled and nothing is pushed. The push node fails if anything but `state/` changed between the reviewed head and the pushed head.
+`{"from","pass","handoff": "ready"|"draft"|"stop","reviewed_head","harden_test_edits": [str],"error"?}`. `ready`: approved. `draft`: HARDEN and not approved; the PR opens as a draft with the findings and rejected test edits in its body. `stop`: not approved without HARDEN, or no completed review or an incomplete pack; the run is cancelled and nothing is pushed. The verify node can still turn `ready` into `draft` (see Verifier). The push node fails if anything but `state/` changed between the reviewed head and the pushed head.
 
 ## Brief
 
