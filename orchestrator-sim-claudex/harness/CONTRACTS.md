@@ -8,6 +8,7 @@ These file formats are the harness's interface. A project hook or replacement sc
 |---|---|
 | `version` | Contract version, `1` |
 | `project` | Project name, for messages only |
+| `owner` | The owner's GitHub login. Only owner labels this login added count (see Owner decision) |
 | `base_branch`, `branch_prefix`, `label` | Integration branch, prefix for feature branches, GitHub label |
 | `app_dir`, `spec_dir` | Paths relative to the folder holding `harness/` |
 | `checks[]` | `{name, run}` in order; each `run` executes in `app_dir` |
@@ -44,6 +45,21 @@ One line per decision: `- <decision> (<log id>, <gap id>)`. Wins over `spec.md` 
 `verify-claims.sh <review-dir> <review.json> <reviewed-head>` prints `{"ok": bool, "contradicted": int, "unverified": int, "claims": [{"kind": "ac"|"test_edit", "claim", "status": "verified"|"unverified"|"contradicted", "reason"}]}`. No model runs. For each criterion the review marked `met`: the evidence must cite a file path, every cited path must exist at the reviewed head, and every "double-quoted" name must appear in a cited test file. Every file in `fix-test-edits.txt` must have a ruling, and every ruling must name a listed file. `ok` is false when any claim is contradicted. It exits 1 when an input is missing or unreadable.
 
 The verify node runs it after the verdict and outputs `{"handoff", "draft_reason": ""|"review"|"verifier", "ok", "contradicted", "unverified", "error"?}`. It can only lower the handoff: `ready` becomes `draft` when a claim is contradicted or the script can't run (fail closed). A draft, in either tier, opens as a draft PR, skips the merge gate and records `pr-draft`. Unverified and contradicted claims are listed in the PR body.
+
+## Owner decision
+
+A draft PR (state `pr-draft`: the review did not approve a HARDEN feature, or the verifier contradicted the review) waits for the owner. Whichever agent orchestrates, the decision is a GitHub label, because GitHub records who added it and an agent can't forge that under the owner's login. Chat answers, including Archon `wait` answers, are not decisions: Archon records but does not check who answers.
+
+- The ship workflow labels a draft PR `needs-owner` and sends a nudge. A re-ship that is no longer a draft removes `needs-owner`.
+- The owner labels the PR `owner:accept` (the claims are fine; dependent features may start) or `owner:rework` (send it back).
+- `forge.sh owner-decision <pr-or-branch>` prints `{"decision": "accept"|"rework"|"none", "pr", "ignored": [str]}`. A label counts only if the last `labeled` event for it names `owner`. Labels added by anyone else are listed in `ignored`. Both labels present means `rework`. It exits 4 if it can't read the labels or events, or the config has no `owner`.
+- `feature.sh start <id> <from>` refuses (exit 5) to start a new worktree on a branch whose feature is in `pr-draft` unless the decision is `accept`, and sends a nudge naming the blocking feature.
+
+Orchestrator duties: on exit 5, carry on with features that don't depend on the blocked one, including `claudex-design` for dependent features, and retry when nothing else is left. On `rework`, re-run `claudex-build` for that feature with the PR's findings, then ship it again. Never add or remove `owner:*` labels.
+
+## Nudge: `nudge.sh`
+
+`nudge.sh <title> <message> [url]` posts a one-way notice to ntfy: topic from `CLAUDEX_NTFY_TOPIC` (keep it secret), server from `CLAUDEX_NTFY_SERVER` (default `https://ntfy.sh`). Unset topic: nothing is sent. It always exits 0 and prints `{"sent": bool, "reason"?}`. A nudge never carries a decision.
 
 ## Checkpoint: `state/<feature>.json`
 

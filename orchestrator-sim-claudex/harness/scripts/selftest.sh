@@ -79,7 +79,9 @@ mkdir -p "$tmp/bin"; cat > "$tmp/bin/gh" <<'EOF'
 case "$1 $2" in
   "auth status") exit "${FAKE_AUTH:-0}" ;;
   "pr view") [ -n "${FAKE_VIEW_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }
-    case "$*" in *isDraft*) [ -n "${FAKE_PR:-}" ] || exit 1; echo "$FAKE_PR ${FAKE_ISDRAFT:-false}" ;; *) printf '%s\n' ${FAKE_LABELS:-} ;; esac ;;
+    case "$*" in *isDraft*) [ -n "${FAKE_PR:-}" ] || exit 1; echo "$FAKE_PR ${FAKE_ISDRAFT:-false}" ;;
+      *"json number"*) echo "${FAKE_PR:-12}" ;; *) printf '%s\n' ${FAKE_LABELS:-} ;; esac ;;
+  "api "*) [ -n "${FAKE_API_FAIL:-}" ] && exit 1; printf '%b' "${FAKE_EVENTS:-}" ;;
   "pr edit") echo "edit $*" >> "$FAKE_LOG" ;;
   "pr ready") echo "ready $*" >> "$FAKE_LOG" ;;
   "pr merge") echo "merged $3" >> "$FAKE_LOG" ;;
@@ -125,5 +127,42 @@ vc "verify: unruled test edit"       'test/unit/a.test.mjs "adds one"'          
 vc "verify: ruling on unlisted file" 'test/unit/a.test.mjs "adds one"' "[$rule,{\"file\":\"other.test.mjs\",\"ruling\":\"accept\",\"why\":\"x\"}]" '.ok and (.claims|any(.claim=="other.test.mjs" and .status=="unverified"))' 0
 echo 'not json' > "$tmp/bad.json"
 ( cd "$CLAUDEX_ROOT" && "$H/scripts/verify-claims.sh" "$tmp/pack" "$tmp/bad.json" "$vh" ) >/dev/null 2>&1; [ $? = 1 ] && ok "verify: unreadable review fails" || bad "verify: unreadable review fails"
+
+# Owner decision: only owner:* labels the owner (fixture-owner) added count. Fake gh prints
+# label events as "<label>\t<actor>" lines, oldest first.
+od() { "$H/scripts/forge.sh" owner-decision b 2>/dev/null; }
+d() { od | jq -r .decision 2>/dev/null; }
+[ "$(FAKE_LABELS="needs-owner" d)" = none ] && ok "decision: none without owner labels" || bad "decision: none without owner labels"
+[ "$(FAKE_LABELS="owner:accept" FAKE_EVENTS='owner:accept\tfixture-owner\n' d)" = accept ] && ok "decision: owner accept" || bad "decision: owner accept ($(FAKE_LABELS="owner:accept" FAKE_EVENTS='owner:accept\tfixture-owner\n' od))"
+out="$(FAKE_LABELS="owner:accept" FAKE_EVENTS='owner:accept\tsome-bot\n' od)"
+jq -e '.decision=="none" and (.ignored[0]|test("some-bot"))' >/dev/null 2>&1 <<<"$out" && ok "decision: label by someone else ignored" || bad "decision: label by someone else ignored ($out)"
+[ "$(FAKE_LABELS="owner:accept" FAKE_EVENTS='owner:accept\tfixture-owner\nowner:accept\tsome-bot\n' d)" = none ] && ok "decision: last adder counts" || bad "decision: last adder counts"
+[ "$(FAKE_LABELS="owner:accept owner:rework" FAKE_EVENTS='owner:accept\tfixture-owner\nowner:rework\tfixture-owner\n' d)" = rework ] && ok "decision: both means rework" || bad "decision: both means rework"
+FAKE_LABELS="owner:accept" FAKE_API_FAIL=1 "$H/scripts/forge.sh" owner-decision b >/dev/null 2>&1; [ $? = 4 ] && ok "decision: unreadable events fail closed" || bad "decision: unreadable events fail closed"
+: > "$FAKE_LOG"; "$H/scripts/forge.sh" pr-label b add needs-owner >/dev/null 2>&1
+grep -q "edit pr edit b --add-label needs-owner" "$FAKE_LOG" && ok "pr-label adds a label" || bad "pr-label adds a label ($(tr '\n' ';' < "$FAKE_LOG"))"
+
+# nudge.sh never fails the run. Fake curl prints the status in $FAKE_CURL and logs the call.
+cat > "$tmp/bin/curl" <<'EOF2'
+#!/usr/bin/env bash
+echo "curl $*" >> "$FAKE_LOG"; [ "${FAKE_CURL:-200}" = down ] && exit 7; printf '%s' "${FAKE_CURL:-200}"
+EOF2
+chmod +x "$tmp/bin/curl"
+out="$(CLAUDEX_NTFY_TOPIC= "$H/scripts/nudge.sh" t m)"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.sent==false' >/dev/null <<<"$out"; } && ok "nudge: no topic sends nothing" || bad "nudge: no topic sends nothing ($out)"
+out="$(CLAUDEX_NTFY_TOPIC=tp "$H/scripts/nudge.sh" t m https://x)"; jq -e '.sent==true' >/dev/null 2>&1 <<<"$out" && ok "nudge: sent" || bad "nudge: sent ($out)"
+out="$(CLAUDEX_NTFY_TOPIC=tp FAKE_CURL=down "$H/scripts/nudge.sh" t m)"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.sent==false' >/dev/null <<<"$out"; } && ok "nudge: failure still exits 0" || bad "nudge: failure still exits 0 ($rc $out)"
+
+# feature.sh refuses to stack on a pr-draft feature until the owner accepts it.
+git -C "$CLAUDEX_ROOT" branch -q simulation/claudex-f8 2>/dev/null
+jq -n '{feature:"F8",state:"pr-draft",branch:"simulation/claudex-f8"}' > "$CLAUDEX_ROOT/state/F8.json"
+: > "$FAKE_LOG"; ( cd "$CLAUDEX_ROOT" && CLAUDEX_NTFY_TOPIC=tp FAKE_LABELS="needs-owner" "$H/scripts/feature.sh" start F10 simulation/claudex-f8 ) >/dev/null 2>&1; rc=$?
+{ [ "$rc" = 5 ] && grep -q "curl.*F10 blocked by F8" "$FAKE_LOG" && [ ! -d "$tmp/.claudex-wt/F10" ]; } && ok "feature: draft dependency blocks and nudges" || bad "feature: draft dependency blocks and nudges (rc=$rc)"
+( cd "$CLAUDEX_ROOT" && FAKE_LABELS="owner:accept" FAKE_EVENTS='owner:accept\tfixture-owner\n' "$H/scripts/feature.sh" start F10 simulation/claudex-f8 ) >/dev/null 2>&1; rc=$?
+{ [ "$rc" = 0 ] && [ -d "$tmp/.claudex-wt/F10" ]; } && ok "feature: owner accept unblocks" || bad "feature: owner accept unblocks (rc=$rc)"
+jq -n '{feature:"F8",state:"merged",branch:"simulation/claudex-f8"}' > "$CLAUDEX_ROOT/state/F8.json"
+( cd "$CLAUDEX_ROOT" && FAKE_API_FAIL=1 "$H/scripts/feature.sh" start F11 simulation/claudex-f8 ) >/dev/null 2>&1; [ $? = 0 ] && ok "feature: non-draft dependency not checked" || bad "feature: non-draft dependency not checked"
+git -C "$CLAUDEX_ROOT" worktree prune 2>/dev/null
 
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

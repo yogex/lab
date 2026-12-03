@@ -306,6 +306,10 @@ nodes:
       dr=""; [ "$ho" = draft ] && dr=draft
       rc=0; harness/scripts/forge.sh pr-create "$br" "$base" "$title" "$ARTIFACTS_DIR/pr-body.md" "$lab" "$dr" || rc=$?
       [ "$rc" = 0 ] || [ "$rc" = 3 ] || exit "$rc"
+      # A draft waits for an owner label (owner:accept / owner:rework). A re-ship that is no
+      # longer a draft clears the waiting label.
+      if [ "$ho" = draft ]; then harness/scripts/forge.sh pr-label "$br" add needs-owner >/dev/null || true
+      elif gh auth status >/dev/null 2>&1; then harness/scripts/forge.sh pr-label "$br" remove needs-owner >/dev/null 2>&1 || true; fi
 
   - id: pr-gate
     depends_on: [pr]
@@ -342,7 +346,13 @@ nodes:
     depends_on: [pr-gate]
     when: "$brief.output.harden == true || $verify.output.handoff == 'draft'"
     bash: |
-      f=$brief.output.feature; ho=$verify.output.handoff
+      f=$brief.output.feature; ho=$verify.output.handoff; br=$push.output.branch
       st=pr-open; [ "$ho" = draft ] && st=pr-draft
       harness/scripts/checkpoint.sh "$f" "$st" "owner reviews the PR" || exit 1
       git push -q || true
+      url=$(gh pr view "$br" --json url -q .url 2>/dev/null || true)
+      if [ "$ho" = draft ]; then
+        harness/scripts/nudge.sh "claudex: $f needs you" "Draft PR ($verify.output.draft_reason). Features that build on $f wait until you label it owner:accept or owner:rework." "$url" >&2
+      else
+        harness/scripts/nudge.sh "claudex: $f ready for your review" "HARDEN PR open; you merge it." "$url" >&2
+      fi

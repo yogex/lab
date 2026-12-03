@@ -1,6 +1,7 @@
 {
   "version": 1,
   "project": "claudex-fixture",
+  "owner": "fixture-owner",
   "base_branch": "simulation/claudex",
   "branch_prefix": "simulation/claudex-",
   "label": "sim:claudex",

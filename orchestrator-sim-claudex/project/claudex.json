@@ -1,6 +1,7 @@
 {
   "version": 1,
   "project": "todo-cal",
+  "owner": "yogex",
   "base_branch": "simulation/claudex",
   "branch_prefix": "simulation/claudex-",
   "label": "sim:claudex",
