@@ -1,8 +1,8 @@
 {
   "version": 1,
   "project": "todo-cal",
-  "base_branch": "simulation/claudex",
-  "branch_prefix": "simulation/claudex-",
+  "base_branch": "master",
+  "branch_prefix": "claudex-harden-",
   "label": "sim:claudex",
   "app_dir": "todo-cal",
   "spec_dir": "specs",
@@ -157,5 +157,15 @@
     "journeys": "pnpm test:e2e",
     "journeys_report": "test-results/e2e.json",
     "since": "2026-11-30 07:00"
+  },
+  "guard": {
+    "agent_label": "bengine",
+    "agent_logins": [],
+    "protected": [
+      "todo-cal/tests/acceptance/**",
+      "harness/**",
+      "project/**",
+      "/.github/**"
+    ]
   }
 }
