@@ -12,6 +12,8 @@ for tier in normal high; do
         -e "s/{{TRIAGE_MODEL}}/$(cfg .models.triage)/g" \
         -e "s/{{BUILD_MODEL}}/$(cfg .models.build.model)/g" \
         -e "s/{{BUILD_EFFORT}}/$(cfg ".models.build.effort.$tier")/g" \
+        -e "s/{{VERIFY_MODEL}}/$(cfg .models.verify.model)/g" \
+        -e "s/{{VERIFY_EFFORT}}/$(cfg .models.verify.effort)/g" \
         -e "s/{{FIX_ROUNDS}}/$(cfg .fix_rounds)/g" \
         "$t" > "$dst/claudex-$(basename "$t" .yaml)-$tier.yaml"
   done

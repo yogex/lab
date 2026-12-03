@@ -215,4 +215,45 @@ echo 'not json' > "$tmp/vb-bad.json"
 ( cd "$R" && CLAUDEX_ROOT="$R" CLAUDEX_CONFIG="$tmp/vb.json" "$H/scripts/verify-base.sh" "$tmp/vb-bad.json" "$tmp/vb-l1.json" "$vbh" "$tmp/vb-out-4" ) >/dev/null 2>&1
 [ $? = 1 ] && ok "2a: unreadable review fails" || bad "2a: unreadable review fails"
 
+# judge-pack.sh (2b input), from the 2a run above.
+mkdir -p "$tmp/vbrev"; git -C "$R" diff origin/main...HEAD > "$tmp/vbrev/diff.patch"
+pk="$(cd "$R" && CLAUDEX_ROOT="$R" CLAUDEX_CONFIG="$tmp/vb.json" "$H/scripts/judge-pack.sh" "$tmp/vb-rev.json" "$tmp/vb-out-1/verify-base.json" "$tmp/vbrev" "$vbh" "$tmp/pack.md" 2>&1)"
+{ grep -q "^## C3" "$tmp/pack.md" && ! grep -q "^## C4" "$tmp/pack.md" && grep -q "test('doubles'" "$tmp/pack.md" \
+  && grep -q "Imported by the test: \`app/src/add.mjs\`" "$tmp/pack.md" && grep -q "^+export function double" "$tmp/pack.md" \
+  && ! grep -q "^diff --git a/app/test" "$tmp/pack.md"; } && ok "judge-pack: open claims, test, imports, app diff only" || bad "judge-pack: open claims, test, imports, app diff only ($(head -c 300 <<<"$pk"))"
+
+# verify-gate.sh: artifacts fixtures; run from the scratch repo for the tree check.
+G="$tmp/gate"
+gate() { # handoff, judge-state; prints the gate output
+  ( cd "$R" && CLAUDEX_ROOT="$R" CLAUDEX_CONFIG="$tmp/vb.json" "$H/scripts/verify-gate.sh" "$G" "$1" "$2" 2>/dev/null ); }
+gset() { # layer1 json, 2a json ('' = missing), judge json ('' = missing)
+  rm -rf "$G"; mkdir -p "$G"; printf '%s' "$1" > "$G/verify.json"
+  [ -n "$2" ] && printf '%s' "$2" > "$G/verify-base.json"; [ -n "$3" ] && printf '%s' "$3" > "$G/judge.json"
+  cp "$tmp/pack.md" "$G/judge-pack.md"; }
+L1OK='{"ok":true,"contradicted":0,"unverified":0,"claims":[{"kind":"ac","claim":"A1","status":"verified","reason":""},{"kind":"ac","claim":"A2","status":"verified","reason":""}]}'
+B0='{"ok":true,"open":0,"needs_judge":"no","claims":[{"ac":"A1","status":"verified","reason":"fails_on_base","runs":[]}]}'
+B1='{"ok":true,"open":1,"needs_judge":"yes","claims":[{"ac":"A1","status":"verified","reason":"fails_on_base","runs":[]},{"ac":"A2","status":"open","reason":"passes_on_base","runs":[]}]}'
+q="test('doubles', async () => { const m = await import('../../src/add.mjs'); assert.equal(m.double?.(2), 4) })"
+JC="$(jq -nc --arg q "$q" '{claims:[{id:"C1",verdict:"contradicted",quote:$q,why:"x"}]}')"
+JF='{"claims":[{"id":"C1","verdict":"contradicted","quote":"this line is not in the pack at all","why":"x"}]}'
+gh_() { jq -r "$1" <<<"$out" 2>/dev/null; }
+gset "$L1OK" "$B0" ""; out="$(gate ready skipped)"
+[ "$(gh_ '.handoff + "/" + (.ok|tostring)')" = ready/true ] && ok "gate: all verified stays ready" || bad "gate: all verified stays ready ($out)"
+gset '{"ok":false,"contradicted":1,"unverified":0,"claims":[]}' "" ""; out="$(gate ready none)"
+[ "$(gh_ '.handoff + "/" + .draft_reason')" = draft/verifier ] && ok "gate: layer 1 contradiction drafts" || bad "gate: layer 1 contradiction drafts ($out)"
+gset "$L1OK" "" ""; out="$(gate ready none)"
+{ [ "$(gh_ .handoff)" = draft ] && gh_ '.reasons[0]' | grep -q "2a could not run"; } && ok "gate: missing 2a drafts" || bad "gate: missing 2a drafts ($out)"
+gset "$L1OK" "$B1" ""; out="$(gate ready failed)"
+{ [ "$(gh_ .handoff)" = draft ] && gh_ '.reasons[0]' | grep -q "2b could not run"; } && ok "gate: failed judge drafts" || bad "gate: failed judge drafts ($out)"
+gset "$L1OK" "$B1" "$JC"; out="$(gate ready completed)"
+{ [ "$(gh_ '.handoff + "/" + (.contradicted|tostring)')" = draft/1 ] && grep -q "contradicted: \"test('doubles'" "$G/verify-report.md"; } && ok "gate: judge contradiction with real quote drafts" || bad "gate: judge contradiction with real quote drafts ($out)"
+gset "$L1OK" "$B1" "$JF"; out="$(gate ready completed)"
+{ [ "$(gh_ '.handoff + "/" + (.unverified|tostring)')" = ready/1 ] && grep -q "quote not found" "$G/verify-report.md"; } && ok "gate: invented quote is unverified" || bad "gate: invented quote is unverified ($out)"
+gset "$L1OK" "$B0" ""; out="$(gate draft skipped)"
+[ "$(gh_ '.handoff + "/" + .draft_reason')" = draft/review ] && ok "gate: never raises a handoff" || bad "gate: never raises a handoff ($out)"
+gset "$L1OK" "$B1" "$JF"; echo "0000 changed" > "$G/tree-before.txt"; : > "$FAKE_LOG"; out="$(gate ready completed)"
+[ "$(gh_ .handoff)" = stop ] && ok "gate: changed tree stops the run" || bad "gate: changed tree stops the run ($out)"
+( cd "$R" && echo "$(git rev-parse HEAD) $(git status --porcelain | sha256sum | cut -c1-16)" ) > "$G/tree-before.txt"; out="$(gate ready completed)"
+{ [ "$(gh_ .handoff)" = ready ] && jq -e '.handoff == "ready"' "$G/verify-gate.json" >/dev/null 2>&1; } && ok "gate: unchanged tree passes; output saved" || bad "gate: unchanged tree passes; output saved ($out)"
+
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]
