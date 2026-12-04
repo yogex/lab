@@ -1,0 +1,56 @@
+name: {{NAME}}
+
+# Rendered by harness/scripts/ci-render.sh from harness/templates/guard.yml and the project config.
+# Don't edit this file: change the template or the config's `ci` section and re-render.
+#
+# harden-guard: fails when an agent PR changes a protected path (guard.protected).
+# An agent PR has, or ever had, the agent label (guard.agent_label), or its author is a configured agent
+# login (guard.agent_logins, or the repo variable CLAUDEX_AGENT_LOGIN).
+#
+# The guard script and config run from the PR's BASE commit (a separate worktree), so a PR can't edit
+# guard.sh or the config to pass itself. A PR can still edit this file; that is a .github/ change, which
+# should need Code Owner review. No path filter: the check must exist on every PR into these branches so
+# branch protection can require it.
+on:
+  pull_request:
+    branches: {{BRANCHES}}
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+
+concurrency:
+  group: {{NAME}}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  harden-guard:
+    name: harden-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Guard protected paths (script and config from the base commit)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLAUDEX_AGENT_LOGIN: ${{ vars.CLAUDEX_AGENT_LOGIN }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base="$RUNNER_TEMP/base"
+          git worktree add -q --detach "$base" "$BASE_SHA"
+          g='{{DIR}}/harness/scripts/guard.sh'
+          if [ -x "$base/$g" ]; then
+            echo "Running guard.sh from base $BASE_SHA"
+            cd "$base/{{DIR}}"
+          else
+            # Only while the guard isn't on the base branch yet (the PR that adds it).
+            echo "::warning::guard.sh is not on the base branch yet; running the PR's copy (bootstrap only)"
+            cd '{{DIR}}'
+          fi
+          harness/scripts/guard.sh ci "$PR" "$BASE_SHA" "$HEAD_SHA"

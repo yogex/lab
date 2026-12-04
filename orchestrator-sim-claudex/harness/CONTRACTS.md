@@ -27,6 +27,9 @@ These file formats are the harness's interface. A project hook or replacement sc
 | `test_config[]` | Test config files (paths from the project folder), such as the Playwright and Vitest configs and `package.json`. Changes to them after the build count as test edits |
 | `fix_rounds` | Codex fix rounds per check failure. The review has one address round, fixed in `ship.yaml`; `render.sh` refuses a config that still sets `address_rounds` |
 | `gap_thresholds` | When to ask the owner for clearer briefs |
+| `ci.name`, `ci.files{ci,guard,dast}`, `ci.branches[]` | Rendered into the CI workflows by `ci-render.sh`: workflow name prefix (default `claudex-<project folder>`), file names under `.github/workflows/` (default `<name>.yml`, `<name>-guard.yml`, `<name>-dast.yml`), PR base branches (default `base_branch` and `<branch_prefix>**`) |
+| `ci.own_jobs[]`, `ci.node_version`, `ci.env_file`, `ci.artifacts[]`, `ci.product_words[]` | Read by the checks workflow at run time: checks that get a job of their own, Node version (empty: none set up), the env file in `app_dir` holding generated secrets (default `.env`), report paths uploaded as the `reports` artifact, words that must not appear under `harness/` |
+| `ci.dast.url`, `ci.dast.branch_prefix` | DAST workflow: where the started app answers (default `http://localhost:3000`); optional head-branch prefix that also triggers the scan besides the `harden` label |
 | `models` | Model per step: `spec`, `plan`, `review` by tier; `triage`; `build.model`, `build.effort` by tier; `verify.model`, `verify.effort` (the 2b judge) |
 | `verify` | `base_setup[]` (commands run in the base worktree's app folder before 2a), `runners[]` (`{glob, run}`: a one-test command per test path glob, with `{file}`, `{name}`, `{junit}`), `budget_minutes` (2a time per PR) |
 
@@ -37,6 +40,14 @@ These file formats are the harness's interface. A project hook or replacement sc
 `checks.sh` runs every check by default (the engine's local gate). Two environment variables split the checks across CI jobs so that each has its own status:
 - `CLAUDEX_ONLY="a b"` runs only those config checks. It skips the hook, the e2e repeat, the guard and the secret scan, and fails if no name matches.
 - `CLAUDEX_SKIP="a b"` skips those config checks and runs everything else.
+
+## CI workflows: `ci-render.sh`
+
+`harness/templates/ci.yml`, `guard.yml` and `dast.yml` are rendered into the repo's `.github/workflows/` by `ci-render.sh write` (missing files only; `--force` overwrites). `install.sh` runs it. `ci-render.sh check` exits 1 when a workflow differs from its rendering; the checks workflow's harness job runs it, so a hand edit fails CI.
+- Checks (`ci.yml`): a plan job reads the config; one job per `ci.own_jobs` check (`CLAUDEX_ONLY`); the app job runs the rest (`CLAUDEX_SKIP`), scans its output for generated secrets, runs `project/hooks/ci-report.sh` and uploads `ci.artifacts`; the harness job runs the self-test, the product-name check, `ci-render.sh check` and the fixture checks.
+- Guard (`guard.yml`): job `harden-guard`, `guard.sh ci` from the base commit, on every PR into `ci.branches`.
+- DAST (`dast.yml`): job `zap-baseline`, ZAP baseline against `ci.dast.url`, on PRs labelled `harden` (or `ci.dast.branch_prefix`). Report-only.
+Project hooks, all optional except `ci-serve.sh` for DAST, run from the project folder: `project/hooks/ci-setup.sh` (toolchain; gets `CLAUDEX_CI_JOB` = `app`, `dast` or an own-job check name; runs as the runner user), `project/hooks/ci-serve.sh` (build and start the app in the background, then return), `project/hooks/ci-report.sh` (print report totals).
 
 ## Gap file: `<spec>/gaps/G<n>.json`
 
@@ -105,7 +116,7 @@ Ship states: `reviewed` or `changes-requested` (at push), then `merged`, `pr-ope
 ## Guard: `guard.sh`
 
 `guard.sh local [base-ref]`: when `CLAUDEX_AGENT=1` (the build, ship and CI-fix workflows set it for `checks.sh`), fails if `base...HEAD`, uncommitted or untracked files touch `guard.protected`. Otherwise passes with a note. `checks.sh` runs it as the `guard` check.
-`guard.sh ci <pr> <base-sha> <head-sha>`: fails if the PR is agent work (label now or ever, or an agent login) and its diff touches `guard.protected`. Fails closed when GitHub can't be read. CI (`claudex-guard.yml`, `pull_request`) runs the base commit's copy of the script and config in a separate worktree, so a PR can't change the guard it is checked by; a change to the workflow file itself is a `.github/` change for Code Owner review.
+`guard.sh ci <pr> <base-sha> <head-sha>`: fails if the PR is agent work (label now or ever, or an agent login) and its diff touches `guard.protected`. Fails closed when GitHub can't be read. CI (the guard workflow rendered from `templates/guard.yml`, `pull_request`) runs the base commit's copy of the script and config in a separate worktree, so a PR can't change the guard it is checked by; a change to the workflow file itself is a `.github/` change for Code Owner review.
 Output lists every protected file touched. Exit 0 pass, 1 fail, 2 usage.
 
 ## Forge request: `state/forge/<time>-<op>.json`

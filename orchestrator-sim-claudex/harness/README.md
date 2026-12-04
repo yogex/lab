@@ -8,7 +8,7 @@ A product-agnostic build engine: Claude Code orchestrates, Archon runs the workf
 - `vendor/superpowers/`: pinned Superpowers skills (MIT), read by path
 - `fixture/`: a dependency-free project the harness smoke-tests itself against (`CLAUDEX_CONFIG=harness/fixture/claudex.json`)
 - `bootstrap.sh`: installs the tools the harness needs, pinned
-- `install.sh <folder>`: copies the harness into a folder of another git repo and writes the starter files that are missing: `project/claudex.json`, `project/ISSUE_TEMPLATE.md`, `AGENTS.md`, `CLAUDE.md`, `.archon/`, `.gitignore`, a CI workflow at the repo's top level (from `templates/ci.yml`; toolchain setup goes in `project/hooks/ci-setup.sh`), and Spec Kit. Then it renders the workflows. Re-run it to upgrade `harness/`. Tested by installing into an empty scratch repo; F0 has not been run in an installed copy (see DESIGN.md section 11)
+- `install.sh <folder>`: copies the harness into a folder of another git repo and writes the starter files that are missing: `project/claudex.json`, `project/ISSUE_TEMPLATE.md`, `AGENTS.md`, `CLAUDE.md`, `.archon/`, `.gitignore`, the CI workflows at the repo's top level (checks, guard and DAST, rendered by `scripts/ci-render.sh` from `templates/ci.yml`, `guard.yml`, `dast.yml` and the config's `ci` section; project steps go in `project/hooks/ci-setup.sh`, `ci-serve.sh` and `ci-report.sh`, see CONTRACTS.md), and Spec Kit. Then it renders the workflows. Re-run it to upgrade `harness/`. Tested by installing into an empty scratch repo; F0 has not been run in an installed copy (see DESIGN.md section 11)
 
 Needs `git`, `jq`, `python3` and `node` on the machine that runs it.
 

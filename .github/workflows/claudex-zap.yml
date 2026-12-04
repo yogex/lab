@@ -1,24 +1,31 @@
-name: claudex-zap
+name: orchestrator-sim-claudex-dast
 
-# OWASP ZAP baseline (issue #56, W3.3) against a local production build of the app.
-# Runs on HARDEN PRs only: the PR has the `harden` label (set by the engine's forge for HARDEN features),
-# or its head branch is one of the HARDEN pipeline's own branches (claudex-harden-*).
-# Report-only for now: alerts are recorded (job summary, artifact, sha256), not failed on.
-# Part C's V25 turns "no medium or high alert" into a gate.
+# Rendered by harness/scripts/ci-render.sh from harness/templates/dast.yml and the project config.
+# Don't edit this file: change the template or the config's `ci` section and re-render.
+#
+# OWASP ZAP baseline scan of the running app, on HARDEN PRs only: the PR has the `harden` label (the forge
+# sets it for HARDEN features), or its head branch starts with ci.dast.branch_prefix when that is set.
+# project/hooks/ci-setup.sh (CLAUDEX_CI_JOB=dast) installs the toolchain; project/hooks/ci-serve.sh builds
+# the app, starts it in the background and returns. The scan targets ci.dast.url.
+# Report-only: alerts are recorded (job summary, artifact, sha256), not failed on.
 on:
   pull_request:
-    branches: [master, simulation/claudex, 'claudex-harden-**']
+    branches: ['master', 'claudex-harden-**']
     types: [opened, synchronize, reopened, labeled]
     paths:
       - 'orchestrator-sim-claudex/**'
       - '.github/workflows/claudex-zap.yml'
 
 concurrency:
-  group: claudex-zap-${{ github.event.pull_request.number }}
+  group: orchestrator-sim-claudex-dast-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: orchestrator-sim-claudex
 
 jobs:
   zap-baseline:
@@ -26,39 +33,36 @@ jobs:
     if: contains(github.event.pull_request.labels.*.name, 'harden') || startsWith(github.head_ref, 'claudex-harden-')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: orchestrator-sim-claudex/todo-cal
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with: { version: 10.28.0 }
+      - id: cfg
+        run: |
+          c=project/claudex.json
+          echo "node=$(jq -r '.ci.node_version // ""' "$c")" >> "$GITHUB_OUTPUT"
+          echo "url=$(jq -r '.ci.dast.url // "http://localhost:3000"' "$c")" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
-        with: { node-version: '22', cache: pnpm, cache-dependency-path: orchestrator-sim-claudex/todo-cal/pnpm-lock.yaml }
-      - name: Install, migrate, build (production)
+        if: steps.cfg.outputs.node != ''
+        with: { node-version: '${{ steps.cfg.outputs.node }}' }
+      - name: Project toolchain
+        env: { CLAUDEX_CI_JOB: dast }
+        run: if [ -x project/hooks/ci-setup.sh ]; then project/hooks/ci-setup.sh; fi
+      - name: Start the app (project/hooks/ci-serve.sh)
+        env: { URL: '${{ steps.cfg.outputs.url }}' }
         run: |
-          pnpm install --frozen-lockfile
-          printf 'PAYLOAD_SECRET=%s\nDATABASE_URL=file:./data/zap.db\n' "$(openssl rand -hex 32)" > .env
-          mkdir -p data
-          set -a; . ./.env; set +a
-          echo "::add-mask::$PAYLOAD_SECRET"
-          pnpm migrate
-          pnpm build
-      - name: Start the app
-        run: |
-          set -a; . ./.env; set +a
-          nohup pnpm start -p 3000 > "$RUNNER_TEMP/app.log" 2>&1 &
-          for i in $(seq 60); do curl -fs -o /dev/null http://localhost:3000/ && exit 0; sleep 2; done
-          echo "app did not start"; tail -50 "$RUNNER_TEMP/app.log"; exit 1
+          [ -x project/hooks/ci-serve.sh ] || { echo "project/hooks/ci-serve.sh is missing"; exit 1; }
+          project/hooks/ci-serve.sh
+          for i in $(seq 60); do curl -fs -o /dev/null "$URL" && exit 0; sleep 2; done
+          echo "app did not answer at $URL"; exit 1
       - name: ZAP baseline
+        env: { URL: '${{ steps.cfg.outputs.url }}' }
         run: |
           mkdir -p "$RUNNER_TEMP/zap" && chmod 777 "$RUNNER_TEMP/zap"
           docker pull -q ghcr.io/zaproxy/zaproxy:stable
           echo "image: $(docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/zaproxy/zaproxy:stable)"
-          # -I: warnings don't fail the job (report-only until V25). Exit 1 (a FAIL rule) or 3 (ZAP error) still fails.
+          # -I: warnings don't fail the job (report-only). Exit 1 (a FAIL rule) or 3 (ZAP error) still fails.
           docker run --rm --network host -v "$RUNNER_TEMP/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
-            zap-baseline.py -t http://localhost:3000 -J zap-report.json -r zap-report.html -I
-      - name: Alerts and report hash (issue #56 V11)
+            zap-baseline.py -t "$URL" -J zap-report.json -r zap-report.html -I
+      - name: Alerts and report hash
         if: always()
         run: |
           r="$RUNNER_TEMP/zap/zap-report.json"
