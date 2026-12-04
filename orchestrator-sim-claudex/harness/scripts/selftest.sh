@@ -245,4 +245,25 @@ out="$(CLAUDEX_CONFIG="$tmp/tm2.json" "$H/scripts/threat-model.sh" check "$tm")"
 q="$(grep -nE '"[^"]*\$[a-z][a-z0-9-]*\.output' "$H"/archon/templates/*.yaml | grep -vE '^[^:]+:[0-9]+:\s*(when|cancel):' || true)"
 [ -z "$q" ] && ok "templates: no Archon substitution inside double quotes" || bad "templates: no Archon substitution inside double quotes ($q)"
 
+# CI workflows rendered from harness/templates/{ci,guard,dast}.yml (ci-render.sh), in a scratch repo.
+r="$tmp/cirepo"; mkdir -p "$r/proj" && git -C "$r" init -q
+cir() { CLAUDEX_ROOT="$r/proj" "$H/scripts/ci-render.sh" "$@"; }
+w="$r/.github/workflows"
+cir write >/dev/null; rc=$?
+{ [ "$rc" = 0 ] && [ -f "$w/claudex-proj.yml" ] && [ -f "$w/claudex-proj-guard.yml" ] && [ -f "$w/claudex-proj-dast.yml" ]; } \
+  && ok "ci-render: writes three workflows with default names" || bad "ci-render: writes three workflows with default names (rc=$rc)"
+! grep -qE '\{\{[A-Z_]+\}\}' "$w"/*.yml && ok "ci-render: no placeholder left" || bad "ci-render: no placeholder left"
+grep -q "branches: \['simulation/claudex', 'simulation/claudex-\*\*'\]" "$w/claudex-proj-guard.yml" \
+  && grep -q "cd \"\$base/proj\"" "$w/claudex-proj-guard.yml" && ok "ci-render: branches and folder from config" || bad "ci-render: branches and folder from config"
+grep -q "if: contains(github.event.pull_request.labels.\*.name, 'harden')$" "$w/claudex-proj-dast.yml" \
+  && ok "ci-render: DAST on the harden label only by default" || bad "ci-render: DAST on the harden label only by default"
+cir check >/dev/null && ok "ci-render: check passes on a fresh rendering" || bad "ci-render: check passes on a fresh rendering"
+echo "# hand edit" >> "$w/claudex-proj-guard.yml"
+cir write >/dev/null; grep -q "# hand edit" "$w/claudex-proj-guard.yml" && ok "ci-render: write keeps existing files" || bad "ci-render: write keeps existing files"
+cir check >/dev/null; [ $? = 1 ] && ok "ci-render: check fails on a drifted workflow" || bad "ci-render: check fails on a drifted workflow"
+jq '.ci.dast.branch_prefix="sec-" | .ci.files.dast="zap.yml"' "$CLAUDEX_CONFIG" > "$tmp/ci2.json"
+CLAUDEX_CONFIG="$tmp/ci2.json" cir write --force >/dev/null
+{ grep -q "startsWith(github.head_ref, 'sec-')" "$w/zap.yml" && ! grep -q "# hand edit" "$w/claudex-proj-guard.yml"; } \
+  && ok "ci-render: --force, file names and DAST branch prefix from config" || bad "ci-render: --force, file names and DAST branch prefix from config"
+
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

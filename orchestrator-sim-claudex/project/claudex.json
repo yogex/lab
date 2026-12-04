@@ -206,5 +206,32 @@
       "project/**",
       "/.github/**"
     ]
+  },
+  "ci": {
+    "name": "orchestrator-sim-claudex",
+    "files": {
+      "ci": "orchestrator-sim-claudex.yml",
+      "guard": "claudex-guard.yml",
+      "dast": "claudex-zap.yml"
+    },
+    "own_jobs": [
+      "audit",
+      "semgrep"
+    ],
+    "node_version": "22",
+    "env_file": ".env",
+    "artifacts": [
+      "todo-cal/test-results/access-matrix.json"
+    ],
+    "product_words": [
+      "todo",
+      "payload",
+      "todo-cal",
+      "calendar"
+    ],
+    "dast": {
+      "url": "http://localhost:3000",
+      "branch_prefix": "claudex-harden-"
+    }
   }
 }

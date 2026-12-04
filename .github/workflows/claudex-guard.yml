@@ -1,20 +1,23 @@
-name: claudex-guard
+name: orchestrator-sim-claudex-guard
 
-# harden-guard (issue #56, W1): fails when an agent PR changes a protected path.
-# An agent PR has, or ever had, the agent label (guard.agent_label, "bengine"), or its author is the
-# configured agent login (repo variable CLAUDEX_AGENT_LOGIN).
+# Rendered by harness/scripts/ci-render.sh from harness/templates/guard.yml and the project config.
+# Don't edit this file: change the template or the config's `ci` section and re-render.
+#
+# harden-guard: fails when an agent PR changes a protected path (guard.protected).
+# An agent PR has, or ever had, the agent label (guard.agent_label), or its author is a configured agent
+# login (guard.agent_logins, or the repo variable CLAUDEX_AGENT_LOGIN).
 #
 # The guard script and config run from the PR's BASE commit (a separate worktree), so a PR can't edit
-# guard.sh or claudex.json to pass itself. A PR can still edit this file; that is a .github/ change,
-# which CODEOWNERS sends to the owner. Own file, no path filter: the check must exist on every PR so
+# guard.sh or the config to pass itself. A PR can still edit this file; that is a .github/ change, which
+# should need Code Owner review. No path filter: the check must exist on every PR into these branches so
 # branch protection can require it.
 on:
   pull_request:
-    branches: [master, simulation/claudex, 'claudex-harden-**']
+    branches: ['master', 'claudex-harden-**']
     types: [opened, synchronize, reopened, labeled, unlabeled, edited]
 
 concurrency:
-  group: claudex-guard-${{ github.event.pull_request.number }}
+  group: orchestrator-sim-claudex-guard-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
@@ -31,8 +34,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          # persist-credentials: false fails here: checkout's auth cleanup trips on the monorepo's
-          # broken submodule entry (learn-capacitor-next). The token is read-only (permissions above).
       - name: Guard protected paths (script and config from the base commit)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,13 +44,13 @@ jobs:
         run: |
           base="$RUNNER_TEMP/base"
           git worktree add -q --detach "$base" "$BASE_SHA"
-          g=orchestrator-sim-claudex/harness/scripts/guard.sh
+          g='orchestrator-sim-claudex/harness/scripts/guard.sh'
           if [ -x "$base/$g" ]; then
             echo "Running guard.sh from base $BASE_SHA"
             cd "$base/orchestrator-sim-claudex"
           else
             # Only while the guard isn't on the base branch yet (the PR that adds it).
             echo "::warning::guard.sh is not on the base branch yet; running the PR's copy (bootstrap only)"
-            cd orchestrator-sim-claudex
+            cd 'orchestrator-sim-claudex'
           fi
           harness/scripts/guard.sh ci "$PR" "$BASE_SHA" "$HEAD_SHA"

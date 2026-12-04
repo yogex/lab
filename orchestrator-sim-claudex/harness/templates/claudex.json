@@ -173,5 +173,15 @@
       "project/**",
       "/.github/**"
     ]
+  },
+  "ci": {
+    "own_jobs": [],
+    "node_version": "22",
+    "env_file": ".env",
+    "artifacts": [],
+    "product_words": [],
+    "dast": {
+      "url": "http://localhost:3000"
+    }
   }
 }

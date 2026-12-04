@@ -23,13 +23,9 @@ mkdir -p "$dst/project/hooks" "$dst/.archon/workflows"
 [ -e "$dst/.archon/config.yaml" ] || { printf '# Archon project config. Workflows are rendered by harness/scripts/render.sh.\nworktree:\n  initSubmodules: false\n' > "$dst/.archon/config.yaml"; echo "wrote .archon/config.yaml"; }
 [ -e "$dst/.gitignore" ] || { printf '# Rendered by harness/scripts/render.sh from the config; not committed.\n/.archon/workflows/\n# Local state that is not a checkpoint.\n/state/forge/\n' > "$dst/.gitignore"; echo "wrote .gitignore"; }
 
-# CI: the same checks script as local runs, at the repo's top level.
-name="claudex${prefix:+-$(tr '/' '-' <<<"$prefix")}"; ci="$top/.github/workflows/$name.yml"
-if [ ! -e "$ci" ]; then
-  mkdir -p "$(dirname "$ci")"
-  sed -e "s#{{NAME}}#$name#g" -e "s#{{DIR}}#${prefix:-.}#g" -e "s#{{PATHS}}#${prefix:+$prefix/}**#g" \
-    "$src/templates/ci.yml" > "$ci"; echo "wrote ${ci#$top/}"
-fi
+# CI at the repo's top level: checks, guard and DAST workflows rendered from harness/templates/ and the
+# config (only the missing ones; re-render with harness/scripts/ci-render.sh write --force).
+CLAUDEX_ROOT="$dst" "$dst/harness/scripts/ci-render.sh" write
 
 # Spec Kit skills and scripts (the design workflow uses speckit-specify and speckit-clarify).
 [ -d "$dst/.specify" ] || (cd "$dst" && specify init --here --force --integration claude --script sh --non-interactive --ignore-agent-tools) >/dev/null
