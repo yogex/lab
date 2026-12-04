@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
 """Per-feature metrics from Archon's run history (read-only).
 
-Usage: metrics.py [--db PATH] [--since ISO] [--prefix claudex-] > history.json
+Usage: metrics.py [--db PATH] [--since ISO] [--prefix claudex-] [--weekly] [--decisions] > history.json
 Runs are grouped by the brief's first line, "FEATURE <id> ISSUE #<n> TIER <tier>".
 Every number comes from Archon's own records; missing values are null, never estimated.
+
+Each feature has a "verify" block from the ship verifier nodes: 2a outcomes by reason, judge
+calls, drafts caused by the verifier and by the 2b judge, and runs it stopped. --weekly adds
+the same counts per ISO week of the run start. --decisions adds, for features the judge
+turned into drafts, the owner's label decision (forge.sh owner-decision on the branch in
+state/<feature>.json): it measures how often the judge was right, and so whether 2b should
+keep running on every PR.
 """
-import argparse, json, os, re, sqlite3
+import argparse, json, os, re, sqlite3, subprocess
 from collections import defaultdict
 from datetime import datetime, timezone
 
@@ -19,6 +26,8 @@ def main():
     ap.add_argument("--db", default=os.path.expanduser("~/.archon/archon.db"))
     ap.add_argument("--since", default="1970-01-01", help="Archon time format: YYYY-MM-DD HH:MM")
     ap.add_argument("--prefix", default="claudex-")
+    ap.add_argument("--weekly", action="store_true", help="add verifier counts per ISO week")
+    ap.add_argument("--decisions", action="store_true", help="look up owner decisions on judge drafts (needs gh)")
     a = ap.parse_args()
     c = sqlite3.connect(f"file:{a.db}?mode=ro", uri=True)
     runs = c.execute("select id, workflow_name, status, started_at, completed_at, user_message from remote_agent_workflow_runs "
@@ -61,8 +70,11 @@ def main():
                 b = by_model[n["model"]]; b["steps"] += n["completed"]
                 if n["tokens"]: b["input"] += n["tokens"].get("input", 0); b["output"] += n["tokens"].get("output", 0)
                 if n["cost_usd"]: b["cost_usd"] += n["cost_usd"]
+        ver = verify_counts([(r, k, n, out_json(n)) for r, k, n in nodes])
+        if a.decisions and ver["drafts_by_judge"]:
+            ver["owner_decision"] = owner_decision(fid)
         out.append({
-            "id": fid, "issue": f["issue"], "tier": f["tier"],
+            "id": fid, "issue": f["issue"], "tier": f["tier"], "verify": ver,
             "archon_runs": len(rs),
             "steps_run": sum(n["completed"] for r, k, n in nodes),
             "fix_rounds": sum(r["loops"].get("fix", 0) for r in rs) + sum(n["completed"] for r, k, n in nodes if r["workflow"].startswith(a.prefix + "cifix") and k == "fix"),
@@ -76,7 +88,54 @@ def main():
             "by_model": {m: {**v, "cost_usd": round(v["cost_usd"], 2)} for m, v in by_model.items()},
             "runs": [{k: r[k] for k in ("run", "workflow", "status", "started", "completed")} for r in rs],
         })
-    json.dump({"source": a.db, "generated_at": datetime.now(timezone.utc).isoformat(), "features": out}, __import__("sys").stdout, indent=1)
+    res = {"source": a.db, "generated_at": datetime.now(timezone.utc).isoformat(), "features": out}
+    if a.weekly:
+        weeks = defaultdict(list)
+        for fid in feats:
+            for r in feats[fid]["runs"]:
+                if r["started"]:
+                    y, w, _ = ts(r["started"]).isocalendar()
+                    weeks["%d-W%02d" % (y, w)] += [(r, k, n, None) for k, n in r["nodes"].items()]
+        res["weekly"] = []
+        for wk in sorted(weeks):
+            rows = [(r, k, n, (json.loads(n["output"]) if isinstance(n["output"], str) else n["output"]) if n["output"] else None)
+                    for r, k, n, _ in weeks[wk]]
+            c = verify_counts(rows); c["week"] = wk
+            if a.decisions:
+                dec = [f["verify"].get("owner_decision") for f in out if f["verify"].get("owner_decision")
+                       and any(ts(x["started"]).isocalendar()[:2] == tuple(map(int, wk.split("-W"))) for x in f["runs"] if x["started"])]
+                c["owner_accept"] = sum(1 for d in dec if d == "accept"); c["owner_rework"] = sum(1 for d in dec if d == "rework")
+            res["weekly"].append(c)
+    json.dump(res, __import__("sys").stdout, indent=1)
+
+def verify_counts(rows):
+    """Verifier counts from (run, node id, node record, parsed output) rows."""
+    v = {"gate_runs": 0, "base_by_reason": defaultdict(int), "judge_calls": 0,
+         "drafts_by_verifier": 0, "drafts_by_judge": 0, "stops": 0}
+    for r, k, n, o in rows:
+        if k == "verify-base" and isinstance(o, dict):
+            for reason, cnt in (o.get("by_reason") or {}).items(): v["base_by_reason"][reason] += cnt
+        elif k == "verify-judge":
+            v["judge_calls"] += n["completed"]
+        elif k == "verify-gate" and isinstance(o, dict):
+            v["gate_runs"] += 1
+            if o.get("handoff") == "stop": v["stops"] += 1
+            if o.get("handoff") == "draft" and o.get("draft_reason") == "verifier":
+                v["drafts_by_verifier"] += 1
+                if any(str(x).startswith("2b:") for x in o.get("reasons") or []): v["drafts_by_judge"] += 1
+    v["base_by_reason"] = dict(v["base_by_reason"])
+    return v
+
+def owner_decision(fid):
+    """The owner's label decision on the feature's PR, or None if it can't be read."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    root = os.environ.get("CLAUDEX_ROOT") or os.path.dirname(os.path.dirname(here))
+    try:
+        branch = json.load(open(os.path.join(root, "state", fid + ".json")))["branch"]
+        p = subprocess.run([os.path.join(here, "forge.sh"), "owner-decision", branch], capture_output=True, text=True, timeout=60)
+        return json.loads(p.stdout)["decision"] if p.returncode == 0 else None
+    except Exception:
+        return None
 
 if __name__ == "__main__":
     main()

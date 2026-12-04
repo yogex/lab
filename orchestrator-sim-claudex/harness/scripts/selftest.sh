@@ -178,6 +178,112 @@ jq -n '{feature:"F8",state:"merged",branch:"simulation/claudex-f8"}' > "$CLAUDEX
 ( cd "$CLAUDEX_ROOT" && FAKE_API_FAIL=1 "$H/scripts/feature.sh" start F11 simulation/claudex-f8 ) >/dev/null 2>&1; [ $? = 0 ] && ok "feature: non-draft dependency not checked" || bad "feature: non-draft dependency not checked"
 git -C "$CLAUDEX_ROOT" worktree prune 2>/dev/null
 
+# verify-base.sh (Layer 2a): real node:test runs against the base commit of a scratch repo.
+R="$tmp/vb"; mkdir -p "$R/app/src" "$R/app/test/unit"
+jq -n '{version:1,project:"vb",owner:"fixture-owner",base_branch:"main",app_dir:"app",spec_dir:"specs",
+  test_config:[],hooks:{pre_checks:null},checks:[],
+  verify:{base_setup:[],budget_minutes:15,runners:[{glob:"test/unit/*",
+    run:"node --test --test-reporter=junit --test-reporter-destination={junit} --test-name-pattern={name} {file}"}]}}' > "$tmp/vb.json"
+echo 'export function add(a, b) { return a + b }' > "$R/app/src/add.mjs"
+printf "import { test } from 'node:test'\nimport assert from 'node:assert/strict'\nimport { add } from '../../src/add.mjs'\ntest('adds', () => assert.equal(add(1, 2), 3))\n" > "$R/app/test/unit/add.test.mjs"
+( cd "$R" && git init -q -b main && git config user.email t@t && git config user.name t && git add -A && git commit -qm base \
+  && git update-ref refs/remotes/origin/main HEAD ) >/dev/null 2>&1
+printf 'export function add(a, b) { return a + b }\nexport function double(x) { return 2 * x }\n' > "$R/app/src/add.mjs"
+cat >> "$R/app/test/unit/add.test.mjs" <<EOF2
+test('doubles', async () => { const m = await import('../../src/add.mjs'); assert.equal(m.double?.(2), 4) })
+test('flaky one', async () => { const fs = await import('node:fs'); const f = '$tmp/flaky-count'
+  const n = fs.existsSync(f) ? Number(fs.readFileSync(f, 'utf8')) : 0; fs.writeFileSync(f, String(n + 1)); assert.equal(n % 2, 1) })
+test('evil \$(touch $tmp/PWNED)', () => assert.ok(true))
+EOF2
+( cd "$R" && git add -A && git commit -qm head ) >/dev/null 2>&1; vbh="$(git -C "$R" rev-parse HEAD)"
+jq -n --arg t "$tmp" '{verdict:"approve",findings:[],test_edit_rulings:[],cannot_verify:[],ac:[
+  {ac:"A1",status:"met",evidence:"app/test/unit/add.test.mjs \"doubles\""},
+  {ac:"A2",status:"met",evidence:"test/unit/add.test.mjs \"adds\""},
+  {ac:"A3",status:"met",evidence:"test/unit/add.test.mjs \"flaky one\""},
+  {ac:"A4",status:"met",evidence:("test/unit/add.test.mjs \"evil $(touch " + $t + "/PWNED)\"")},
+  {ac:"A5",status:"met",evidence:"test/unit/add.test.mjs \"doubles\""}]}' > "$tmp/vb-rev.json"
+jq -n '{ok:true,claims:(([range(1;5)] | map({kind:"ac",claim:("A"+tostring),status:"verified",reason:""})) + [{kind:"ac",claim:"A5",status:"unverified",reason:""}])}' > "$tmp/vb-l1.json"
+vb() { ( cd "$R" && CLAUDEX_ROOT="$R" CLAUDEX_CONFIG="$1" "$H/scripts/verify-base.sh" "$tmp/vb-rev.json" "$tmp/vb-l1.json" "$vbh" "$tmp/vb-out-$2" 2>&1 ); }
+out="$(vb "$tmp/vb.json" 1)"
+st() { jq -r --arg a "$1" '.claims[] | select(.ac == $a) | .status + "/" + .reason' <<<"$out" 2>/dev/null; }
+[ "$(st A1)" = verified/fails_on_base ] && ok "2a: new test fails on base" || bad "2a: new test fails on base ($(st A1) $out)"
+[ "$(st A2)" = open/passes_on_base ] && ok "2a: old test passes on base" || bad "2a: old test passes on base ($(st A2))"
+[ "$(st A3)" = open/flaky_on_base ] && ok "2a: flaky test stays open" || bad "2a: flaky test stays open ($(st A3))"
+{ [ "$(st A4)" = open/passes_on_base ] && [ ! -e "$tmp/PWNED" ]; } && ok "2a: test name can't run shell" || bad "2a: test name can't run shell ($(st A4); pwned=$([ -e "$tmp/PWNED" ] && echo yes))"
+{ [ -z "$(st A5)" ] && jq -e '.needs_judge=="yes" and .open==3' >/dev/null <<<"$out"; } && ok "2a: only layer 1 verified claims run" || bad "2a: only layer 1 verified claims run"
+[ "$(git -C "$R" worktree list | wc -l)" = 1 ] && ok "2a: scratch worktree removed" || bad "2a: scratch worktree removed ($(git -C "$R" worktree list))"
+jq '.verify.budget_minutes = 0' "$tmp/vb.json" > "$tmp/vb0.json"; out="$(vb "$tmp/vb0.json" 2)"
+[ "$(st A1)" = open/not_runnable ] && ok "2a: budget used up" || bad "2a: budget used up ($(st A1))"
+jq '.verify.base_setup = ["false"]' "$tmp/vb.json" > "$tmp/vbf.json"; out="$(vb "$tmp/vbf.json" 3)"
+{ [ "$(st A1)" = open/not_runnable ] && jq -e '.claims[0].detail|test("base_setup")' >/dev/null <<<"$out"; } && ok "2a: setup failure is not_runnable" || bad "2a: setup failure is not_runnable ($out)"
+echo 'not json' > "$tmp/vb-bad.json"
+( cd "$R" && CLAUDEX_ROOT="$R" CLAUDEX_CONFIG="$tmp/vb.json" "$H/scripts/verify-base.sh" "$tmp/vb-bad.json" "$tmp/vb-l1.json" "$vbh" "$tmp/vb-out-4" ) >/dev/null 2>&1
+[ $? = 1 ] && ok "2a: unreadable review fails" || bad "2a: unreadable review fails"
+
+# judge-pack.sh (2b input), from the 2a run above.
+mkdir -p "$tmp/vbrev"; git -C "$R" diff origin/main...HEAD > "$tmp/vbrev/diff.patch"
+pk="$(cd "$R" && CLAUDEX_ROOT="$R" CLAUDEX_CONFIG="$tmp/vb.json" "$H/scripts/judge-pack.sh" "$tmp/vb-rev.json" "$tmp/vb-out-1/verify-base.json" "$tmp/vbrev" "$vbh" "$tmp/pack.md" 2>&1)"
+{ grep -q "^## C3" "$tmp/pack.md" && ! grep -q "^## C4" "$tmp/pack.md" && grep -q "test('doubles'" "$tmp/pack.md" \
+  && grep -q "Imported by the test: \`app/src/add.mjs\`" "$tmp/pack.md" && grep -q "^+export function double" "$tmp/pack.md" \
+  && ! grep -q "^diff --git a/app/test" "$tmp/pack.md"; } && ok "judge-pack: open claims, test, imports, app diff only" || bad "judge-pack: open claims, test, imports, app diff only ($(head -c 300 <<<"$pk"))"
+
+# verify-gate.sh: artifacts fixtures; run from the scratch repo for the tree check.
+G="$tmp/gate"
+gate() { # handoff, judge-state; prints the gate output
+  ( cd "$R" && CLAUDEX_ROOT="$R" CLAUDEX_CONFIG="$tmp/vb.json" "$H/scripts/verify-gate.sh" "$G" "$1" "$2" 2>/dev/null ); }
+gset() { # layer1 json, 2a json ('' = missing), judge json ('' = missing)
+  rm -rf "$G"; mkdir -p "$G"; printf '%s' "$1" > "$G/verify.json"
+  [ -n "$2" ] && printf '%s' "$2" > "$G/verify-base.json"; [ -n "$3" ] && printf '%s' "$3" > "$G/judge.json"
+  cp "$tmp/pack.md" "$G/judge-pack.md"; }
+L1OK='{"ok":true,"contradicted":0,"unverified":0,"claims":[{"kind":"ac","claim":"A1","status":"verified","reason":""},{"kind":"ac","claim":"A2","status":"verified","reason":""}]}'
+B0='{"ok":true,"open":0,"needs_judge":"no","claims":[{"ac":"A1","status":"verified","reason":"fails_on_base","runs":[]}]}'
+B1='{"ok":true,"open":1,"needs_judge":"yes","claims":[{"ac":"A1","status":"verified","reason":"fails_on_base","runs":[]},{"ac":"A2","status":"open","reason":"passes_on_base","runs":[]}]}'
+q="test('doubles', async () => { const m = await import('../../src/add.mjs'); assert.equal(m.double?.(2), 4) })"
+JC="$(jq -nc --arg q "$q" '{claims:[{id:"C1",verdict:"contradicted",quote:$q,why:"x"}]}')"
+JF='{"claims":[{"id":"C1","verdict":"contradicted","quote":"this line is not in the pack at all","why":"x"}]}'
+gh_() { jq -r "$1" <<<"$out" 2>/dev/null; }
+gset "$L1OK" "$B0" ""; out="$(gate ready skipped)"
+[ "$(gh_ '.handoff + "/" + (.ok|tostring)')" = ready/true ] && ok "gate: all verified stays ready" || bad "gate: all verified stays ready ($out)"
+gset '{"ok":false,"contradicted":1,"unverified":0,"claims":[]}' "" ""; out="$(gate ready none)"
+[ "$(gh_ '.handoff + "/" + .draft_reason')" = draft/verifier ] && ok "gate: layer 1 contradiction drafts" || bad "gate: layer 1 contradiction drafts ($out)"
+gset "$L1OK" "" ""; out="$(gate ready none)"
+{ [ "$(gh_ .handoff)" = draft ] && gh_ '.reasons[0]' | grep -q "2a could not run"; } && ok "gate: missing 2a drafts" || bad "gate: missing 2a drafts ($out)"
+gset "$L1OK" "$B1" ""; out="$(gate ready failed)"
+{ [ "$(gh_ .handoff)" = draft ] && gh_ '.reasons[0]' | grep -q "2b could not run"; } && ok "gate: failed judge drafts" || bad "gate: failed judge drafts ($out)"
+gset "$L1OK" "$B1" "$JC"; out="$(gate ready completed)"
+{ [ "$(gh_ '.handoff + "/" + (.contradicted|tostring)')" = draft/1 ] && grep -q "contradicted: \"test('doubles'" "$G/verify-report.md"; } && ok "gate: judge contradiction with real quote drafts" || bad "gate: judge contradiction with real quote drafts ($out)"
+gset "$L1OK" "$B1" "$JF"; out="$(gate ready completed)"
+{ [ "$(gh_ '.handoff + "/" + (.unverified|tostring)')" = ready/1 ] && grep -q "quote not found" "$G/verify-report.md"; } && ok "gate: invented quote is unverified" || bad "gate: invented quote is unverified ($out)"
+gset "$L1OK" "$B0" ""; out="$(gate draft skipped)"
+[ "$(gh_ '.handoff + "/" + .draft_reason')" = draft/review ] && ok "gate: never raises a handoff" || bad "gate: never raises a handoff ($out)"
+gset "$L1OK" "$B1" "$JF"; echo "0000 changed" > "$G/tree-before.txt"; : > "$FAKE_LOG"; out="$(gate ready completed)"
+[ "$(gh_ .handoff)" = stop ] && ok "gate: changed tree stops the run" || bad "gate: changed tree stops the run ($out)"
+( cd "$R" && echo "$(git rev-parse HEAD) $(git status --porcelain | sha256sum | cut -c1-16)" ) > "$G/tree-before.txt"; out="$(gate ready completed)"
+{ [ "$(gh_ .handoff)" = ready ] && jq -e '.handoff == "ready"' "$G/verify-gate.json" >/dev/null 2>&1; } && ok "gate: unchanged tree passes; output saved" || bad "gate: unchanged tree passes; output saved ($out)"
+
+# metrics.py: verifier counts from a small fake Archon database.
+python3 - "$tmp/archon.db" <<'PY'
+import json, sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+c.execute("create table remote_agent_workflow_runs (id text, workflow_name text, status text, started_at text, completed_at text, user_message text)")
+c.execute("create table remote_agent_workflow_events (id integer primary key, workflow_run_id text, event_type text, data text)")
+def run(rid, feat, day, gate, judged):
+    c.execute("insert into remote_agent_workflow_runs values (?,?,?,?,?,?)", (rid, "claudex-ship-normal", "completed", day + " 10:00", day + " 11:00", "FEATURE %s ISSUE #1 TIER normal\nx" % feat))
+    ev = [("verify-base", {"ok": True, "open": 1, "needs_judge": "yes", "by_reason": {"fails_on_base": 2, "passes_on_base": 1}}), ("verify-gate", gate)]
+    if judged: ev.insert(1, ("verify-judge", {"claims": []}))
+    for node, out in ev:
+        c.execute("insert into remote_agent_workflow_events (workflow_run_id, event_type, data) values (?,?,?)",
+                  (rid, "node_completed", json.dumps({"node": {"id": node}, "node_output": json.dumps(out)})))
+run("r1", "F20", "2026-12-01", {"handoff": "draft", "draft_reason": "verifier", "reasons": ["2b: 1 claim(s) contradicted"]}, True)
+run("r2", "F21", "2026-12-09", {"handoff": "ready", "draft_reason": "", "reasons": []}, False)
+c.commit()
+PY
+jq -n '{feature:"F20",state:"pr-draft",branch:"simulation/claudex-f20"}' > "$CLAUDEX_ROOT/state/F20.json"
+out="$(FAKE_LABELS="owner:rework" FAKE_EVENTS='owner:rework\tfixture-owner\n' python3 "$H/scripts/metrics.py" --db "$tmp/archon.db" --weekly --decisions 2>&1)"
+{ jq -e '.features[] | select(.id=="F20") | .verify | .drafts_by_judge==1 and .judge_calls==1 and .base_by_reason.passes_on_base==1 and .owner_decision=="rework"' >/dev/null <<<"$out" \
+  && jq -e '[.weekly[].week] == ["2026-W49","2026-W50"] and .weekly[0].owner_rework==1 and .weekly[1].drafts_by_verifier==0' >/dev/null <<<"$out"; } \
+  && ok "metrics: verifier counts, weekly, owner decisions" || bad "metrics: verifier counts, weekly, owner decisions ($(head -c 400 <<<"$out"))"
+
 # Guard (W1): an agent change to a protected path fails; the agent is known by label (ever), login or CLAUDEX_AGENT=1.
 g="$tmp/g"; mkdir -p "$g/proj/src" "$g/proj/harness" "$g/proj/tests/acceptance" "$g/.github"
 ( cd "$g" && git init -q && git config user.email t@t && git config user.name t && echo a > proj/src/a && echo h > proj/harness/h \
@@ -213,5 +319,13 @@ grep -q "token=bot-xyz create" "$FAKE_LOG" && ok "forge: bot token used when con
 { [ "$rc" = 4 ] && ! grep -q "merged" "$FAKE_LOG"; } && ok "forge: no bot, harden PR: merge refused" || bad "forge: no bot, harden PR: merge refused (rc=$rc)"
 out="$(FAKE_AUTH=1 "$H/scripts/forge.sh" pr-create b base t /dev/null)"; f="$(jq -r .request <<<"$out" 2>/dev/null)"
 jq -e '.agent_label=="bengine"' "$f" >/dev/null 2>&1 && ok "forge: offline PR request carries the agent label" || bad "forge: offline PR request carries the agent label"
+
+# render.sh refuses a config that leaves a template value unset.
+mkdir -p "$tmp/rr"; jq 'del(.models.verify)' "$H/fixture/claudex.json" > "$tmp/rr/c.json"
+out="$(CLAUDEX_ROOT="$tmp/rr" CLAUDEX_CONFIG="$tmp/rr/c.json" "$H/scripts/render.sh" 2>&1)"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "models.verify.model" <<<"$out" && ! ls "$tmp/rr/.archon/workflows"/claudex-* >/dev/null 2>&1; } \
+  && ok "render: missing model fails" || bad "render: missing model fails (rc=$rc $out)"
+out="$(CLAUDEX_ROOT="$tmp/rr" CLAUDEX_CONFIG="$H/fixture/claudex.json" "$H/scripts/render.sh" 2>&1)"; rc=$?
+{ [ "$rc" = 0 ] && ! grep -rqE '(model|effort): *null' "$tmp/rr/.archon/workflows"; } && ok "render: fixture config renders" || bad "render: fixture config renders (rc=$rc $out)"
 
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

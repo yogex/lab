@@ -25,7 +25,8 @@ These file formats are the harness's interface. A project hook or replacement sc
 | `test_config[]` | Test config files (paths from the project folder), such as the Playwright and Vitest configs and `package.json`. Changes to them after the build count as test edits |
 | `fix_rounds` | Codex fix rounds per check failure. The review has one address round, fixed in `ship.yaml`; `render.sh` refuses a config that still sets `address_rounds` |
 | `gap_thresholds` | When to ask the owner for clearer briefs |
-| `models` | Model per step: `spec`, `plan`, `review` by tier; `triage`; `build.model`, `build.effort` by tier |
+| `models` | Model per step: `spec`, `plan`, `review` by tier; `triage`; `build.model`, `build.effort` by tier; `verify.model`, `verify.effort` (the 2b judge) |
+| `verify` | `base_setup[]` (commands run in the base worktree's app folder before 2a), `runners[]` (`{glob, run}`: a one-test command per test path glob, with `{file}`, `{name}`, `{junit}`), `budget_minutes` (2a time per PR) |
 
 ## `checks.json`
 
@@ -43,11 +44,28 @@ One line per decision: `- <decision> (<log id>, <gap id>)`. Wins over `spec.md` 
 
 `{"verdict": "approve"|"changes_requested", "ac": [{"ac","status": "met"|"partial"|"missing","evidence"}], "findings": [{"severity": "critical"|"important"|"minor","file","issue"}], "test_edit_rulings": [{"file","ruling": "accept"|"reject","why"}], "cannot_verify": [str]}`
 
-## Verifier: `verify-claims.sh` and the verify node
+## Verifier
 
-`verify-claims.sh <review-dir> <review.json> <reviewed-head>` prints `{"ok": bool, "contradicted": int, "unverified": int, "claims": [{"kind": "ac"|"test_edit", "claim", "status": "verified"|"unverified"|"contradicted", "reason"}]}`. No model runs. For each criterion the review marked `met`: the evidence must cite a file path, every cited path must exist at the reviewed head, and every "double-quoted" name must appear in a cited test file. Every file in `fix-test-edits.txt` must have a ruling, and every ruling must name a listed file. `ok` is false when any claim is contradicted. It exits 1 when an input is missing or unreadable.
+After the review, `ship.yaml` checks the reviewer's claims in three layers, then `verify-gate.sh` sets the handoff. The gate can only lower it (`ready` → `draft`, or → `stop`), never raise it.
 
-The verify node runs it after the verdict and outputs `{"handoff", "draft_reason": ""|"review"|"verifier", "ok", "contradicted", "unverified", "error"?}`. It can only lower the handoff: `ready` becomes `draft` when a claim is contradicted or the script can't run (fail closed). A draft, in either tier, opens as a draft PR, skips the merge gate and records `pr-draft`. Unverified and contradicted claims are listed in the PR body.
+```
+verdict → verify-claims (L1) → verify-base (2a) → judge-pack → verify-judge (2b) → verify-gate
+```
+
+**Layer 1, `verify-claims.sh <review-dir> <review.json> <reviewed-head>`** (no model) prints `{"ok": bool, "contradicted": int, "unverified": int, "claims": [{"kind": "ac"|"test_edit", "claim", "status": "verified"|"unverified"|"contradicted", "reason"}]}`. For each criterion the review marked `met`: the evidence must cite a file path, every cited path must exist at the reviewed head, and every "double-quoted" name must appear in a cited test file. Every file in `fix-test-edits.txt` must have a ruling, and every ruling must name a listed file. It exits 1 when an input is unreadable.
+
+**2a, `verify-base.sh <review.json> <verify-claims.json> <reviewed-head> <out-dir>`** (no model) runs each test cited for a criterion Layer 1 verified against the code before the change: a scratch worktree at the merge base of `origin/<base_branch>` and the head, with every changed test file and `test_config[]` file copied from the head. It runs `hooks.pre_checks`, then `verify.base_setup`, then the `verify.runners[]` command whose glob matches the test path (from the app folder), and reads per-test results from JUnit XML. A test that fails there twice depends on the change. Prints `{"ok", "open": int, "needs_judge": "yes"|"no", "claims": [{"ac", "status": "verified"|"open", "reason", "detail"?, "runs": [{"file","name","first","second","log"}]}]}`, with `reason` one of `fails_on_base`, `passes_on_base`, `mixed_on_base`, `flaky_on_base`, `not_runnable`. Runner placeholders: `{file}`, `{name}` (the regex-escaped cited test name; the option carrying `{name}` is dropped when there is none) and `{junit}`. Test names come from model output, so values never enter the command text: each placeholder becomes `"$VB_FILE"`, `"$VB_NAME"` or `"$VB_JUNIT"` and the values are passed in the environment. Stops starting runs after `verify.budget_minutes`. Exits 1 only when an input is unreadable.
+
+**2b, `verify-judge`** (Codex; `models.verify.model` and `.effort`) runs only when 2a left claims open. Its only input is `judge-pack.sh`'s pack: per open claim, the criterion, the evidence, the 2a result and log tail, the cited test file and its local imports (one level, 20 KB each), then the app diff without test files (60 KB). It answers per claim `verified`, `overstated`, `contradicted` or `unverified`, each with a `quote` copied from the pack. It is not a loop node, because Archon ignores `effort` on loop nodes.
+
+**Gate, `verify-gate.sh <artifacts-dir> <verdict-handoff> <judge-state>`** prints and saves (`verify-gate.json`) `{"handoff", "draft_reason": ""|"review"|"verifier", "ok", "contradicted", "unverified", "reasons": [str]}`, and writes `verify-report.md` (the PR body table: claim × Layer 1 / 2a / 2b with the judge's quote).
+
+- `draft`: Layer 1 contradicted or couldn't run; 2a couldn't run; 2b was needed and didn't complete or its output was unreadable; 2b called a claim `contradicted` with a quote found in the pack (fail closed throughout).
+- A 2b verdict whose quote isn't in the pack becomes `unverified`, so an invented quote decides nothing.
+- `stop`: HEAD or `git status --porcelain` changed while 2b ran. Archon runs Codex nodes with full access and ignores `allowed_tools` on them, so this is the guard. Nothing is pushed and the owner gets a nudge.
+- `overstated` and `unverified` claims are listed in the PR body only.
+
+A draft, in either tier, opens as a draft PR, skips the merge gate and records `pr-draft` (see Owner decision). The judge's output is read from Archon's outcomes file, never substituted into a shell script.
 
 ## Owner decision
 
@@ -94,7 +112,7 @@ Writes the reviewer's input and `head.txt` (`Reviewed head: <sha>`, `Test edits 
 
 ## Ship verdict (verdict node output)
 
-`{"from","pass","handoff": "ready"|"draft"|"stop","reviewed_head","harden_test_edits": [str],"error"?}`. `ready`: approved. `draft`: HARDEN and not approved; the PR opens as a draft with the findings and rejected test edits in its body. `stop`: not approved without HARDEN, or no completed review or an incomplete pack; the run is cancelled and nothing is pushed. The verify node can still turn `ready` into `draft` (see Verifier). The push node fails if anything but `state/` changed between the reviewed head and the pushed head.
+`{"from","pass","handoff": "ready"|"draft"|"stop","reviewed_head","harden_test_edits": [str],"error"?}`. `ready`: approved. `draft`: HARDEN and not approved; the PR opens as a draft with the findings and rejected test edits in its body. `stop`: not approved without HARDEN, or no completed review or an incomplete pack; the run is cancelled and nothing is pushed. The verify gate can still turn `ready` into `draft`, or stop the run (see Verifier). The push node fails if anything but `state/` changed between the reviewed head and the pushed head.
 
 ## Brief
 
