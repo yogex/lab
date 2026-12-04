@@ -1,0 +1,23 @@
+FAIL threat-model text for HARDEN (rc=0 out={"feature":"F9","issue":1,"tier":"high","harden":true,"harden_why"
+FAIL no threat-model text otherwise (rc=0 out={"feature":"F9","issue":1,"tier":"normal","harden":false,"harden
+FAIL merge refuses a tests-first PR (rc=0)
+FAIL tests-first: unchanged owner-merged tests pass in the build PR (rc=1 guard: FAIL: agent change (label ben
+FAIL tests-first: a tests-only tests-first PR passes (rc=1 guard: FAIL: agent change (label bengine) touches p
+FAIL tests-first: a tests-first PR touching other files fails (rc=1 guard: FAIL: agent change (label bengine) 
+FAIL tests-first local: recorded owner merge allows the unchanged tests (rc=1 guard: FAIL: agent change (CLAUD
+FAIL tests-first: check refuses non-test files (rc=127 harness/scripts/selftest.sh: line 176: /home/user/lab/o
+FAIL tests-first: check passes test files only (harness/scripts/selftest.sh: line 176: /home/user/lab/orchestr
+FAIL tests-first: gate refuses before the PR exists (rc=127 harness/scripts/selftest.sh: line 176: /home/user/
+FAIL tests-first: open pushes the tests branch and opens a PR into the feature branch (rc=127 harness/scripts/
+FAIL tests-first: gate refuses an unmerged PR (rc=127 harness/scripts/selftest.sh: line 176: /home/user/lab/or
+FAIL tests-first: gate refuses when the merge isn't in the branch (rc=127 harness/scripts/selftest.sh: line 17
+FAIL tests-first: gate refuses a PR the agent merged (rc=127 harness/scripts/selftest.sh: line 176: /home/user
+FAIL tests-first: gate passes after the owner's merge and pulls it in (rc=127 harness/scripts/selftest.sh: lin
+FAIL tests-first: gate doesn't apply to non-HARDEN features (rc=127 harness/scripts/selftest.sh: line 176: /ho
+FAIL threat model: valid file counted (rc=127 )
+FAIL threat model: missing actor fails
+FAIL threat model: missing entry point fails
+FAIL threat model: unmapped abuse case fails
+FAIL threat model: missing file fails
+FAIL threat model: entry points come from config (rc=127 )
+selftest: 65 passed, 22 failed

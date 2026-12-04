@@ -36,6 +36,8 @@ expect "state refuses normal tier"       'FEATURE F7 ISSUE #1 TIER normal\nshort
 expect "bad first line"                'FEATURE F9 TIER high\n'                                             '.error=="bad brief first line"' 1
 expect "postbuild exposed (empty)"     'FEATURE F9 ISSUE #1 TIER high\nx\n'                                 '.postbuild==""' 0
 expect "review text names the gate"    'FEATURE F9 ISSUE #1 TIER high HARDEN\nx\n'                          '.harden_review|test("fix-test-edits")' 0
+expect "threat-model text for HARDEN"    'FEATURE F9 ISSUE #1 TIER high HARDEN\nx\n'                          '.harden_threat|test("threat-model.md")' 0
+expect "no threat-model text otherwise" 'FEATURE F9 ISSUE #1 TIER normal\nx\n'                               '.harden_threat==""' 0
 
 # checkpoint.sh keeps harden; review-pack.sh lists test config edits. Needs a git repo.
 ( cd "$CLAUDEX_ROOT" && git init -q && git config user.email t@t && git config user.name t \
@@ -81,25 +83,28 @@ mkdir -p "$tmp/bin"; cat > "$tmp/bin/gh" <<'EOF'
 case "$1 $2" in
   "auth status") exit "${FAKE_AUTH:-0}" ;;
   "pr view") [ -n "${FAKE_VIEW_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }
-    case "$*" in *isDraft*) [ -n "${FAKE_PR:-}" ] || exit 1; echo "$FAKE_PR ${FAKE_ISDRAFT:-false}" ;;
+    case "$*" in *mergedAt*) [ -n "${FAKE_MERGED:-}" ] || exit 1; echo "$FAKE_MERGED" ;; *isDraft*) [ -n "${FAKE_PR:-}" ] || exit 1; echo "$FAKE_PR ${FAKE_ISDRAFT:-false}" ;;
       *"json number"*) echo "${FAKE_PR:-12}" ;; *"json comments"*) printf '%b' "${FAKE_COMMENTS:-}" ;;
       *"json url"*) echo "https://github.com/o/r/pull/12" ;; *) printf '%s\n' ${FAKE_LABELS:-} ;; esac ;;
   "api user") echo "${FAKE_ME:-claudex-bot}" ;;
   "api "*) [ -n "${FAKE_API_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }
     # Guard tests set FAKE_ISSUE and read JSON; owner-decision tests read FAKE_EVENTS lines.
-    if [ -n "${FAKE_ISSUE:-}" ]; then case "$2" in *events*page=1) echo "${FAKE_EVENTS:-[]}" ;; *events*) echo '[]' ;; *) echo "${FAKE_ISSUE:-{\}}" ;; esac; else printf '%b' "${FAKE_EVENTS:-}"; fi ;;
+    case "$2" in *'pulls?'*) echo "${FAKE_PULLS:-[]}" ;; */pulls/77) echo "${FAKE_TF:-{\}}" ;;
+      *) if [ -n "${FAKE_ISSUE:-}" ]; then case "$2" in *events*page=1) echo "${FAKE_EVENTS:-[]}" ;; *events*) echo '[]' ;; *) echo "${FAKE_ISSUE}" ;; esac; else printf '%b' "${FAKE_EVENTS:-}"; fi ;; esac ;;
   "pr comment") echo "comment $*" >> "$FAKE_LOG" ;;
   "pr edit") echo "edit $*" >> "$FAKE_LOG" ;;
   "pr ready") echo "ready $*" >> "$FAKE_LOG" ;;
   "pr merge") echo "merged $3" >> "$FAKE_LOG" ;;
   "label create") echo "label $3" >> "$FAKE_LOG" ;;
-  "pr create") echo "${GH_TOKEN:+token=$GH_TOKEN }create $*" >> "$FAKE_LOG" ;;
+  "pr create") echo "${GH_TOKEN:+token=$GH_TOKEN }create $*" >> "$FAKE_LOG"; echo "https://github.com/o/r/pull/88" ;;
 esac
 EOF
 unset GH_TOKEN GITHUB_TOKEN CLAUDEX_BOT_TOKEN CLAUDEX_AGENT CLAUDEX_AGENT_LOGIN; export GITHUB_REPOSITORY=o/r
 chmod +x "$tmp/bin/gh"; export PATH="$tmp/bin:$PATH" FAKE_LOG="$tmp/gh.log"; : > "$FAKE_LOG"
 FAKE_LABELS="harden other" "$H/scripts/forge.sh" merge 7 2>/dev/null; rc=$?
 { [ "$rc" = 4 ] && ! grep -q "merged 7" "$FAKE_LOG"; } && ok "merge refuses a harden PR" || bad "merge refuses a harden PR (rc=$rc)"
+FAKE_LABELS="tests-first" "$H/scripts/forge.sh" merge 5 2>/dev/null; rc=$?
+{ [ "$rc" = 4 ] && ! grep -q "merged 5" "$FAKE_LOG"; } && ok "merge refuses a tests-first PR" || bad "merge refuses a tests-first PR (rc=$rc)"
 FAKE_VIEW_FAIL=1 "$H/scripts/forge.sh" merge 6 2>/dev/null; rc=$?
 { [ "$rc" = 4 ] && ! grep -q "merged 6" "$FAKE_LOG"; } && ok "merge refuses when labels can't be read" || bad "merge refuses when labels can't be read (rc=$rc)"
 FAKE_LABELS="other" "$H/scripts/forge.sh" merge 8 >/dev/null 2>&1; rc=$?
@@ -310,6 +315,65 @@ out="$(FAKE_EVENTS='[]' FAKE_ISSUE='{"labels":[],"user":{"login":"owner"}}' gd c
 out="$(FAKE_API_FAIL=1 gd ci 5 "$gh0" "$gh1")"; rc=$?
 [ "$rc" = 1 ] && ok "guard: fails closed when GitHub can't be read" || bad "guard: fails closed when GitHub can't be read (rc=$rc $out)"
 
+# Tests-first (W4): an owner-merged tests-first PR's files may ride in the build PR unchanged.
+( cd "$g" && git checkout -q -B tfx gbase && echo abuse >> proj/tests/acceptance/t && git add -A && git commit -qm tests-first ) >/dev/null 2>&1
+tsha="$(cd "$g" && git rev-parse tfx)"
+( cd "$g" && git checkout -q -B featx tfx && echo built >> proj/src/a && git add -A && git commit -qm build ) >/dev/null 2>&1
+fsha="$(cd "$g" && git rev-parse featx)"; g0="$(cd "$g" && git rev-parse gbase)"
+TFP='[{"number":77,"merged_at":"2026-12-04T00:00:00Z","labels":[{"name":"tests-first"}]}]'
+BUILD='{"labels":[{"name":"bengine"}],"user":{"login":"owner"},"head":{"ref":"featx"}}'
+out="$(FAKE_ISSUE="$BUILD" FAKE_PULLS="$TFP" FAKE_TF="{\"merged_by\":{\"login\":\"owner\"},\"merge_commit_sha\":\"$tsha\"}" gd ci 5 "$g0" "$fsha")"; rc=$?
+{ [ "$rc" = 0 ] && grep -q "allowed, identical" <<<"$out"; } && ok "tests-first: unchanged owner-merged tests pass in the build PR" || bad "tests-first: unchanged owner-merged tests pass in the build PR (rc=$rc $out)"
+( cd "$g" && git checkout -q featx && echo weakened >> proj/tests/acceptance/t && git commit -qam weaken ) >/dev/null 2>&1; wsha="$(cd "$g" && git rev-parse HEAD)"
+out="$(FAKE_ISSUE="$BUILD" FAKE_PULLS="$TFP" FAKE_TF="{\"merged_by\":{\"login\":\"owner\"},\"merge_commit_sha\":\"$tsha\"}" gd ci 5 "$g0" "$wsha")"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "proj/tests/acceptance/t" <<<"$out"; } && ok "tests-first: a changed test fails the build PR" || bad "tests-first: a changed test fails the build PR (rc=$rc $out)"
+out="$(CLAUDEX_AGENT_LOGIN=botty FAKE_ISSUE="$BUILD" FAKE_PULLS="$TFP" FAKE_TF="{\"merged_by\":{\"login\":\"botty\"},\"merge_commit_sha\":\"$tsha\"}" gd ci 5 "$g0" "$fsha")"; rc=$?
+[ "$rc" = 1 ] && ok "tests-first: a PR merged by the agent doesn't count" || bad "tests-first: a PR merged by the agent doesn't count (rc=$rc $out)"
+TFPR='{"labels":[{"name":"tests-first"},{"name":"bengine"}],"user":{"login":"owner"},"head":{"ref":"tfx"}}'
+out="$(FAKE_ISSUE="$TFPR" gd ci 6 "$g0" "$tsha")"; rc=$?
+[ "$rc" = 0 ] && ok "tests-first: a tests-only tests-first PR passes" || bad "tests-first: a tests-only tests-first PR passes (rc=$rc $out)"
+out="$(FAKE_ISSUE="$TFPR" gd ci 6 "$g0" "$fsha")"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "proj/src/a" <<<"$out"; } && ok "tests-first: a tests-first PR touching other files fails" || bad "tests-first: a tests-first PR touching other files fails (rc=$rc $out)"
+( cd "$g" && git checkout -q featx && git reset -q --hard "$fsha" ) >/dev/null 2>&1; mkdir -p "$g/proj/state"
+out="$(CLAUDEX_AGENT=1 gd local gbase)"; rc=$?
+[ "$rc" = 1 ] && ok "tests-first local: without a recorded merge the tests fail" || bad "tests-first local: without a recorded merge the tests fail (rc=$rc $out)"
+echo "{\"tests_first\":{\"merge_sha\":\"$tsha\"}}" > "$g/proj/state/FX.json"
+out="$(CLAUDEX_AGENT=1 gd local gbase)"; rc=$?
+[ "$rc" = 0 ] && ok "tests-first local: recorded owner merge allows the unchanged tests" || bad "tests-first local: recorded owner merge allows the unchanged tests (rc=$rc $out)"
+echo edit >> "$g/proj/tests/acceptance/t"; out="$(CLAUDEX_AGENT=1 gd local gbase)"; rc=$?; ( cd "$g" && git checkout -q -- proj/tests/acceptance/t )
+[ "$rc" = 1 ] && ok "tests-first local: an uncommitted edit to a merged test fails" || bad "tests-first local: an uncommitted edit to a merged test fails (rc=$rc $out)"
+rm -rf "$g/proj/state"
+
+# tests-first.sh (W4): check, open (branch + PR into the feature branch), gate (owner merge in the branch).
+o="$tmp/origin.git"; t="$tmp/tf"; git init -q --bare "$o"
+( git clone -q "$o" "$t" && cd "$t" && git config user.email t@t && git config user.name t && mkdir -p proj/src proj/tests/acceptance \
+  && echo a > proj/src/a && git add -A && git commit -qm base && git checkout -q -b feat-f7 && git push -q -u origin feat-f7 ) >/dev/null 2>&1
+tf() { ( cd "$t/proj" && CLAUDEX_ROOT="$t/proj" "$H/scripts/tests-first.sh" "$@" ) 2>&1; }
+mkdir -p "$t/proj/state"; echo '{"feature":"F7","harden":true}' > "$t/proj/state/F7.json"
+echo abuse > "$t/proj/tests/acceptance/f7.spec"; echo x > "$t/proj/src/x"
+out="$(tf check)"; rc=$?; { [ "$rc" = 1 ] && grep -q "proj/src/x" <<<"$out"; } && ok "tests-first: check refuses non-test files" || bad "tests-first: check refuses non-test files (rc=$rc $out)"
+rm "$t/proj/src/x"; out="$(tf check)"; [ $? = 0 ] && ok "tests-first: check passes test files only" || bad "tests-first: check passes test files only ($out)"
+out="$(tf gate F7)"; rc=$?; { [ "$rc" = 1 ] && grep -q "no tests-first PR recorded" <<<"$out"; } && ok "tests-first: gate refuses before the PR exists" || bad "tests-first: gate refuses before the PR exists (rc=$rc $out)"
+: > "$FAKE_LOG"; out="$(tf open F7)"; rc=$?
+{ [ "$rc" = 0 ] && grep -q "create.*--base feat-f7.*--label tests-first" "$FAKE_LOG" && git -C "$o" rev-parse -q --verify feat-f7-tests >/dev/null \
+  && [ "$(git -C "$t" rev-parse --abbrev-ref HEAD)" = feat-f7 ] && [ ! -e "$t/proj/tests/acceptance/f7.spec" ] \
+  && jq -e '.tests_first.pr=="88" and .tests_first.base=="feat-f7"' "$t/proj/state/F7.json" >/dev/null; } \
+  && ok "tests-first: open pushes the tests branch and opens a PR into the feature branch" || bad "tests-first: open pushes the tests branch and opens a PR into the feature branch (rc=$rc $out; $(cat "$FAKE_LOG"))"
+out="$(tf gate F7)"; rc=$?; { [ "$rc" = 1 ] && grep -q "not merged" <<<"$out"; } && ok "tests-first: gate refuses an unmerged PR" || bad "tests-first: gate refuses an unmerged PR (rc=$rc $out)"
+tsha="$(git -C "$o" rev-parse feat-f7-tests)"
+out="$(FAKE_MERGED="{\"mergedAt\":\"x\",\"mergeCommit\":{\"oid\":\"$tsha\"},\"mergedBy\":{\"login\":\"owner\"},\"baseRefName\":\"feat-f7\"}" tf gate F7)"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "is not in feat-f7" <<<"$out"; } && ok "tests-first: gate refuses when the merge isn't in the branch" || bad "tests-first: gate refuses when the merge isn't in the branch (rc=$rc $out)"
+( cd "$tmp" && git clone -q "$o" own && cd own && git config user.email o@o && git config user.name o && git checkout -q feat-f7 \
+  && git merge -q --no-ff -m "Merge tests-first" origin/feat-f7-tests && git push -q origin feat-f7 ) >/dev/null 2>&1
+msha="$(git -C "$o" rev-parse feat-f7)"; M="{\"mergedAt\":\"x\",\"mergeCommit\":{\"oid\":\"$msha\"},\"mergedBy\":{\"login\":\"%s\"},\"baseRefName\":\"feat-f7\"}"
+out="$(CLAUDEX_AGENT_LOGIN=botty FAKE_MERGED="$(printf "$M" botty)" tf gate F7)"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "merged by 'botty'" <<<"$out"; } && ok "tests-first: gate refuses a PR the agent merged" || bad "tests-first: gate refuses a PR the agent merged (rc=$rc $out)"
+out="$(FAKE_MERGED="$(printf "$M" owner)" tf gate F7)"; rc=$?
+{ [ "$rc" = 0 ] && [ -e "$t/proj/tests/acceptance/f7.spec" ] && jq -e --arg s "$msha" '.tests_first.merge_sha==$s' "$t/proj/state/F7.json" >/dev/null; } \
+  && ok "tests-first: gate passes after the owner's merge and pulls it in" || bad "tests-first: gate passes after the owner's merge and pulls it in (rc=$rc $out)"
+echo '{"feature":"F8"}' > "$t/proj/state/F8.json"; out="$(tf gate F8)"; rc=$?
+{ [ "$rc" = 0 ] && grep -q '"required":false' <<<"$out"; } && ok "tests-first: gate doesn't apply to non-HARDEN features" || bad "tests-first: gate doesn't apply to non-HARDEN features (rc=$rc $out)"
+
 # Forge identity (W1.4, V4): agent label on every PR; bot token used when configured.
 : > "$FAKE_LOG"; "$H/scripts/forge.sh" pr-create b base "t" /dev/null >/dev/null 2>&1
 grep -q "create.*--label bengine" "$FAKE_LOG" && ok "forge: pr-create adds the agent label" || bad "forge: pr-create adds the agent label ($(tr '\n' ';' < "$FAKE_LOG"))"
@@ -339,5 +403,26 @@ out="$(CLAUDEX_ONLY=nosuch ck)"; rc=$?
 out="$(CLAUDEX_SKIP=red ck)"
 { grep -q "red .*skipped" <<<"$out" && ! jq -e '.checks|map(.check)|index("red")' "$tmp/ck/out/checks.json" >/dev/null && jq -e '.checks|map(.check)|index("also")' "$tmp/ck/out/checks.json" >/dev/null; } && ok "checks: CLAUDEX_SKIP skips only the named check" || bad "checks: CLAUDEX_SKIP skips only the named check ($out)"
 out="$(ck)"; jq -e '.checks|map(.check)|index("red")' "$tmp/ck/out/checks.json" >/dev/null && ok "checks: no env runs every check" || bad "checks: no env runs every check ($out)"
+
+# threat-model.sh (W4): structure, actors, entry points, every abuse case mapped to an H item.
+tm="$tmp/tm.md"; printf '%s\n' '# Threat model: F9' '## Assets' '- records' '## Actors' '- other user, signed-out caller, stolen session, cross-site page, admin' \
+  '## Entry points' '- REST, GraphQL, admin panel, uploads (not present), exports (not present)' '## Abuse cases' '| ID | Case | H |' '|---|---|---|' \
+  '| A1 | read by id as other user | H1 |' '| A2 | same over GraphQL | H1, H10 |' > "$tm"
+jq '.harden.threat_model={actors:["other user","signed-out caller","stolen session","cross-site page","admin"],entry_points:["REST","GraphQL","admin panel","uploads","exports"]}' "$CLAUDEX_CONFIG" > "$tmp/tm.json"
+tmc() { CLAUDEX_CONFIG="$tmp/tm.json" "$H/scripts/threat-model.sh" check "$1"; }
+out="$(tmc "$tm")"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.abuse_cases==2 and .mapped==2 and .h_items==["H1","H10"]' <<<"$out" >/dev/null; } && ok "threat model: valid file counted" || bad "threat model: valid file counted (rc=$rc $out)"
+sed 's/stolen session, //' "$tm" > "$tm.a"; tmc "$tm.a" >/dev/null; [ $? = 1 ] && ok "threat model: missing actor fails" || bad "threat model: missing actor fails"
+sed 's/GraphQL, //' "$tm" > "$tm.e"; tmc "$tm.e" >/dev/null; [ $? = 1 ] && ok "threat model: missing entry point fails" || bad "threat model: missing entry point fails"
+sed 's/| A1 | read by id as other user | H1 |/| A1 | read by id as other user | - |/' "$tm" > "$tm.h"; tmc "$tm.h" >/dev/null; [ $? = 1 ] && ok "threat model: unmapped abuse case fails" || bad "threat model: unmapped abuse case fails"
+tmc "$tmp/none.md" >/dev/null; [ $? = 1 ] && ok "threat model: missing file fails" || bad "threat model: missing file fails"
+jq '.harden.threat_model={actors:[],entry_points:["CLI"]}' "$CLAUDEX_CONFIG" > "$tmp/tm2.json"
+out="$(CLAUDEX_CONFIG="$tmp/tm2.json" "$H/scripts/threat-model.sh" check "$tm")"; rc=$?
+[ "$rc" = 1 ] && grep -q 'does not name: CLI' <<<"$out" && ok "threat model: entry points come from config" || bad "threat model: entry points come from config (rc=$rc $out)"
+
+# Workflow templates: Archon shell-quotes $node.output substitutions in bash nodes, so one inside
+# double quotes becomes a literal quoted string. when: conditions and cancel: messages are not shell.
+q="$(grep -nE '"[^"]*\$[a-z][a-z0-9-]*\.output' "$H"/archon/templates/*.yaml | grep -vE '^[^:]+:[0-9]+:\s*(when|cancel):' || true)"
+[ -z "$q" ] && ok "templates: no Archon substitution inside double quotes" || bad "templates: no Archon substitution inside double quotes ($q)"
 
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

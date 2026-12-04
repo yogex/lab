@@ -90,3 +90,5 @@ Effect on #56: W7's deterministic verdict replaces the `draft` branch of `handof
 2. Yes: `base_branch: master`, `branch_prefix: claudex-harden-` (done in W1).
 3. Asked for an explanation; given in chat. Then "Allow semgrep": semgrep.dev added to the `lab` allowlist (P19).
 4. `expected.json` (W2, V5): "Approve" (2026-12-03). All four decisions accepted as recorded: locked session keeps access, public sign-up, public media read, preferences REST delete returns 500. Locked access and the 500 are candidate fixes for F5.
+5. (2026-12-03, during W4) Harness changes must be generic, not for the claudex simulation: the owner plans to extract `harness/` into its own repository. Applied: project specifics go in config (`harness/README.md` rule). W4's threat-model actors and entry points moved to `harden.threat_model`.
+6. (2026-12-04) #59 merged to master; #60 merged into `claudex-harden-w1` after that, so W2 missed master. Owner chose A: #65 retargeted to `master` and carries W2 + W3.

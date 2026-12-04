@@ -248,7 +248,7 @@ nodes:
     depends_on: [verdict]
     when: "$verdict.output.handoff != 'stop'"
     bash: |
-      A="$ARTIFACTS_DIR"; rh=$verdict.output.reviewed_head
+      rh=$verdict.output.reviewed_head; A="$ARTIFACTS_DIR"
       out=$(harness/scripts/verify-claims.sh "$(cat "$A/handoff-dir.txt" 2>/dev/null)" "$A/handoff-review.json" "$rh" 2>"$A/verify.err")
       if [ $? = 0 ] && jq -e '.ok|type == "boolean"' >/dev/null 2>&1 <<<"$out"; then printf '%s\n' "$out" > "$A/verify.json"
       else jq -nc --arg e "$(tail -c 500 "$A/verify.err")" '{ok:false,error:("verifier could not run: " + $e),contradicted:0,unverified:0,claims:[]}' > "$A/verify.json"; fi
@@ -258,7 +258,7 @@ nodes:
     depends_on: [verify-claims]
     when: "$verify-claims.output.ok == true"
     bash: |
-      A="$ARTIFACTS_DIR"; rh=$verdict.output.reviewed_head
+      rh=$verdict.output.reviewed_head; A="$ARTIFACTS_DIR"
       if out=$(harness/scripts/verify-base.sh "$A/handoff-review.json" "$A/verify.json" "$rh" "$A/verify-base" 2>"$A/verify-base.err"); then
         printf '%s\n' "$out" > "$A/verify-base.json"; jq -c '{ok, open, needs_judge, by_reason: (.claims | group_by(.reason) | map({key: .[0].reason, value: length}) | from_entries)}' "$A/verify-base.json"
       else rm -f "$A/verify-base.json"; echo '{"ok":false,"open":0,"needs_judge":"no"}'; fi
@@ -267,7 +267,7 @@ nodes:
     depends_on: [verify-base]
     when: "$verify-base.output.needs_judge == 'yes'"
     bash: |
-      A="$ARTIFACTS_DIR"; rh=$verdict.output.reviewed_head
+      rh=$verdict.output.reviewed_head; A="$ARTIFACTS_DIR"
       harness/scripts/judge-pack.sh "$A/handoff-review.json" "$A/verify-base.json" "$(cat "$A/handoff-dir.txt")" "$rh" "$A/judge-pack.md" || exit 1
       # Snapshot for verify-gate: the judge must leave HEAD and the working tree as they are.
       echo "$(git rev-parse HEAD) $(git status --porcelain | sha256sum | cut -c1-16)" > "$A/tree-before.txt"

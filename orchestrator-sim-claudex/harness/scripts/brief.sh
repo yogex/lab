@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Parse a brief (stdin). First line: FEATURE <id> ISSUE #<n> TIER <normal|high> [HARDEN].
-# Prints {"feature","issue","tier","harden","harden_why","harden_plan","harden_build","harden_review",
+# Prints {"feature","issue","tier","harden","harden_why","harden_plan","harden_threat","threat_actors","threat_entry_points","tests_first_paths","harden_build","harden_review",
 #         "app_dir","spec_dir","base"} with paths from the config.
 # HARDEN is on when any of these holds:
 #   - the first line ends in HARDEN;
@@ -49,15 +49,18 @@ if [ "$harden" = true ] && [ "$why" != state ]; then
     && jq -e '.harden == true' "$state" >/dev/null \
     || { echo '{"error":"could not record harden in the state file"}'; exit 1; }
 fi
-plan=""; build=""; review=""
+plan=""; threat=""; build=""; review=""
 if [ "$harden" = true ]; then
   list="harness/hardening/CHECKLIST.md"; extra="$(cfg '.harden.checklist_extra // empty')"
   [ -n "$extra" ] && list="$list and $extra"
   plan="HARDEN: this feature needs security hardening. Read $list. Add a Hardening section to the plan with one task per checklist item, each citing its ID (H1, ...) and with its own test; mark an item that does not apply as '- [x] (n/a: <reason>)'."
+  threat="HARDEN: the newest folder under specs/ has threat-model.md. Every abuse case in it (A1, ...) gets a task whose test shows the outcome in its Test column; the task cites the abuse case ID and its H items."
   build="HARDEN: this feature needs security hardening. The Hardening tasks in plan.md come from $list; do them with their tests like any other task. Tests and test config written for those tasks are final once committed: if a later round must change one, say which and why in your final message."
   review="HARDEN: check every item in $list against the diff and the plan's Hardening section. An item that applies and is not done with a real test is an important finding. Every file in fix-test-edits.txt is listed on the PR for the owner, whatever you rule."
 fi
 jq -nc --arg f "$feat" --argjson i "$issue" --arg t "$tier" --argjson h "$harden" --arg why "$why" \
-  --arg hp "$plan" --arg hb "$build" --arg hr "$review" \
+  --arg hp "$plan" --arg ht "$threat" --arg hb "$build" --arg hr "$review" \
+  --arg ta "$(cfg '[.harden.threat_model.actors[]?] | join(", ")')" --arg te "$(cfg '[.harden.threat_model.entry_points[]?] | join(", ")')" \
+  --arg tp "$(cfg '[.harden.tests_first.paths[]?] | join(", ")')" \
   --arg pb "$postbuild" --arg app "$(cfg .app_dir)" --arg spec "$(cfg .spec_dir)" --arg base "$BASE_BRANCH" \
-  '{feature:$f,issue:$i,tier:$t,harden:$h,harden_why:$why,harden_plan:$hp,harden_build:$hb,harden_review:$hr,postbuild:$pb,app_dir:$app,spec_dir:$spec,base:$base}'
+  '{feature:$f,issue:$i,tier:$t,harden:$h,harden_why:$why,harden_plan:$hp,harden_threat:$ht,threat_actors:$ta,threat_entry_points:$te,tests_first_paths:$tp,harden_build:$hb,harden_review:$hr,postbuild:$pb,app_dir:$app,spec_dir:$spec,base:$base}'

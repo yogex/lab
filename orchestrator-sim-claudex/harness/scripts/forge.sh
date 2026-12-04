@@ -2,11 +2,12 @@
 # Forge adapter. Uses gh when it is logged in; otherwise writes a request file that the
 # orchestrator carries out with its own GitHub access, and exits 3.
 # Ops: pr-create <head> <base> <title> <body-file> [extra-label] [draft] | issue-create <title> <body> [label] | merge <pr>
+#      pr-merged <pr>: prints {"merged","merge_sha","merged_by","base"}; exit 0 when merged, 1 when not
 #      pr-label <pr-or-branch> add|remove <label>
 #      owner-decision <pr-or-branch>: prints {"decision": "accept"|"rework"|"none", "ignored": [...]}.
 #        Only owner:accept / owner:rework labels that GitHub's event log shows the owner (config
 #        `owner`) added count. Both present: rework. Exits 4 if it can't read them (fail closed).
-# A PR labelled "harden" is merged only by the owner: merge refuses it (exit 4), and a merge
+# A PR labelled "harden" or with the tests-first label is merged only by the owner: merge refuses it (exit 4), and a merge
 # request file says so. The hard block is branch protection on the base branch; see CONTRACTS.md.
 # Identity: when CLAUDEX_BOT_TOKEN is set, every gh call runs as the bot (GH_TOKEN). Without a bot,
 # merge still refuses a harden PR. Every PR the engine opens carries guard.agent_label, so the
@@ -32,14 +33,18 @@ if gh auth status >/dev/null 2>&1; then
       else
         gh pr create --head "$1" --base "$2" --title "$3" --body-file "$4" --label "$agent_label" ${5:+--label "$5"} ${6:+--draft}
       fi ;;
+    pr-merged)
+      j="$(gh pr view "$1" --json mergedAt,mergeCommit,mergedBy,baseRefName)" || { echo "forge: can't read PR $1" >&2; exit 1; }
+      jq -c '{merged:(.mergedAt != null), merge_sha:(.mergeCommit.oid // ""), merged_by:(.mergedBy.login // ""), base:.baseRefName}' <<<"$j"
+      jq -e '.mergedAt != null' >/dev/null <<<"$j" ;;
     issue-create) gh issue create --title "$1" --body "$2" ${3:+--label "$3"} --label "$(cfg .label)" ;;
     merge)
       # Fail closed: if the labels can't be read, don't merge.
       labels="$(gh pr view "$1" --json labels -q '.labels[].name')" \
         || { echo "refused: could not read labels on PR $1; not merging" >&2; exit 4; }
-      if grep -qx harden <<<"$labels"; then
-        echo "refused: PR $1 is labelled harden; only the owner merges it" >&2; exit 4
-      fi
+      for l in harden "$(cfg '.harden.tests_first.label // "tests-first"')"; do
+        if grep -qxF -- "$l" <<<"$labels"; then echo "refused: PR $1 is labelled $l; only the owner merges it" >&2; exit 4; fi
+      done
       gh pr merge "$1" --merge ;;
     pr-label)
       [ "$2" = add ] && { gh label create "$3" --color FBCA04 --description "Waiting for an owner decision" >/dev/null 2>&1 || true; }

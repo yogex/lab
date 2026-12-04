@@ -11,8 +11,15 @@ nodes:
     bash: |
       msg=$ARGUMENTS; harness/scripts/brief.sh <<<"$msg"
 
-  - id: setup
+  - id: tests-gate
     depends_on: [brief]
+    bash: |
+      # HARDEN: refuse to build until the owner has merged the tests-first PR into this branch.
+      f=$brief.output.feature
+      harness/scripts/tests-first.sh gate "$f"
+
+  - id: setup
+    depends_on: [brief, tests-gate]
     bash: |
       set -e
       f=$brief.output.feature; d=$(harness/scripts/spec.sh get "$f")

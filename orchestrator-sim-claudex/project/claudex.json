@@ -125,7 +125,30 @@
       "upload",
       "uploads"
     ],
-    "checklist_extra": null
+    "checklist_extra": null,
+    "threat_model": {
+      "actors": [
+        "other user",
+        "signed-out caller",
+        "stolen session",
+        "cross-site page",
+        "admin"
+      ],
+      "entry_points": [
+        "REST",
+        "GraphQL",
+        "admin panel",
+        "uploads",
+        "exports"
+      ]
+    },
+    "tests_first": {
+      "label": "tests-first",
+      "paths": [
+        "todo-cal/tests/acceptance/**"
+      ],
+      "branch_suffix": "-tests"
+    }
   },
   "test_config": [
     "todo-cal/playwright.config.ts",
@@ -157,6 +180,10 @@
         "normal": "medium",
         "high": "high"
       }
+    },
+    "threat_model": {
+      "model": "claude-opus-5-5",
+      "effort": "high"
     }
   },
   "eval": {
