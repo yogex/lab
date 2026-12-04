@@ -1,6 +1,7 @@
 {
   "version": 1,
   "project": "claudex-fixture",
+  "owner": "fixture-owner",
   "base_branch": "simulation/claudex",
   "branch_prefix": "simulation/claudex-",
   "label": "sim:claudex",
@@ -159,6 +160,10 @@
         "high": "high"
       }
     },
+    "verify": {
+      "model": "gpt-6.2-astra",
+      "effort": "high"
+    },
     "threat_model": {
       "model": "claude-opus-5-5",
       "effort": "high"
@@ -170,6 +175,16 @@
     "start": "node -e \"\"",
     "journeys": "npm run -s test:e2e",
     "journeys_report": null
+  },
+  "verify": {
+    "base_setup": [],
+    "runners": [
+      {
+        "glob": "test/unit/*",
+        "run": "node --test --test-reporter=junit --test-reporter-destination={junit} --test-name-pattern={name} {file}"
+      }
+    ],
+    "budget_minutes": 15
   },
   "guard": {
     "agent_label": "bengine",
