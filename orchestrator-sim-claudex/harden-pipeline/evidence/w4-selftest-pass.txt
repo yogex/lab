@@ -32,7 +32,7 @@ ok   review-pack fails on an empty diff
 ok   built records postbuild
 ok   brief exposes postbuild
 ok   checkpoint fails when the write fails
-/home/user/lab/orchestrator-sim-claudex/harness/scripts/brief.sh: line 48: /tmp/tmp.QkTRzhPESE/root/state/F6.json.tmp: Is a directory
+/home/user/lab/orchestrator-sim-claudex/harness/scripts/brief.sh: line 48: /tmp/tmp.ywmxM9uFiL/root/state/F6.json.tmp: Is a directory
 ok   brief fails when HARDEN can't be recorded
 jq: parse error: Invalid numeric literal at line 1, column 5
 ok   brief fails on a corrupt state file
