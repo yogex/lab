@@ -11,13 +11,13 @@ A simulation of an SDLC engine where Claude Code orchestrates and Codex CLI does
 3. [eval/SCORECARD.md](eval/SCORECARD.md) and [eval/METRICS.json](eval/METRICS.json): measured results; raw inputs in `eval/raw/`.
 4. [decisions/SIMULATED.md](decisions/SIMULATED.md): every gate decision with its impact rating and who decided.
 5. [readout/index.html](readout/index.html): a one-page interactive summary.
-6. Design and plan: [DESIGN.md](DESIGN.md), [PLAN.md](PLAN.md), [SKILLS-EVAL.md](SKILLS-EVAL.md); the run's brief is [INSTRUCTIONS.md](INSTRUCTIONS.md).
+6. Design and plan: [harness/DESIGN.md](harness/DESIGN.md) (the harness as built), [PLAN.md](PLAN.md), [SKILLS-EVAL.md](SKILLS-EVAL.md); the run's brief is [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
 Paths in the report and ledger are relative to this folder.
 
 ## Layout
 
-- `harness/`: the reusable engine (workflow templates, scripts, contracts, fixture, vendored Superpowers). No product names; CI checks this.
+- `harness/`: the reusable engine (workflow templates, scripts, contracts, design, fixture, vendored Superpowers). No product names; CI checks this.
 - `project/`: this repo's config (`claudex.json`) and hooks.
 - `todo-cal/`: the app. `specs/`: Spec Kit specs and plans per feature. `briefs/`: the run messages for F1 to F4.
 - `evidence/`: dry run, F0 smoke, friction log, screenshots. `state/`: checkpoints.

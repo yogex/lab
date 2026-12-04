@@ -47,7 +47,9 @@ expect "no threat-model text otherwise" 'FEATURE F9 ISSUE #1 TIER normal\nx\n'  
 jq -e '.harden==true and .state=="reviewed"' "$CLAUDEX_ROOT/state/F7.json" >/dev/null 2>&1 && ok "checkpoint keeps harden" || bad "checkpoint keeps harden"
 base="$(git -C "$CLAUDEX_ROOT" rev-parse HEAD)"
 ( cd "$CLAUDEX_ROOT" && echo '{"x":1}' > harness/fixture/package.json && echo b > src/a.ts && git commit -qam fix \
-  && echo '# i' > "$tmp/issue.md" && echo '{}' > "$tmp/checks.json" \
+  && mkdir -p specs/007-x && echo '# spec' > specs/007-x/spec.md \
+  && jq '.spec_dir="specs/007-x"' state/F7.json > state/F7.tmp && mv state/F7.tmp state/F7.json \
+  && printf 'FEATURE F7 ISSUE #1 TIER high\nx\n' > "$tmp/issue.md" && echo '{}' > "$tmp/checks.json" \
   && "$H/scripts/review-pack.sh" "$tmp/pack" "$tmp/issue.md" "$tmp/checks.json" "$base" ) >/dev/null 2>&1
 [ "$(cat "$tmp/pack/fix-test-edits.txt" 2>/dev/null)" = "harness/fixture/package.json" ] && ok "test config edit listed" || bad "test config edit listed ($(cat "$tmp/pack/fix-test-edits.txt" 2>/dev/null))"
 grep -q "^Reviewed head: $(git -C "$CLAUDEX_ROOT" rev-parse HEAD)$" "$tmp/pack/head.txt" 2>/dev/null && ok "pack records the reviewed head" || bad "pack records the reviewed head"
