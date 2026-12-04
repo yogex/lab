@@ -15,7 +15,8 @@ nodes:
     depends_on: [brief]
     bash: |
       # HARDEN: refuse to build until the owner has merged the tests-first PR into this branch.
-      harness/scripts/tests-first.sh gate $brief.output.feature
+      f=$brief.output.feature
+      harness/scripts/tests-first.sh gate "$f"
 
   - id: setup
     depends_on: [brief, tests-gate]
