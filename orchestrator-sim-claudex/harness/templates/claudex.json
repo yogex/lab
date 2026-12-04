@@ -1,6 +1,7 @@
 {
   "version": 1,
   "project": "claudex-fixture",
+  "owner": null,
   "base_branch": "simulation/claudex",
   "branch_prefix": "simulation/claudex-",
   "label": "sim:claudex",
@@ -136,7 +137,28 @@
         "normal": "medium",
         "high": "high"
       }
+    },
+    "verify": {
+      "model": "gpt-6.2-astra",
+      "effort": "high"
     }
+  },
+  "verify": {
+    "base_setup": [
+      "npm ci --no-audit --no-fund",
+      "npm run -s build"
+    ],
+    "runners": [
+      {
+        "glob": "tests/unit/*",
+        "run": "npx vitest run {file} -t {name} --reporter=junit --outputFile={junit}"
+      },
+      {
+        "glob": "tests/e2e/*",
+        "run": "PLAYWRIGHT_JUNIT_OUTPUT_FILE={junit} npx playwright test {file} -g {name} --reporter=junit"
+      }
+    ],
+    "budget_minutes": 15
   },
   "guard": {
     "agent_label": "bengine",
