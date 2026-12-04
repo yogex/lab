@@ -2,6 +2,10 @@
 # Forge adapter. Uses gh when it is logged in; otherwise writes a request file that the
 # orchestrator carries out with its own GitHub access, and exits 3.
 # Ops: pr-create <head> <base> <title> <body-file> [extra-label] [draft] | issue-create <title> <body> [label] | merge <pr>
+#      pr-label <pr-or-branch> add|remove <label>
+#      owner-decision <pr-or-branch>: prints {"decision": "accept"|"rework"|"none", "ignored": [...]}.
+#        Only owner:accept / owner:rework labels that GitHub's event log shows the owner (config
+#        `owner`) added count. Both present: rework. Exits 4 if it can't read them (fail closed).
 # A PR labelled "harden" is merged only by the owner: merge refuses it (exit 4), and a merge
 # request file says so. The hard block is branch protection on the base branch; see CONTRACTS.md.
 # Identity: when CLAUDEX_BOT_TOKEN is set, every gh call runs as the bot (GH_TOKEN). Without a bot,
@@ -37,6 +41,23 @@ if gh auth status >/dev/null 2>&1; then
         echo "refused: PR $1 is labelled harden; only the owner merges it" >&2; exit 4
       fi
       gh pr merge "$1" --merge ;;
+    pr-label)
+      [ "$2" = add ] && { gh label create "$3" --color FBCA04 --description "Waiting for an owner decision" >/dev/null 2>&1 || true; }
+      gh pr edit "$1" "--$2-label" "$3" >/dev/null ;;
+    owner-decision)
+      own="$(cfg '.owner // empty')"; [ -n "$own" ] || { echo "refused: config has no owner" >&2; exit 4; }
+      n="$(gh pr view "$1" --json number -q .number)" && [ -n "$n" ] || { echo "refused: no PR for $1" >&2; exit 4; }
+      labels="$(gh pr view "$n" --json labels -q '.labels[].name')" || { echo "refused: could not read labels on PR $n" >&2; exit 4; }
+      ev="$(gh api "repos/{owner}/{repo}/issues/$n/events" --paginate \
+        -q '.[] | select(.event == "labeled") | [.label.name, .actor.login] | @tsv')" || { echo "refused: could not read label events on PR $n" >&2; exit 4; }
+      valid=(); ignored=()
+      for l in owner:accept owner:rework; do
+        grep -qx "$l" <<<"$labels" || continue
+        by="$(awk -F'\t' -v l="$l" '$1 == l { a = $2 } END { print a }' <<<"$ev")"  # who added it last
+        if [ "$by" = "$own" ]; then valid+=("$l"); else ignored+=("$l added by ${by:-unknown}"); fi
+      done
+      d=none; for v in "${valid[@]}"; do [ "$v" = owner:rework ] && d=rework; [ "$v" = owner:accept ] && [ "$d" = none ] && d=accept; done
+      jq -nc --arg d "$d" --arg pr "$n" '{decision:$d, pr:($pr|tonumber), ignored:$ARGS.positional}' --args -- "${ignored[@]}" ;;
     *) echo "unknown op $op" >&2; exit 2 ;;
   esac
   exit $?
