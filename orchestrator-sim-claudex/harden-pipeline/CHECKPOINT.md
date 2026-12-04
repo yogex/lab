@@ -8,7 +8,7 @@
   Scratch PRs #61 (V6), #62 (V7), #63 (V8) closed; branches kept for the verifier.
 - Owner question 3 answered "Allow semgrep": semgrep.dev on the `lab` allowlist (P19).
 - W3 done: V9 (audit red, by design until Part C), V10 (semgrep red then green), V11 (ZAP report) recorded.
-  PR #65 `claudex-harden-w3` → `claudex-harden-w2` (stacked). Scratch PR #66 (V10) closed; branch `claudex-harden-scratch-v10` kept.
+  PR #65 `claudex-harden-w3` → `master`, carrying W2 + W3 (#59 merged to master; #60 merged into `claudex-harden-w1` only; owner answer 6). Scratch PR #66 (V10) closed; branch `claudex-harden-scratch-v10` kept.
   `audit` job on #65 and later W PRs stays red until Part C (V9); every other job must be green.
   The engine's local gate needs `semgrep` 1.188.0 (`uv tool install semgrep==1.188.0`); added to the `lab` setup script if the owner approved it.
 - W4 in progress. Done: threat-model node + check (generic: actors and entry points from `harden.threat_model`); V12 recorded (run `e6670732`, paused at its clarify gate; worktree `/home/user/.claudex-wt/F9`, branch `claudex-harden-f9`, not pushed).
