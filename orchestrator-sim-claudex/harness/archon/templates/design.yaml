@@ -67,7 +67,7 @@ nodes:
   - id: threat-model-check
     depends_on: [threat-model, spec-dir]
     bash: |
-      harness/scripts/threat-model.sh check "$spec-dir.output.spec_dir/threat-model.md"
+      d=$spec-dir.output.spec_dir; harness/scripts/threat-model.sh check "$d/threat-model.md"
 
   - id: clarify-ask
     depends_on: [spec-dir]

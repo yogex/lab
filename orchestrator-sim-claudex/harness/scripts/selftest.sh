@@ -240,4 +240,9 @@ jq '.harden.threat_model={actors:[],entry_points:["CLI"]}' "$CLAUDEX_CONFIG" > "
 out="$(CLAUDEX_CONFIG="$tmp/tm2.json" "$H/scripts/threat-model.sh" check "$tm")"; rc=$?
 [ "$rc" = 1 ] && grep -q 'does not name: CLI' <<<"$out" && ok "threat model: entry points come from config" || bad "threat model: entry points come from config (rc=$rc $out)"
 
+# Workflow templates: Archon shell-quotes $node.output substitutions in bash nodes, so one inside
+# double quotes becomes a literal quoted string. when: conditions and cancel: messages are not shell.
+q="$(grep -nE '"[^"]*\$[a-z][a-z0-9-]*\.output' "$H"/archon/templates/*.yaml | grep -vE '^[^:]+:[0-9]+:\s*(when|cancel):' || true)"
+[ -z "$q" ] && ok "templates: no Archon substitution inside double quotes" || bad "templates: no Archon substitution inside double quotes ($q)"
+
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]
