@@ -1,0 +1,6 @@
+FAIL checks: CLAUDEX_ONLY runs only the named check (rc=1 good       pass
+FAIL checks: CLAUDEX_ONLY passes when its checks pass (rc=1 good       pass
+ok   checks: CLAUDEX_ONLY with an unknown name fails
+FAIL checks: CLAUDEX_SKIP skips only the named check (good       pass
+ok   checks: no env runs every check
+selftest: 58 passed, 3 failed

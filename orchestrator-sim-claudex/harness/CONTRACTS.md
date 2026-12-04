@@ -32,6 +32,10 @@ These file formats are the harness's interface. A project hook or replacement sc
 
 `{"ok": bool, "checks": [{"check": str, "status": "pass"|"fail", "seconds": int}]}`. One `<check>.log` per check in the same folder.
 
+`checks.sh` runs every check by default (the engine's local gate). Two environment variables split the checks across CI jobs so that each has its own status:
+- `CLAUDEX_ONLY="a b"` runs only those config checks. It skips the hook, the e2e repeat, the guard and the secret scan, and fails if no name matches.
+- `CLAUDEX_SKIP="a b"` skips those config checks and runs everything else.
+
 ## Gap file: `<spec>/gaps/G<n>.json`
 
 `{"question", "options": [{"id","summary","tradeoff"}] (2-3), "recommendation", "risk_if_wrong", "size": "small"|"big"}`

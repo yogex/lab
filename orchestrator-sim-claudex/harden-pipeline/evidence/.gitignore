@@ -1,0 +1,2 @@
+# CI and local run logs are evidence for issue #56; keep them despite the repo-wide *.log rule.
+!*.log

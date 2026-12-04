@@ -38,6 +38,34 @@ jobs:
         env: { CLAUDEX_CONFIG: harness/fixture/claudex.json }
         run: git fetch -q origin "${{ github.base_ref }}" && harness/scripts/checks.sh "$RUNNER_TEMP/checks-fixture"
 
+  audit:
+    # Issue #56 W3.1. Its own job so the known-red audit (V9, fixed in Part C) doesn't hide other checks.
+    name: audit (pnpm audit --prod, high)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10.28.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Audit
+        env: { CLAUDEX_ONLY: audit }
+        run: harness/scripts/checks.sh "$RUNNER_TEMP/checks"
+
+  semgrep:
+    # Issue #56 W3.2: p/typescript and p/nextjs, fails on ERROR findings.
+    name: semgrep (ERROR)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install semgrep 1.188.0
+        run: pipx install semgrep==1.188.0
+      - name: Semgrep
+        env: { CLAUDEX_ONLY: semgrep }
+        run: harness/scripts/checks.sh "$RUNNER_TEMP/checks"
+
   app:
     name: app checks (same script as local)
     runs-on: ubuntu-24.04
@@ -55,6 +83,7 @@ jobs:
         working-directory: orchestrator-sim-claudex/todo-cal
         run: pnpm install --frozen-lockfile && sudo env "PATH=$PATH" pnpm exec playwright install-deps chromium webkit
       - name: Checks
+        env: { CLAUDEX_SKIP: audit semgrep }   # own jobs above
         run: |
           git fetch -q origin "${{ github.base_ref }}"
           set -o pipefail

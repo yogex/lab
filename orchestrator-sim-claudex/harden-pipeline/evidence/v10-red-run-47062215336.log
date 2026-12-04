@@ -1,0 +1,196 @@
+﻿2026-12-03T07:57:18.8659799Z Current runner version: '2.338.2'
+2026-12-03T07:57:18.8679488Z ##[group]Runner Image Provisioner
+2026-12-03T07:57:18.8680034Z Hosted Compute Agent
+2026-12-03T07:57:18.8680452Z Version: 20261111.635
+2026-12-03T07:57:18.8680828Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-03T07:57:18.8681240Z Build Date: 2026-11-11T01:49:01Z
+2026-12-03T07:57:18.8681748Z Worker ID: {4d352051-f213-4c6b-acf4-47cb2291338d}
+2026-12-03T07:57:18.8682182Z Region: centralus
+2026-12-03T07:57:18.8682543Z Cloud: Azure
+2026-12-03T07:57:18.8682872Z ##[endgroup]
+2026-12-03T07:57:18.8683632Z ##[group]Operating System
+2026-12-03T07:57:18.8684070Z Ubuntu
+2026-12-03T07:57:18.8684380Z 24.04.5
+2026-12-03T07:57:18.8684710Z LTS
+2026-12-03T07:57:18.8685032Z ##[endgroup]
+2026-12-03T07:57:18.8685356Z ##[group]Runner Image
+2026-12-03T07:57:18.8685817Z Image: ubuntu-24.04
+2026-12-03T07:57:18.8686279Z Version: 20261129.29.1
+2026-12-03T07:57:18.8687066Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-03T07:57:18.8687882Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-03T07:57:18.8688521Z ##[endgroup]
+2026-12-03T07:57:18.8689172Z ##[group]GITHUB_TOKEN Permissions
+2026-12-03T07:57:18.8690438Z Contents: read
+2026-12-03T07:57:18.8690778Z Metadata: read
+2026-12-03T07:57:18.8691151Z ##[endgroup]
+2026-12-03T07:57:18.8692572Z Secret source: Actions
+2026-12-03T07:57:18.8693167Z Cache mode: write
+2026-12-03T07:57:18.8693594Z Prepare workflow directory
+2026-12-03T07:57:18.8955444Z Prepare all required actions
+2026-12-03T07:57:18.9002597Z Getting action download info
+2026-12-03T07:57:19.2055484Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-03T07:57:19.3628247Z Complete job name: semgrep (ERROR)
+2026-12-03T07:57:19.4154090Z ##[group]Run actions/checkout@v4
+2026-12-03T07:57:19.4154494Z with:
+2026-12-03T07:57:19.4154731Z   repository: yogex/lab
+2026-12-03T07:57:19.4156805Z   token: ***
+2026-12-03T07:57:19.4157058Z   ssh-strict: true
+2026-12-03T07:57:19.4157299Z   ssh-user: git
+2026-12-03T07:57:19.4157542Z   persist-credentials: true
+2026-12-03T07:57:19.4157807Z   clean: true
+2026-12-03T07:57:19.4158055Z   sparse-checkout-cone-mode: true
+2026-12-03T07:57:19.4158338Z   fetch-depth: 1
+2026-12-03T07:57:19.4158571Z   fetch-tags: false
+2026-12-03T07:57:19.4158812Z   show-progress: true
+2026-12-03T07:57:19.4159057Z   lfs: false
+2026-12-03T07:57:19.4159283Z   submodules: false
+2026-12-03T07:57:19.4159528Z   set-safe-directory: true
+2026-12-03T07:57:19.4159805Z   allow-unsafe-pr-checkout: false
+2026-12-03T07:57:19.4160149Z ##[endgroup]
+2026-12-03T07:57:19.5902152Z Syncing repository: yogex/lab
+2026-12-03T07:57:19.5903730Z ##[group]Getting Git version info
+2026-12-03T07:57:19.5904339Z Working directory is '/home/runner/work/lab/lab'
+2026-12-03T07:57:19.5905084Z [command]/usr/bin/git version
+2026-12-03T07:57:19.5983785Z git version 2.56.1
+2026-12-03T07:57:19.5998830Z ##[endgroup]
+2026-12-03T07:57:19.6013077Z Temporarily overriding HOME='/home/runner/work/_temp/58a526d8-ad25-4f16-98dd-56d1cd2396fb' before making global git config changes
+2026-12-03T07:57:19.6014292Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T07:57:19.6016888Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lab/lab
+2026-12-03T07:57:19.6066497Z Deleting the contents of '/home/runner/work/lab/lab'
+2026-12-03T07:57:19.6080449Z ##[group]Initializing the repository
+2026-12-03T07:57:19.6081504Z [command]/usr/bin/git init /home/runner/work/lab/lab
+2026-12-03T07:57:19.6160515Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-03T07:57:19.6161404Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-03T07:57:19.6162291Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-03T07:57:19.6162888Z hint: call:
+2026-12-03T07:57:19.6163202Z hint:
+2026-12-03T07:57:19.6163928Z hint: 	git config --global init.defaultBranch <name>
+2026-12-03T07:57:19.6164458Z hint:
+2026-12-03T07:57:19.6164932Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-03T07:57:19.6165675Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-03T07:57:19.6166388Z hint:
+2026-12-03T07:57:19.6166706Z hint: 	git branch -m <name>
+2026-12-03T07:57:19.6167078Z hint:
+2026-12-03T07:57:19.6167639Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-03T07:57:19.6168461Z Initialized empty Git repository in /home/runner/work/lab/lab/.git/
+2026-12-03T07:57:19.6175550Z [command]/usr/bin/git remote add origin https://github.com/yogex/lab
+2026-12-03T07:57:19.6236568Z ##[endgroup]
+2026-12-03T07:57:19.6237334Z ##[group]Disabling automatic garbage collection
+2026-12-03T07:57:19.6239531Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-03T07:57:19.6285822Z ##[endgroup]
+2026-12-03T07:57:19.6286564Z ##[group]Setting up auth
+2026-12-03T07:57:19.6292121Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T07:57:19.6337092Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T07:57:19.6643041Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T07:57:19.6680464Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T07:57:19.6862615Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T07:57:19.6899315Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T07:57:19.7084453Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-03T07:57:19.7178423Z ##[endgroup]
+2026-12-03T07:57:19.7179006Z ##[group]Fetching the repository
+2026-12-03T07:57:19.7187165Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +51cb970e23ba4c7c4b3e20bf68d31b0919b6cd73:refs/remotes/pull/66/merge
+2026-12-03T07:57:20.2509312Z From https://github.com/yogex/lab
+2026-12-03T07:57:20.2509917Z  * [new ref]         51cb970e23ba4c7c4b3e20bf68d31b0919b6cd73 -> pull/66/merge
+2026-12-03T07:57:20.2517459Z ##[endgroup]
+2026-12-03T07:57:20.2518163Z ##[group]Determining the checkout info
+2026-12-03T07:57:20.2518899Z ##[endgroup]
+2026-12-03T07:57:20.2519926Z [command]/usr/bin/git sparse-checkout disable
+2026-12-03T07:57:20.2582284Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-03T07:57:20.2616740Z ##[group]Checking out the ref
+2026-12-03T07:57:20.2619962Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/66/merge
+2026-12-03T07:57:20.3288637Z Note: switching to 'refs/remotes/pull/66/merge'.
+2026-12-03T07:57:20.3289173Z 
+2026-12-03T07:57:20.3289465Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-03T07:57:20.3290169Z changes and commit them, and you can discard any commits you make in this
+2026-12-03T07:57:20.3290863Z state without impacting any branches by switching back to a branch.
+2026-12-03T07:57:20.3291263Z 
+2026-12-03T07:57:20.3291536Z If you want to create a new branch to retain commits you create, you may
+2026-12-03T07:57:20.3292187Z do so (now or later) by using -c with the switch command. Example:
+2026-12-03T07:57:20.3292568Z 
+2026-12-03T07:57:20.3292736Z   git switch -c <new-branch-name>
+2026-12-03T07:57:20.3292998Z 
+2026-12-03T07:57:20.3293221Z Or undo this operation with:
+2026-12-03T07:57:20.3293457Z 
+2026-12-03T07:57:20.3293601Z   git switch -
+2026-12-03T07:57:20.3293779Z 
+2026-12-03T07:57:20.3294124Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-03T07:57:20.3294823Z 
+2026-12-03T07:57:20.3295339Z HEAD is now at 51cb970 Merge 2ecb1a3675a1f86df38040bdca57bbe131d6491c into 00b010265a1c31cc9e1da3fb55350566b6a69b26
+2026-12-03T07:57:20.3300240Z ##[endgroup]
+2026-12-03T07:57:20.3345120Z [command]/usr/bin/git log -1 --format=%H
+2026-12-03T07:57:20.3374706Z 51cb970e23ba4c7c4b3e20bf68d31b0919b6cd73
+2026-12-03T07:57:20.3548270Z ##[group]Run pipx install semgrep==1.188.0
+2026-12-03T07:57:20.3548654Z [36;1mpipx install semgrep==1.188.0[0m
+2026-12-03T07:57:20.3586708Z shell: /usr/bin/bash -e {0}
+2026-12-03T07:57:20.3586984Z ##[endgroup]
+2026-12-03T07:57:20.7799556Z creating virtual environment...
+2026-12-03T07:57:20.9282099Z installing semgrep from spec 'semgrep==1.188.0'...
+2026-12-03T07:57:30.8396028Z done! ✨ 🌟 ✨
+2026-12-03T07:57:30.8396644Z   installed package semgrep 1.188.0, installed using Python 3.12.3
+2026-12-03T07:57:30.8396908Z   These apps are now available
+2026-12-03T07:57:30.8397136Z     - pysemgrep
+2026-12-03T07:57:30.8397376Z     - semgrep
+2026-12-03T07:57:30.8613455Z ##[group]Run harness/scripts/checks.sh "$RUNNER_TEMP/checks"
+2026-12-03T07:57:30.8613786Z [36;1mharness/scripts/checks.sh "$RUNNER_TEMP/checks"[0m
+2026-12-03T07:57:30.8649963Z shell: /usr/bin/bash -e {0}
+2026-12-03T07:57:30.8650136Z env:
+2026-12-03T07:57:30.8650325Z   CLAUDEX_ONLY: semgrep
+2026-12-03T07:57:30.8650568Z ##[endgroup]
+2026-12-03T07:57:32.5921251Z semgrep    fail
+2026-12-03T07:57:32.6091860Z ##[group]semgrep
+2026-12-03T07:57:32.6327653Z                
+2026-12-03T07:57:32.6398687Z                
+2026-12-03T07:57:32.6399172Z ┌─────────────┐
+2026-12-03T07:57:32.6399364Z │ Scan Status │
+2026-12-03T07:57:32.6399579Z └─────────────┘
+2026-12-03T07:57:32.6399856Z   Scanning 53 files tracked by git with 24 Code rules:
+2026-12-03T07:57:32.6400178Z                                                                                                                         
+2026-12-03T07:57:32.6400680Z   Language   Rules   Files          Origin      Rules                                                                   
+2026-12-03T07:57:32.6401130Z  ──────────────────────────        ───────────────────                                                                  
+2026-12-03T07:57:32.6401469Z   ts            24      36          Community      24                                                                   
+2026-12-03T07:57:32.6401776Z   js            22       2                                                                                              
+2026-12-03T07:57:32.6402054Z                                                                                                                         
+2026-12-03T07:57:32.6402281Z                   
+2026-12-03T07:57:32.6403347Z                   
+2026-12-03T07:57:32.6403969Z ┌────────────────┐
+2026-12-03T07:57:32.6404274Z │ 1 Code Finding │
+2026-12-03T07:57:32.6404557Z └────────────────┘
+2026-12-03T07:57:32.6404775Z                           
+2026-12-03T07:57:32.6405034Z     src/lib/v10-scratch.ts
+2026-12-03T07:57:32.6405412Z    ❯❯❱ typescript.react.security.react-insecure-request.react-insecure-request
+2026-12-03T07:57:32.6405748Z           ❰❰ Blocking ❱❱
+2026-12-03T07:57:32.6405956Z           Unencrypted request over HTTP detected.
+2026-12-03T07:57:32.6406345Z           Details: https://sg.run/1n0b           
+2026-12-03T07:57:32.6406586Z                                                  
+2026-12-03T07:57:32.6406883Z             3┆ const res = await fetch('http://todos.example.com/api/todos')
+2026-12-03T07:57:32.6407071Z 
+2026-12-03T07:57:32.6407133Z                 
+2026-12-03T07:57:32.6407282Z                 
+2026-12-03T07:57:32.6407461Z ┌──────────────┐
+2026-12-03T07:57:32.6407616Z │ Scan Summary │
+2026-12-03T07:57:32.6407774Z └──────────────┘
+2026-12-03T07:57:32.6407955Z ✅ Scan completed successfully.
+2026-12-03T07:57:32.6408165Z  • Findings: 1 (1 blocking)
+2026-12-03T07:57:32.6408344Z  • Rules run: 24
+2026-12-03T07:57:32.6408509Z  • Targets scanned: 38
+2026-12-03T07:57:32.6408946Z  • Parsed lines: ~100.0%
+2026-12-03T07:57:32.6409126Z  • Scan skipped: 
+2026-12-03T07:57:32.6409334Z    ◦ Files matching .semgrepignore patterns: 40
+2026-12-03T07:57:32.6409570Z  • Scan was limited to files tracked by git
+2026-12-03T07:57:32.6409883Z  • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+2026-12-03T07:57:32.6410154Z Ran 24 rules on 38 files: 1 finding.
+2026-12-03T07:57:32.6410691Z ##[endgroup]
+2026-12-03T07:57:32.6410892Z {"ok":false,"checks":[{"check":"semgrep","status":"fail","seconds":2}]}
+2026-12-03T07:57:32.6420869Z ##[error]Process completed with exit code 1.
+2026-12-03T07:57:32.6517749Z Post job cleanup.
+2026-12-03T07:57:32.7138843Z [command]/usr/bin/git version
+2026-12-03T07:57:32.7197813Z git version 2.56.1
+2026-12-03T07:57:32.7206959Z Temporarily overriding HOME='/home/runner/work/_temp/fcb43b1e-bdb4-43db-9c4e-2b0908bc3815' before making global git config changes
+2026-12-03T07:57:32.7211076Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T07:57:32.7211716Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lab/lab
+2026-12-03T07:57:32.7253556Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T07:57:32.7287494Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T07:57:32.7535100Z fatal: No url found for submodule path 'learn-capacitor-next' in .gitmodules
+2026-12-03T07:57:32.7583386Z ##[warning]The process '/usr/bin/git' failed with exit code 128
+2026-12-03T07:57:32.7676707Z Cleaning up orphan processes
+2026-12-03T07:57:32.7977155Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
