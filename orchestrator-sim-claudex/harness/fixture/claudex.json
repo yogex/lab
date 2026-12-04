@@ -121,6 +121,13 @@
         "uploads",
         "exports"
       ]
+    },
+    "tests_first": {
+      "label": "tests-first",
+      "paths": [
+        "tests/acceptance/**"
+      ],
+      "branch_suffix": "-tests"
     }
   },
   "test_config": [

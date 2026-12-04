@@ -141,6 +141,13 @@
         "uploads",
         "exports"
       ]
+    },
+    "tests_first": {
+      "label": "tests-first",
+      "paths": [
+        "todo-cal/tests/acceptance/**"
+      ],
+      "branch_suffix": "-tests"
     }
   },
   "test_config": [

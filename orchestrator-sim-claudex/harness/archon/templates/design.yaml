@@ -209,3 +209,32 @@ nodes:
     when: "$spec-approval.output.decision == 'approve'"
     bash: |
       f=$brief.output.feature; harness/scripts/checkpoint.sh "$f" spec-approved "run claudex-build-{{TIER}}"
+
+  - id: tests-first
+    depends_on: [checkpoint]
+    when: "$brief.output.harden == true"
+    context: fresh
+    model: {{THREAT_MODEL}}
+    effort: {{THREAT_EFFORT}}
+    prompt: |
+      You are the TEST WRITER for a HARDEN feature, running headless: never ask the user anything.
+      Read AGENTS.md, then in $spec-commit.output.spec_dir: spec.md, threat-model.md, plan.md.
+      The app lives in `$brief.output.app_dir`. Read its existing acceptance tests first and
+      follow their patterns, helpers and data files.
+      Write the acceptance tests for this feature's abuse cases BEFORE it is built:
+      - one or more tests per abuse case in threat-model.md (A1, ...), named with its ID and H items,
+        asserting the outcome in its Test column;
+      - plus any expected-outcome data the acceptance suite reads for this feature (follow the
+        suite's own conventions);
+      - only under these paths: $brief.output.tests_first_paths. Change nothing else.
+      The tests will fail now because the feature isn't built; they must not fail for any other
+      reason (syntax, imports, setup). Run the suite's type check or lint on them if the project has one.
+      Never write secrets. Print the files you wrote.
+
+  - id: tests-first-open
+    depends_on: [tests-first]
+    bash: |
+      set -e
+      f=$brief.output.feature
+      harness/scripts/tests-first.sh open "$f"
+      harness/scripts/checkpoint.sh "$f" tests-first-open "owner merges the tests-first PR into the feature branch, then run claudex-build-{{TIER}}" >/dev/null

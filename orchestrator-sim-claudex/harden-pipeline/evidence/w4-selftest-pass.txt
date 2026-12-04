@@ -32,12 +32,13 @@ ok   review-pack fails on an empty diff
 ok   built records postbuild
 ok   brief exposes postbuild
 ok   checkpoint fails when the write fails
-/home/user/lab/orchestrator-sim-claudex/harness/scripts/brief.sh: line 48: /tmp/tmp.ZsTfj4ILJm/root/state/F6.json.tmp: Is a directory
+/home/user/lab/orchestrator-sim-claudex/harness/scripts/brief.sh: line 48: /tmp/tmp.QkTRzhPESE/root/state/F6.json.tmp: Is a directory
 ok   brief fails when HARDEN can't be recorded
 jq: parse error: Invalid numeric literal at line 1, column 5
 ok   brief fails on a corrupt state file
 ok   checkpoint refuses a corrupt state file
 ok   merge refuses a harden PR
+ok   merge refuses a tests-first PR
 ok   merge refuses when labels can't be read
 ok   merge allows other PRs
 ok   pr-create adds the harden label
@@ -54,6 +55,23 @@ ok   guard: a removed agent label still counts
 ok   guard: agent login counts
 ok   guard: owner PR without the label passes
 ok   guard: fails closed when GitHub can't be read
+ok   tests-first: unchanged owner-merged tests pass in the build PR
+ok   tests-first: a changed test fails the build PR
+ok   tests-first: a PR merged by the agent doesn't count
+ok   tests-first: a tests-only tests-first PR passes
+ok   tests-first: a tests-first PR touching other files fails
+ok   tests-first local: without a recorded merge the tests fail
+ok   tests-first local: recorded owner merge allows the unchanged tests
+ok   tests-first local: an uncommitted edit to a merged test fails
+ok   tests-first: check refuses non-test files
+ok   tests-first: check passes test files only
+ok   tests-first: gate refuses before the PR exists
+ok   tests-first: open pushes the tests branch and opens a PR into the feature branch
+ok   tests-first: gate refuses an unmerged PR
+ok   tests-first: gate refuses when the merge isn't in the branch
+ok   tests-first: gate refuses a PR the agent merged
+ok   tests-first: gate passes after the owner's merge and pulls it in
+ok   tests-first: gate doesn't apply to non-HARDEN features
 ok   forge: pr-create adds the agent label
 ok   forge: bot token used when configured
 ok   forge: no bot, harden PR: merge refused
@@ -68,4 +86,5 @@ ok   threat model: missing actor fails
 ok   threat model: missing entry point fails
 ok   threat model: unmapped abuse case fails
 ok   threat model: missing file fails
-selftest: 68 passed, 0 failed
+ok   threat model: entry points come from config
+selftest: 87 passed, 0 failed

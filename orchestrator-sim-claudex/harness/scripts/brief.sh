@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Parse a brief (stdin). First line: FEATURE <id> ISSUE #<n> TIER <normal|high> [HARDEN].
-# Prints {"feature","issue","tier","harden","harden_why","harden_plan","harden_threat","threat_actors","threat_entry_points","harden_build","harden_review",
+# Prints {"feature","issue","tier","harden","harden_why","harden_plan","harden_threat","threat_actors","threat_entry_points","tests_first_paths","harden_build","harden_review",
 #         "app_dir","spec_dir","base"} with paths from the config.
 # HARDEN is on when any of these holds:
 #   - the first line ends in HARDEN;
@@ -61,5 +61,6 @@ fi
 jq -nc --arg f "$feat" --argjson i "$issue" --arg t "$tier" --argjson h "$harden" --arg why "$why" \
   --arg hp "$plan" --arg ht "$threat" --arg hb "$build" --arg hr "$review" \
   --arg ta "$(cfg '[.harden.threat_model.actors[]?] | join(", ")')" --arg te "$(cfg '[.harden.threat_model.entry_points[]?] | join(", ")')" \
+  --arg tp "$(cfg '[.harden.tests_first.paths[]?] | join(", ")')" \
   --arg pb "$postbuild" --arg app "$(cfg .app_dir)" --arg spec "$(cfg .spec_dir)" --arg base "$BASE_BRANCH" \
-  '{feature:$f,issue:$i,tier:$t,harden:$h,harden_why:$why,harden_plan:$hp,harden_threat:$ht,threat_actors:$ta,threat_entry_points:$te,harden_build:$hb,harden_review:$hr,postbuild:$pb,app_dir:$app,spec_dir:$spec,base:$base}'
+  '{feature:$f,issue:$i,tier:$t,harden:$h,harden_why:$why,harden_plan:$hp,harden_threat:$ht,threat_actors:$ta,threat_entry_points:$te,tests_first_paths:$tp,harden_build:$hb,harden_review:$hr,postbuild:$pb,app_dir:$app,spec_dir:$spec,base:$base}'
