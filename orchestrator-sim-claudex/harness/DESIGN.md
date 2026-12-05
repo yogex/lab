@@ -1,6 +1,8 @@
 # claudex harness: design
 
-Status: describes the harness as built, at version 0.3.0 (master `86acb2b` plus branch `claudex-harness-install-and-design-doc`, 2026-12-03). It was used for one simulation in this repo (features F1 to F4, 2026-11-29 to 2026-11-30) and for the live HARDEN checks on PR #54. `install.sh` has been tested by installing into an empty scratch repo; no feature has been run in an installed copy yet.
+Status: describes the engine as built, at version 0.4.0 (2026-12-05: lab master `245b9b6`, which merged PRs #59 and #64 to #71, plus PR #72). It was used for one simulation in lab (features F1 to F4, 2026-11-29 to 2026-11-30) and for the live HARDEN checks on PR #54. `install.sh` is tested by `../tests/install.sh`; no feature has been run in an installed copy yet.
+
+This file covers the engine's internals. Packaging, install, portability, tests, CI and releases are in [../DESIGN.md](../DESIGN.md); day-to-day running is in [../OPERATIONS.md](../OPERATIONS.md).
 
 The design written before the build is in git history at [`37ed54f`](https://github.com/yogex/lab/blob/37ed54f/orchestrator-sim-claudex/DESIGN.md). Where the build differs from it, this file says so in section 10. Evidence for the run is in `../SIMULATION-REPORT.md` and `../EVIDENCE.md` (claim IDs `C<n>`).
 
@@ -37,7 +39,9 @@ claudex-build   brief → setup → implement loop (Codex, ≤8 rounds, stops on
                 → gap-detect → gap-rate → [gap gate] → gap-settle → checkpoint (built: records postbuild)
 claudex-ship    brief (loads postbuild) → checks → triage (Haiku) → fix loop (Codex, ≤2) → review pack
                 → review (Claude) → address (Codex, ≤1) → recheck → review pack 2 → review 2
-                → verdict (ready | draft | stop) → push → PR → [PR gate: CI result]
+                → verdict (ready | draft | stop) → verify-claims (L1) → verify-base (2a)
+                → judge-pack → verify-judge (2b, Codex) → verify-gate (may lower the handoff)
+                → push → PR → [PR gate: CI result]
                 → normal: [merge gate] → checkpoint (merged | pr-open)
                 → HARDEN: merge gate skipped → checkpoint-harden (pr-open | pr-draft)
 claudex-cifix   brief + CI log → triage (Haiku) → fix (Codex) → local checks → push → [CI gate] → checkpoint
@@ -55,7 +59,7 @@ harness/                     reusable; no product names (CI checks)
   archon/templates/          design, build, ship, cifix, eval workflow templates
   scripts/                   see below
   hardening/CHECKLIST.md     H1 to H10, used by HARDEN features
-  templates/                 claudex.json, AGENTS.md, issue template, ci.yml for new projects
+  templates/                 starter claudex.json, AGENTS.md, issue template; CI templates ci.yml, guard.yml, dast.yml
   vendor/superpowers/        pinned Superpowers skills (MIT), read by path
   fixture/                   dependency-free Node project the harness tests itself on
   bootstrap.sh               installs the tools, pinned
@@ -75,9 +79,12 @@ Scripts:
 
 | Script | Job |
 |---|---|
-| `lib.sh`, `cfg.sh` | Config loading (`CLAUDEX_ROOT`, `CLAUDEX_CONFIG`) |
+| `lib.sh`, `cfg.sh` | Config loading (`CLAUDEX_ROOT`, `CLAUDEX_CONFIG`); bash 4 check; portable `relpath`, `sha256`, `timeout` |
+| `doctor.sh` | Lists required and optional tools that are missing |
 | `brief.sh` | Parses the brief's first line; turns HARDEN on; writes the HARDEN prompt lines |
-| `checks.sh` | Runs `checks[]` in order and writes `checks.json`. The same script gates locally and in CI |
+| `checks.sh` | Runs `checks[]` in order, then the e2e repeat, the guard and the secret scan, and writes `checks.json`. The same script gates locally and in CI. An empty `checks[]` fails |
+| `guard.sh` | Protected-path guard, `local` (agent changes in a checkout) and `ci` (a PR, from the base commit) |
+| `ci-render.sh` | Renders the checks, guard and DAST workflows into `.github/workflows/`; `check` fails on drift |
 | `review-pack.sh` | Builds the reviewer's only input; lists test edits since the post-build commit |
 | `checkpoint.sh` | Updates and commits `state/<feature>.json` |
 | `spec.sh` | Finds a feature's spec folder from `spec_dir` in its state (`get`); records it at design time (`new`, `snapshot`) |
@@ -85,11 +92,14 @@ Scripts:
 | `gap.sh`, `gaps.sh` | Settles or parks one gap; lists unsettled gaps |
 | `forge.sh` | GitHub writes: `gh` when logged in, otherwise a request file |
 | `feature.sh` | One branch and worktree per feature |
-| `run.sh`, `render.sh` | Archon wrapper; template rendering |
+| `run.sh`, `render.sh` | Archon wrapper; template rendering (fails on any unset template value) |
+| `verify-claims.sh`, `verify-base.sh`, `judge-pack.sh`, `verify-gate.sh`, `tree-print.sh` | Verifier: Layer 1, 2a, the 2b pack, the gate, the tree fingerprint around 2b (CONTRACTS.md, Verifier) |
+| `threat-model.sh`, `tests-first.sh` | HARDEN threat-model check; tests-first branch, PR and build gate |
+| `nudge.sh` | One-way notices to the owner (PR comment or ntfy) |
 | `secret-guard.sh` | Masks generated secrets in CI and scans logs for them |
 | `product-grep.sh` | Fails if a product name appears under `harness/` |
 | `metrics.py`, `ci-history.sh`, `lighthouse.sh`, `scorecard.py` | Eval engine |
-| `selftest.sh` | 43 self-tests (brief parsing, HARDEN, state, review pack, forge), run in CI |
+| `selftest.sh` | 150 self-tests (brief parsing, HARDEN, state, review pack, forge, verifier, guard, checks, render, CI render, portability helpers), run in CI on Linux and macOS |
 
 ## 4. Config and contracts
 
@@ -100,7 +110,7 @@ Rules that keep the harness reusable:
 1. No product names, paths or commands under `harness/`. `product-grep.sh` checks this in CI.
 2. The harness's CI tests it on `fixture/`, not on the app.
 3. Stack-specific steps (secrets, browsers, migrations) are project hooks.
-4. Install is a copy with a version stamp. Later the harness can move to its own repo as a pinned release.
+4. Install is a copy with a version stamp. The harness is staged in lab's `claudex-harness/` folder, laid out as its future repository; lab runs a pinned install of it (../DESIGN.md sections 3 and 9).
 
 ## 5. Models
 
@@ -143,6 +153,8 @@ For security-sensitive features. It turns on from the brief's first line, a whol
 
 Full rules are in CONTRACTS.md, HARDEN. Verified live on 2026-12-02 (PR #54): build, CI fix and re-ship, the edit list, the reviewed head, `pr-open`, and stops on a failed state write or a missing Git comparison. Verified only at node level: the draft PR on a rejected review.
 
+Added after PR #54 (PRs #64 to #71), and tested in the self-test only, not in a live feature: the threat model with its deterministic check, tests first (abuse-case tests merged by the owner before the build may start), the protected-path guard locally and in CI, the DAST workflow on `harden` PRs, the verifier layers, and owner decisions as `owner:*` labels.
+
 The merge block that matters is outside the harness: branch protection that requires the owner's review. The base branch has none today, and the orchestrator uses the owner's GitHub account (change 7).
 
 ## 9. Reliability
@@ -154,6 +166,8 @@ Each rule comes from a failure in this run or an earlier one.
 | Plain checks in one script, the same locally and in CI, including WebKit | Yes [C20] |
 | Every workflow ends by committing its state; any run can resume | Yes |
 | Failures stop the run: a failed state write, a missing Git comparison, an empty diff | Yes, since PR #54 |
+| Agent changes to protected paths (`guard.protected`) fail, locally and in CI | Yes, since PR #69 |
+| A config that leaves something unset fails: no checks, a missing template value, a missing tool at install | Yes, since 0.4.0 |
 | Reviewer gets an inlined pack and no tools, and must rule on every test edit | Yes |
 | Changed e2e specs re-run (`e2e_repeat`) to catch flakes | Yes |
 | Generated secrets masked in CI; logs scanned for them; Gitleaks | Yes |
@@ -185,13 +199,13 @@ From the report's post-run review (changes 1 to 9) and the PR #54 checks. Change
 |---|---|---|
 | 1 | Run on a host that doesn't restart while the session is idle, or as GitHub Actions jobs with `archon workflow resume` | Not started |
 | 2 | Whole-word keyword matching in `impact.sh`, and a second check that may confirm Low with a logged reason | Not started. `brief.sh` already matches whole words for HARDEN |
-| 3 | A `claudex-conflict` workflow; find a feature's spec folder from its state, not folder order | Half done: spec folder from state (`spec.sh`) is on branch `claudex-harness-install-and-design-doc`, not merged. No conflict workflow |
+| 3 | A `claudex-conflict` workflow; find a feature's spec folder from its state, not folder order | Half done: spec folder from state (`spec.sh`) is merged. No conflict workflow |
 | 4 | A protected access-rule test for every data type (owner, other user, signed out), plus one Claude review before a high-tier PR | Not started |
-| 5 | Gap-path smoke test in CI | Not started |
-| 6 | A CI guard that fails any agent change to acceptance tests, `harness/` or `.github/` | Not started |
-| 7 | Agent PRs and merges under a bot or app identity; branch protection that needs the owner's approval | Not started. Blocks unattended use |
-| 8 | Owner delegation recorded as a decision row with its scope; a high-tier merge still needs the owner | Partly: HARDEN blocks engine merges; the delegation row isn't built |
-| — | `install.sh` tested in a second repo | Installs into an empty scratch repo at its root and `archon validate` passes (10 workflows). Installing into a subfolder gives skills warnings because Spec Kit puts its skills in the subfolder's `.claude`. No feature run in an installed copy yet |
+| 5 | Gap-path smoke test in CI | Not started. The self-test covers `gaps.sh` ordering only |
+| 6 | A CI guard that fails any agent change to acceptance tests, `harness/` or `.github/` | Done: `guard.sh` and the rendered guard workflow (CONTRACTS.md, Guard) |
+| 7 | Agent PRs and merges under a bot or app identity; branch protection that needs the owner's approval | Partly: `forge.sh` runs as the bot when `CLAUDEX_BOT_TOKEN` is set, and `guard.agent_logins` marks its PRs. No bot is set up and no branch protection exists. Blocks unattended use |
+| 8 | Owner delegation recorded as a decision row with its scope; a high-tier merge still needs the owner | Partly: HARDEN blocks engine merges and owner decisions are `owner:*` labels; the delegation row isn't built |
+| — | `install.sh` tested in a second repo | `../tests/install.sh` (22 cases) installs into scratch repos, at the root and in a subfolder, and lab runs an installed copy. `archon validate` passes (10 workflows); a subfolder install gives skills warnings because Spec Kit puts its skills in the subfolder's `.claude`. No feature run in an installed copy yet |
 
 Other open items:
 
