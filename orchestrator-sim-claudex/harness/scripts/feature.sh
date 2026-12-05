@@ -8,9 +8,10 @@
 # both have an F1 never share a worktree. An existing worktree is reused only if it belongs to this
 # repository and is on the feature's branch; otherwise start fails (exit 6).
 # start refuses (exit 5) to stack on a feature in pr-draft unless the owner labelled its PR
-# owner:accept (forge.sh owner-decision), and sends a nudge saying what it waits for. The dependency's
-# checkpoint is read from the branch it starts from (origin first, then local), because a feature
-# branch's state/ is not visible from the main checkout.
+# owner:accept (forge.sh owner-decision), and sends a nudge saying what it waits for. The start point is
+# resolved to one commit; the dependency's checkpoint is read from that commit and the new branch is
+# created at it, so the decision and the code are the same version. A feature branch's state/ is not
+# visible from the main checkout, so the caller's state/ is used only when that commit has no checkpoint.
 source "$(dirname "$0")/lib.sh"
 cmd="${1:?cmd}"; id="${2:-}"
 top="$(git -C "$CLAUDEX_ROOT" rev-parse --show-toplevel)" || exit 1
@@ -23,10 +24,9 @@ if [ "$cmd" = root ]; then mkdir -p "$wtroot" && (cd "$wtroot" && pwd); exit; fi
 [ -n "$id" ] || { echo "usage: feature.sh start|path <id> [from] | root" >&2; exit 2; }
 br="$(cfg .branch_prefix)$(tr '[:upper:]' '[:lower:]' <<<"$id")"; wt="$wtroot/$id"
 
-# state/<feature>.json, on <ref>, whose branch is <fb>: prints its JSON, or nothing.
+# state/<feature>.json, on commit <ref>, whose branch is <fb>: prints its JSON, or nothing.
 state_on() {
   local ref="$1" fb="$2" p
-  git -C "$top" rev-parse -q --verify "$ref^{commit}" >/dev/null || return 0
   while IFS= read -r p; do
     git -C "$top" show "$ref:$p" 2>/dev/null | jq -c --arg b "$fb" 'select(.branch == $b)' 2>/dev/null
   done < <(git -C "$top" ls-tree --name-only "$ref" -- "${prefix}state/" 2>/dev/null | grep '\.json$')
@@ -43,8 +43,10 @@ case "$cmd" in
     else
       fb="${from#origin/}"; dep=""
       git -C "$top" fetch -q origin "$fb" 2>/dev/null || true
-      for ref in "origin/$fb" "$fb"; do dep="$(state_on "$ref" "$fb" | head -1)"; [ -n "$dep" ] && break; done
-      if [ -z "$dep" ]; then   # not committed on that branch yet: fall back to this checkout's state/
+      at="$(git -C "$top" rev-parse -q --verify "$from^{commit}")" \
+        || { echo "feature: can't resolve start point $from" >&2; exit 1; }
+      dep="$(state_on "$at" "$fb" | head -1)"
+      if [ -z "$dep" ]; then   # no checkpoint for that branch at that commit: fall back to this checkout's state/
         for s in "$CLAUDEX_ROOT"/state/*.json; do
           [ -f "$s" ] && dep="$(jq -c --arg b "$fb" 'select(.branch == $b)' "$s" 2>/dev/null)" && [ -n "$dep" ] && break
         done
@@ -60,7 +62,7 @@ case "$cmd" in
       fi
       mkdir -p "$wtroot"
       if git -C "$top" rev-parse -q --verify "refs/heads/$br" >/dev/null; then git -C "$top" worktree add -q "$wt" "$br"
-      else git -C "$top" worktree add -q -b "$br" "$wt" "$from"; fi \
+      else git -C "$top" worktree add -q -b "$br" "$wt" "$at"; fi \
         || { echo "feature: git worktree add failed for $br at $wt" >&2; exit 1; }
     fi
     echo "$(cd "$wt" && pwd)/$prefix" ;;

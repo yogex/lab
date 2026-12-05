@@ -11,6 +11,9 @@ step "doctor (informational)"; "$H/scripts/doctor.sh" || true
 step "selftest"; "$H/scripts/selftest.sh" | grep -v '^ok' || rc=1
 [ "${PIPESTATUS[0]}" = 0 ] || rc=1
 step "install test"; "$R/tests/install.sh" | grep -v '^ok' ; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+step "extract test"
+if command -v git-filter-repo >/dev/null; then "$R/tests/extract.sh" | grep -v '^ok'; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+else missing git-filter-repo; fi
 step "shellcheck"
 if command -v shellcheck >/dev/null; then
   # Harness scripts only; vendor/ is third-party and kept as upstream ships it.

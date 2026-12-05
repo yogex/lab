@@ -74,4 +74,4 @@ CLAUDEX_ROOT="$dst" "$dst/harness/scripts/ci-render.sh" write
 [ "$speckit" = 0 ] || [ -d "$dst/.specify" ] || (cd "$dst" && specify init --here --force --integration claude --script sh --non-interactive --ignore-agent-tools) >/dev/null
 
 "$dst/harness/scripts/render.sh" >/dev/null
-echo "installed harness $(cat "$src/VERSION") into $dst (was: $old). Next: edit project/claudex.json and AGENTS.md, then run F0 (see harness/README.md)."
+echo "installed harness $(cat "$src/VERSION") into $dst (was: $old). Next: edit project/claudex.json and AGENTS.md, then run one feature (see harness/FIRST-FEATURE.md)."

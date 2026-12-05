@@ -1,6 +1,6 @@
 # Harness audit: correctness and portability
 
-Date: 2026-12-05. Harness 0.3.0 audited, fixes released as 0.4.0. The owner's review of PR #72 found ten more; nine are fixed in 0.5.0, one is open.
+Date: 2026-12-05. Harness 0.3.0 audited, fixes released as 0.4.0. The owner's review of PR #72 found ten more; nine are fixed in 0.5.0, one is open. Its second review found four more, also fixed (rows 23–26).
 
 Method: read every script and workflow template; ran the self-test and fixture checks from a copy outside any repo; installed into scratch repos; ran shellcheck; ran the tests with GNU-only tools (`timeout`, `sha256sum`, `realpath`, `setsid`, `seq`, `readlink`) removed from PATH; validated the rendered workflows with Archon 0.17.1.
 
@@ -35,6 +35,10 @@ Method: read every script and workflow template; ran the self-test and fixture c
 | 20 | Gap rating saw a path and a count | A costly choice could be delegated on a keyword miss | Rating gets the validated gap (`gaps.sh show`); pricing, billing, legal and customer promises named as High; an invalid gap is parked | `gaps.sh show` valid and invalid. The model's rating itself is not tested offline |
 | 21 | Metrics grouped every run on the machine by feature ID | Two products' `F1` merged into one scorecard | Filter by `working_path`; keys `<project>:<id>` | Two products' runs in one database |
 | 22 | No ignore rules in an existing repo | `git add .` staged rendered workflows and `state/forge/` | Managed `.gitignore` block, added once | `git check-ignore` after install and reinstall |
+| 23 | Dependency checkpoint read from `origin/<from>` while the branch was created from `<from>` (second review) | With a failed push, origin said `reviewed` while the local branch, which the new feature started from, said `pr-draft` | Resolve `<from>` once; read the checkpoint at that commit; create the branch there | Divergent local and origin state |
+| 24 | Standalone CI skipped Markdown-only changes | An edit to `hardening/CHECKLIST.md` or a vendored `SKILL.md` changes agent behaviour untested | No paths filter | — |
+| 25 | `extract.sh` cloned lab's tags; EXTRACT.md said push `--tags` | Lab tags would be published in the new repo | `--no-tags` clone; fails if any ref but the branch is left; tags pushed one by name | `tests/extract.sh` fixture with a lab tag and a second branch |
+| 26 | README's test command pointed into `claudex-harness/` | Wrong from the extracted repo's root | Standalone commands first; lab section scoped; `harness/FIRST-FEATURE.md` walkthrough | — |
 
 Also: `render.sh` renders into a scratch folder and swaps, so a failed render keeps the previous workflows (tested).
 

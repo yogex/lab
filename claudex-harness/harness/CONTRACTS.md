@@ -93,7 +93,7 @@ A draft PR (state `pr-draft`: the review did not approve a HARDEN feature, or th
 - The ship workflow labels a draft PR `needs-owner` and sends a nudge. A re-ship that is no longer a draft removes `needs-owner`.
 - The owner labels the PR `owner:accept` (the claims are fine; dependent features may start) or `owner:rework` (send it back).
 - `forge.sh owner-decision <pr-or-branch>` prints `{"decision": "accept"|"rework"|"none", "pr", "ignored": [str]}`. A label counts only if the last `labeled` event for it names `owner`. Labels added by anyone else are listed in `ignored`. Both labels present means `rework`. It exits 4 if it can't read the labels or events, or the config has no `owner`.
-- `feature.sh start <id> <from>` refuses (exit 5) to start a new worktree on a branch whose feature is in `pr-draft` unless the decision is `accept`, and sends a nudge naming the blocking feature. It reads the dependency's checkpoint from `<from>` itself (`origin/<from>`, then the local branch), because a checkpoint committed on a feature branch isn't in the main checkout's `state/`. Only if neither has one does it look in the caller's `state/`.
+- `feature.sh start <id> <from>` refuses (exit 5) to start a new worktree on a branch whose feature is in `pr-draft` unless the decision is `accept`, and sends a nudge naming the blocking feature. It resolves `<from>` to one commit, reads the dependency's checkpoint from that commit, and creates the new branch at that same commit, so the decision applies to the code the feature starts from. A checkpoint committed on a feature branch isn't in the main checkout's `state/`, so the caller's `state/` is read only when that commit has none. An unresolvable `<from>` exits 1.
 
 ## Worktrees: `feature.sh`
 

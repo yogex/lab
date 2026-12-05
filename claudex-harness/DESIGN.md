@@ -109,9 +109,10 @@ Three layers, all offline:
 
 | Layer | Scope | Size |
 |---|---|---|
-| `harness/scripts/selftest.sh` | Each script's logic: brief parsing, HARDEN, state, review pack, forge (fake `gh`), verifier, guard, checks, render, CI render, portability helpers | 172 cases [Certain, 2026-12-05] |
+| `harness/scripts/selftest.sh` | Each script's logic: brief parsing, HARDEN, state, review pack, forge (fake `gh`), verifier, guard, checks, render, CI render, portability helpers | 174 cases [Certain, 2026-12-05] |
 | `tests/install.sh` | Install into scratch repos: files written, starter config values, CI and workflows rendered, fail-closed checks, re-install keeps project files, base branch from `origin/HEAD`, preflight refusals, the installed copy's own self-test | 24 cases, including a failed upgrade and the `.gitignore` block [Certain] |
-| `tests/run-all.sh` | The two above plus `doctor.sh`, shellcheck (warning level) and `archon validate` on workflows rendered from the fixture config | Exit 0 only if all pass |
+| `tests/extract.sh` | `extract.sh` on a lab-shaped fixture (or on lab itself, given its path): only the branch's ref, HEAD tree equals `claudex-harness/`, pre-move and first harness commits in the history | 7 cases on the fixture |
+| `tests/run-all.sh` | The three above plus `doctor.sh`, shellcheck (warning level) and `archon validate` on workflows rendered from the fixture config | Exit 0 only if all pass |
 
 `harness/fixture/` is a dependency-free Node project. The harness's CI tests itself on it, never on a real app.
 
@@ -126,7 +127,7 @@ One test entry point, `tests/run-all.sh`, so local runs and CI can't drift.
 | Lab (now) | `/.github/workflows/claudex-harness.yml` | `test` on Ubuntu 24.04 and macOS 15 (`CLAUDEX_STRICT=1` on Linux); `pinned`: lab's installed copy must equal the source |
 | Standalone repo (after extraction) | `.github/workflows/ci.yml` (sits in `claudex-harness/.github/` today, inactive) | `test` on the same matrix |
 
-macOS installs `bash coreutils jq shellcheck` with Homebrew, because macOS ships bash 3.2 and no GNU `timeout`.
+macOS installs `bash coreutils jq shellcheck git-filter-repo` with Homebrew, because macOS ships bash 3.2 and no GNU `timeout`.
 
 ## 8. Versioning and release
 
@@ -143,8 +144,11 @@ Path mapping per commit: `claudex-harness/x` → `x`; before the move, `orchestr
 Sequence:
 
 1. Merge `claudex-harness-standalone` into lab master with a merge commit.
-2. Extract, add a licence, push, tag `v0.5.0`.
-3. In lab, install from the tag and delete `claudex-harness/` and its workflow.
+2. Run `tests/extract.sh` on lab's master, extract, record the lab and standalone SHAs, choose visibility and a licence, push the branch and let CI run.
+3. Tag a candidate, run one supervised real feature in a clean project (harness/FIRST-FEATURE.md), then tag `v0.5.0`. Push each tag by name, never `--tags`.
+4. In lab, install from that tag in one PR; delete `claudex-harness/` and its workflow once the installed copy matches and lab's CI passes.
+
+Prerequisites for unattended use, after the split: the judge isolated read-only, and agent PRs under their own credentials (AUDIT.md, Open).
 
 ## 10. Decisions
 

@@ -40,7 +40,7 @@ Log in to Codex on each machine. Never copy `~/.codex/auth.json` between machine
 4. **Agent rules.** Fill in `AGENTS.md` (the template keeps the harness rules: no installs, tests first, never weaken a test, gap file when unsure).
 5. **Render and check.** `harness/scripts/render.sh`, then `archon validate workflows --workflow-source .`, then `harness/scripts/ci-render.sh check`.
 6. **GitHub.** Commit and push the files. Then the owner sets branch protection on `base_branch` requiring their review, and ideally gives agent PRs a bot identity (`CLAUDEX_BOT_TOKEN`, `guard.agent_logins`). Without these, anyone holding the owner's token can merge.
-7. **Smoke test.** Run one small feature (F0) through design, build and ship before real work.
+7. **Smoke test.** Run one small feature (F0) through design, build and ship before real work: [harness/FIRST-FEATURE.md](harness/FIRST-FEATURE.md).
 
 ## 4. A feature, start to finish
 
@@ -123,7 +123,7 @@ While the harness is staged in lab:
 After extraction:
 
 1. Change, test and bump `VERSION` in the harness repo; CI runs the same `tests/run-all.sh` on Ubuntu and macOS.
-2. Merge, then tag `v<VERSION>`.
+2. Merge, then tag `v<VERSION>` and push that one tag by name (`git push origin refs/tags/v<VERSION>`).
 3. Each project upgrades when it chooses: clone the tag, run its `harness/install.sh <project-folder>`, re-run `render.sh` and `ci-render.sh check`, commit. Project files are kept.
 4. Read the release's changes for new config fields. A field the templates need and the config lacks stops `render.sh` with its name.
 

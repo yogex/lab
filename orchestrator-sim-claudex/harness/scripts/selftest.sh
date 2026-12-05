@@ -496,11 +496,24 @@ d="$(dirname "${wa%/app/}")/F9"; mkdir -p "$d" && git -C "$d" init -q
 out="$(fs "$tmp/two/a" start F9 2>&1)"; rc=$?
 { [ "$rc" = 6 ] && grep -q "not reusing it" <<<"$out"; } && ok "feature: refuses to reuse a folder from another repository" || bad "feature: refuses to reuse a folder from another repository (rc=$rc $out)"
 out="$(fs "$tmp/two/a" start F8 no-such-ref 2>&1)"; rc=$?
-{ [ "$rc" = 1 ] && grep -q "worktree add failed" <<<"$out"; } && ok "feature: a failed worktree add fails start" || bad "feature: a failed worktree add fails start (rc=$rc $out)"
+{ [ "$rc" = 1 ] && grep -q "can't resolve start point" <<<"$out"; } && ok "feature: an unknown start point fails start" || bad "feature: an unknown start point fails start (rc=$rc $out)"
 ( cd "$wa" && mkdir -p state && jq -n '{feature:"F1",state:"pr-draft",branch:"claudex-f1"}' > state/F1.json && git add -A && git commit -qm "checkpoint: F1 pr-draft" && git push -q -u origin claudex-f1 ) >/dev/null 2>&1
 [ ! -e "$tmp/two/a/app/state/F1.json" ] || bad "feature: test setup (F1 state leaked into main checkout)"
 out="$(FAKE_LABELS="needs-owner" fs "$tmp/two/a" start F2 claudex-f1 2>&1)"; rc=$?
 { [ "$rc" = 5 ] && grep -q "F2 builds on F1" <<<"$out"; } && ok "feature: a draft dependency is read from its branch, not this checkout" || bad "feature: a draft dependency is read from its branch (rc=$rc $out)"
+
+# Divergent dependency: origin says reviewed, the local branch has a newer pr-draft commit (its push failed).
+# Each start point is judged by its own checkpoint, and the new branch starts at that same commit.
+mkrepo "$tmp/dv"; wd="$(fs "$tmp/dv" start F1 2>&1)"
+( cd "$wd" && mkdir -p state && jq -n '{feature:"F1",state:"reviewed",branch:"claudex-f1"}' > state/F1.json && git add -A && git commit -qm "checkpoint: F1 reviewed" \
+  && git push -q -u origin claudex-f1 && jq '.state="pr-draft"' state/F1.json > s.tmp && mv s.tmp state/F1.json && git add -A && git commit -qm "checkpoint: F1 pr-draft" ) >/dev/null 2>&1
+out="$(FAKE_LABELS="needs-owner" fs "$tmp/dv" start F2 claudex-f1 2>&1)"; rc=$?
+{ [ "$rc" = 5 ] && [ ! -e "$(dirname "${wd%/app/}")/F2" ]; } && ok "feature: the local start point's draft checkpoint blocks, though origin says reviewed" \
+  || bad "feature: local draft blocks (rc=$rc $out)"
+out="$(FAKE_LABELS="needs-owner" fs "$tmp/dv" start F2 origin/claudex-f1 2>&1)"; rc=$?
+{ [ "$rc" = 0 ] && [ "$(git -C "$out" rev-parse HEAD)" = "$(git -C "$tmp/dv" rev-parse origin/claudex-f1)" ] \
+  && [ "$(git -C "$out" show HEAD:app/state/F1.json | jq -r .state)" = reviewed ]; } \
+  && ok "feature: the branch starts at the commit whose checkpoint was read" || bad "feature: branch at the checked commit (rc=$rc $out)"
 
 # checkpoint.sh: a rejected commit fails; the same transition recorded twice is one commit.
 mkrepo "$tmp/cp"; cpk() { ( cd "$tmp/cp/app" && CLAUDEX_ROOT="$tmp/cp/app" CLAUDEX_CONFIG="$tmp/cp/app/c.json" "$H/scripts/checkpoint.sh" "$@" ) 2>&1; }
