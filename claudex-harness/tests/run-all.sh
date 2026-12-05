@@ -14,7 +14,7 @@ step "install test"; "$R/tests/install.sh" | grep -v '^ok' ; [ "${PIPESTATUS[0]}
 step "shellcheck"
 if command -v shellcheck >/dev/null; then
   # Harness scripts only; vendor/ is third-party and kept as upstream ships it.
-  shellcheck -S warning "$H"/*.sh "$H"/scripts/*.sh "$R"/tests/*.sh && echo "shellcheck: clean" || rc=1
+  shellcheck -S warning "$H"/*.sh "$H"/scripts/*.sh "$R"/tests/*.sh "$R"/extract.sh && echo "shellcheck: clean" || rc=1
 else missing shellcheck; fi
 step "archon validate (fixture config)"
 if command -v archon >/dev/null; then
