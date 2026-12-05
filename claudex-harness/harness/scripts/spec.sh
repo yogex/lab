@@ -7,7 +7,8 @@
 # Folders are never picked by number or by "newest": two branches can create the same number.
 source "$(dirname "$0")/lib.sh"
 rel() { local p="${1%/}"; echo "${p#$CLAUDEX_ROOT/}"; }
-list() { ls -d "$SPEC_DIR"/*/ 2>/dev/null | while read -r d; do rel "$d"; done | sort; }
+# No spec_dir yet (a fresh project before its first design run) is an empty list, not an error.
+list() { local d; for d in "$SPEC_DIR"/*/; do if [ -d "$d" ]; then rel "$d"; fi; done | sort; }
 case "${1:-}" in
   get)
     f="$CLAUDEX_ROOT/state/${2:?feature}.json"

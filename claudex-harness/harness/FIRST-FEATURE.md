@@ -29,7 +29,7 @@ In `project/claudex.json`, set at least:
 Use your project's own commands; each runs in `app_dir` (starter value `.`). Leave the other fields at their starter values for F0. Then:
 
 ```sh
-harness/scripts/checks.sh            # must pass on the base branch
+harness/scripts/checks.sh /tmp/claudex-checks   # must pass on the base branch: exit 0, "ok":true; logs in that folder
 harness/scripts/render.sh            # renders .archon/workflows/claudex-*.yaml
 harness/scripts/ci-render.sh check
 git add -A && git commit -m "Install claudex harness" && git push

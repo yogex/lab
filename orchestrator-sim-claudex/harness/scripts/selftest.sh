@@ -516,6 +516,11 @@ out="$(FAKE_LABELS="needs-owner" fs "$tmp/dv" start F2 origin/claudex-f1 2>&1)";
   && [ "$(git -C "$out" show HEAD:app/state/F1.json | jq -r .state)" = reviewed ]; } \
   && ok "feature: the branch starts at the commit whose checkpoint was read" || bad "feature: branch at the checked commit (rc=$rc $out)"
 
+# spec.sh snapshot in a project that has no spec folder yet (first design run after install).
+mkdir -p "$tmp/nospec/project" && jq '.spec_dir="specs"' "$H/fixture/claudex.json" > "$tmp/nospec/project/claudex.json"
+CLAUDEX_ROOT="$tmp/nospec" CLAUDEX_CONFIG="$tmp/nospec/project/claudex.json" "$H/scripts/spec.sh" snapshot "$tmp/nospec/snap.txt"; rc=$?
+{ [ "$rc" = 0 ] && [ -f "$tmp/nospec/snap.txt" ] && [ ! -s "$tmp/nospec/snap.txt" ]; } && ok "spec: snapshot with no spec folder yet is an empty list" || bad "spec: snapshot with no spec folder (rc=$rc)"
+
 # checkpoint.sh: a rejected commit fails; the same transition recorded twice is one commit.
 mkrepo "$tmp/cp"; cpk() { ( cd "$tmp/cp/app" && CLAUDEX_ROOT="$tmp/cp/app" CLAUDEX_CONFIG="$tmp/cp/app/c.json" "$H/scripts/checkpoint.sh" "$@" ) 2>&1; }
 h0="$(git -C "$tmp/cp" rev-parse HEAD)"; printf '#!/bin/sh\nexit 1\n' > "$tmp/cp/.git/hooks/pre-commit"; chmod +x "$tmp/cp/.git/hooks/pre-commit"
