@@ -62,7 +62,7 @@ harness/                     reusable; no product names (CI checks)
   install.sh                 copies the harness into another repo and writes missing starter files
   CONTRACTS.md               file formats; the harness's interface
   DESIGN.md                  this file
-  VERSION                    0.3.0
+  VERSION                    0.4.0
 project/                     one project's use of the harness
   claudex.json               every project-specific setting
   hooks/                     project steps the harness calls (e.g. pre-checks)

@@ -21,8 +21,10 @@ if [ -n "$hook" ] && [ "$only" = "  " ]; then run pre-checks "$CLAUDEX_ROOT/$hoo
 if [ -f "$APP_DIR/.env" ]; then set -a; . "$APP_DIR/.env"; set +a; fi
 "$HARNESS_DIR/scripts/secret-guard.sh" mask
 n=$(cfg '.checks|length')
+# No checks is a setup error, never a pass: a starter config must not let every change through.
+[ "$n" -gt 0 ] || { echo "checks: config has no checks; set checks[] in $CLAUDEX_CONFIG" >&2; exit 2; }
 ran=0
-for i in $(seq 0 $((n-1))); do
+for ((i = 0; i < n; i++)); do
   c="$(cfg ".checks[$i].name")"
   if [ "$only" != "  " ] && [[ "$only" != *" $c "* ]]; then continue; fi
   if [[ "$skip" == *" $c "* ]]; then printf '%-10s %s\n' "$c" "skipped (CLAUDEX_SKIP)"; continue; fi
@@ -44,7 +46,7 @@ if [ -n "$glob" ]; then
     cmd="$(cfg .e2e_repeat.run) $(echo $changed)"
     # Tools that repeat by themselves (Playwright --repeat-each) run once; others run N times.
     if [ "$(cfg '.e2e_repeat.self_repeats // false')" != "true" ]; then
-      cmd="for i in \$(seq $(cfg .e2e_repeat.times)); do $cmd || exit 1; done"
+      cmd="for ((i = 0; i < $(cfg .e2e_repeat.times); i++)); do $cmd || exit 1; done"
     fi
     run e2e-repeat "$cmd"
   fi

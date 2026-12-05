@@ -63,7 +63,7 @@ nodes:
       max_iterations: {{FIX_ROUNDS}}
       on_exhausted: complete
       until_bash: |
-        n=$(ls -d "$ARTIFACTS_DIR"/checks/round-* | wc -l); out="$ARTIFACTS_DIR/checks/round-$n"; mkdir -p "$out"
+        n=$(( $(ls -d "$ARTIFACTS_DIR"/checks/round-* | wc -l) )); out="$ARTIFACTS_DIR/checks/round-$n"; mkdir -p "$out"
         git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: check failures (round $n)"
         CLAUDEX_AGENT=1 harness/scripts/checks.sh "$out" > "$out.txt" 2>&1; rc=$?
         rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"; exit $rc
@@ -270,7 +270,7 @@ nodes:
       rh=$verdict.output.reviewed_head; A="$ARTIFACTS_DIR"
       harness/scripts/judge-pack.sh "$A/handoff-review.json" "$A/verify-base.json" "$(cat "$A/handoff-dir.txt")" "$rh" "$A/judge-pack.md" || exit 1
       # Snapshot for verify-gate: the judge must leave HEAD and the working tree as they are.
-      echo "$(git rev-parse HEAD) $(git status --porcelain | sha256sum | cut -c1-16)" > "$A/tree-before.txt"
+      harness/scripts/tree-print.sh > "$A/tree-before.txt" || exit 1
 
   - id: verify-judge
     depends_on: [judge-pack]

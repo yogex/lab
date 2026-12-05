@@ -27,4 +27,4 @@ if [ -n "$fixbase" ]; then
   grep -E "$pat" <<<"$changed" > "$out/fix-test-edits.txt" || true
 else : > "$out/fix-test-edits.txt"; fi
 printf 'Reviewed head: %s\nTest edits listed since: %s\n' "$head" "${fixbase:-n/a}" > "$out/head.txt"
-jq -n --arg dir "$out" --arg head "$head" --arg fixbase "$fixbase" --argjson lines "$(wc -l < "$out/diff.patch")" --argjson edits "$(wc -l < "$out/fix-test-edits.txt")" '{dir:$dir,head:$head,fixbase:$fixbase,diff_lines:$lines,fix_test_edits:$edits}'
+jq -n --arg dir "$out" --arg head "$head" --arg fixbase "$fixbase" --argjson lines "$(( $(wc -l < "$out/diff.patch") ))" --argjson edits "$(( $(wc -l < "$out/fix-test-edits.txt") ))" '{dir:$dir,head:$head,fixbase:$fixbase,diff_lines:$lines,fix_test_edits:$edits}'

@@ -21,7 +21,7 @@ section() { # heading text -> section body (until the next ## heading)
 for h in "assets" "actors" "entry points" "abuse cases"; do
   grep -qiE "^## +$h" "$f" || err "missing section: ## ${h^}"
 done
-[ -n "$(section assets | grep -v '^\s*$')" ] || err "Assets section is empty"
+[ -n "$(section assets | grep -v '^[[:space:]]*$')" ] || err "Assets section is empty"
 act="$(section actors)"
 mapfile -t actors < <(cfg '.harden.threat_model.actors[]? // empty')
 mapfile -t entries < <(cfg '.harden.threat_model.entry_points[]? // empty')
@@ -32,15 +32,15 @@ ent="$(section 'entry points')"
 for e in "${entries[@]}"; do
   grep -qiF -- "$e" <<<"$ent" || err "Entry points section does not name: $e"
 done
-rows="$(section 'abuse cases' | grep -E '^\|\s*A[0-9]+\s*\|')"
+rows="$(section 'abuse cases' | grep -E '^\|[[:space:]]*A[0-9]+[[:space:]]*\|')"
 [ -n "$rows" ] || err "no abuse case rows (| A<n> | ...)"
 n=0; mapped=0; items=()
 while IFS= read -r r; do
   n=$((n+1))
-  hs="$(grep -oE '\bH([1-9]|10)\b' <<<"$r" | sort -u)"
+  hs="$(grep -owE 'H([1-9]|10)' <<<"$r" | sort -u)"
   if [ -z "$hs" ]; then err "abuse case not mapped to an H item: $(cut -c1-80 <<<"$r")"; fi
   mapped=$((mapped+1)); while IFS= read -r h; do items+=("$h"); done <<<"$hs"
 done <<<"$rows"
-jq -nc --arg p "$f" --arg s "$(sha256sum "$f" | cut -d' ' -f1)" --argjson n "$n" --argjson m "$mapped" \
+jq -nc --arg p "$f" --arg s "$(sha256 "$f")" --argjson n "$n" --argjson m "$mapped" \
   --argjson h "$(printf '%s\n' "${items[@]}" | sort -u -V | jq -R . | jq -sc .)" \
   '{path:$p,sha256:$s,abuse_cases:$n,mapped:$m,h_items:$h}'

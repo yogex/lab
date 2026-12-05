@@ -23,7 +23,9 @@ setstate() { # jq args (options, then the filter) applied to the state file
   jq "$@" "$state" > "$state.tmp" && mv "$state.tmp" "$state" || { echo "tests-first: can't write $state" >&2; exit 1; }; }
 changed() { (cd "$top" && { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u | grep -v '^$'); }
 outside() { local f p m; while IFS= read -r f; do m=""
-    for p in "${tpats[@]}"; do [[ "$f" == $p ]] && { m=1; break; }; done   # shellcheck disable=SC2053
+    # $p is a glob on purpose.
+    # shellcheck disable=SC2053
+    for p in "${tpats[@]}"; do [[ "$f" == $p ]] && { m=1; break; }; done
     [ -n "$m" ] || echo "$f"; done; }
 [ "${#tpats[@]}" -gt 0 ] || { echo "tests-first: no harden.tests_first.paths configured" >&2; exit 2; }
 case "$cmd" in
@@ -39,7 +41,7 @@ case "$cmd" in
     files="$(changed | grep -v "^${prefix}state/")"
     git -C "$top" push -q -u origin "$base" || { echo "tests-first: can't push $base" >&2; exit 1; }
     git -C "$top" checkout -q -B "$br" || exit 1
-    (cd "$top" && xargs -d '\n' git add -- <<<"$files" && git commit -q -m "tests first: $feat abuse-case tests (HARDEN)") || exit 1
+    (cd "$top" && { mapfile -t fl <<<"$files"; git add -- "${fl[@]}"; } && git commit -q -m "tests first: $feat abuse-case tests (HARDEN)") || exit 1
     git -C "$top" push -q -u origin "$br" || { echo "tests-first: can't push $br" >&2; git -C "$top" checkout -q "$base"; exit 1; }
     git -C "$top" checkout -q "$base" || exit 1
     body="$(mktemp)"; printf '%s\n' "HARDEN tests first for $feat: abuse-case tests from the threat model, written before the build." \

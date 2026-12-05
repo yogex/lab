@@ -28,7 +28,7 @@ jq -e '(.claims|type) == "array"' "$l1" >/dev/null 2>&1 || die "unreadable layer
 top="$(git rev-parse --show-toplevel)" || die "not in a git repo"
 git rev-parse -q --verify "$head^{commit}" >/dev/null || die "unknown head $head"
 mkdir -p "$out/runs"; out="$(cd "$out" && pwd)"
-pre_root="$(realpath --relative-to="$top" "$CLAUDEX_ROOT")"; pre_app="$(realpath --relative-to="$top" "$APP_DIR")"
+pre_root="$(relpath "$CLAUDEX_ROOT" "$top")"; pre_app="$(relpath "$APP_DIR" "$top")"
 budget=$(( $(cfg '.verify.budget_minutes // 15') * 60 )); start=$(date +%s)
 left() { echo $(( budget - ($(date +%s) - start) )); }
 
@@ -72,6 +72,7 @@ fi
 # LOG to its log. Not called in a subshell, so the run counter k advances.
 runner_for() { # print the run template whose glob matches the app-relative path
   local f="$1" g r
+  # shellcheck disable=SC2053  # $g is a glob on purpose.
   while IFS=$'\t' read -r g r; do [[ "$f" == $g ]] && { printf '%s' "$r"; return; }; done < <(jq -r '.verify.runners[]? | [.glob, .run] | @tsv' "$CFG")
 }
 rx() { sed 's/[][\.^$*+?(){}|/]/\\&/g' <<<"$1"; }   # regex-escape a test name

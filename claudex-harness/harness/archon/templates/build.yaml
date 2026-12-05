@@ -27,7 +27,7 @@ nodes:
       # Installs need the network, which Codex's sandbox doesn't have: do them here.
       CLAUDEX_AGENT=1 harness/scripts/checks.sh "$ARTIFACTS_DIR/setup-checks" > "$ARTIFACTS_DIR/setup-checks.txt" 2>&1 || true
       un=$(harness/scripts/gaps.sh unsettled "$d" | grep -c . || true)
-      jq -nc --arg d "$d" --argjson open "$(grep -c '^\s*- \[ \]' "$d/plan.md" || true)" --argjson un "$un" '{spec_dir:$d,open_tasks:$open,unsettled_gaps:$un}'
+      jq -nc --arg d "$d" --argjson open "$(grep -c '^[[:space:]]*- \[ \]' "$d/plan.md" || true)" --argjson un "$un" '{spec_dir:$d,open_tasks:$open,unsettled_gaps:$un}'
 
   - id: implement
     depends_on: [setup]
@@ -37,11 +37,11 @@ nodes:
       max_iterations: 8
       until_bash: |
         d=$setup.output.spec_dir
-        git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "build: $(basename "$d"), $(grep -c '^\s*- \[x\]' "$d/plan.md") tasks done"
+        git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "build: $(basename "$d"), $(grep -c '^[[:space:]]*- \[x\]' "$d/plan.md") tasks done"
         [ -n "$(harness/scripts/gaps.sh unsettled "$d")" ] && exit 0
-        grep -q '^\s*- \[ \]' "$d/plan.md" || exit 0
+        grep -q '^[[:space:]]*- \[ \]' "$d/plan.md" || exit 0
         # No-progress guard: two iterations with no new ticks and no new commit end the loop.
-        now="$(grep -c '^\s*- \[x\]' "$d/plan.md")-$(git rev-parse HEAD)"; f="$ARTIFACTS_DIR/progress"
+        now="$(grep -c '^[[:space:]]*- \[x\]' "$d/plan.md")-$(git rev-parse HEAD)"; f="$ARTIFACTS_DIR/progress"
         if [ "$(cat "$f" 2>/dev/null)" = "$now" ]; then s=$(( $(cat "$f.same" 2>/dev/null || echo 0) + 1 )); else s=0; fi
         echo "$now" > "$f"; echo "$s" > "$f.same"; [ "$s" -ge 1 ] && exit 0
         exit 1
@@ -69,7 +69,7 @@ nodes:
     bash: |
       d=$setup.output.spec_dir
       new=$(harness/scripts/gaps.sh unsettled "$d" | head -1)
-      open=$(grep -c '^\s*- \[ \]' "$d/plan.md" || true)
+      open=$(grep -c '^[[:space:]]*- \[ \]' "$d/plan.md" || true)
       if [ -n "$new" ]; then jq -nc --arg f "$new" --argjson open "$open" '{gap:true,file:$f,open_tasks:$open}'
       else jq -nc --argjson open "$open" '{gap:false,file:"",open_tasks:$open}'; fi
 

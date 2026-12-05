@@ -166,7 +166,7 @@ chmod +x "$tmp/bin/curl"
 : > "$FAKE_LOG"; out="$(FAKE_COMMENTS='x\n<!-- claudex-nudge: T1 -->\n' "$H/scripts/nudge.sh" b "T1" m)"
 { jq -e '.sent==false' >/dev/null 2>&1 <<<"$out" && ! grep -q "pr comment" "$FAKE_LOG"; } && ok "nudge: same title sent once" || bad "nudge: same title sent once ($out)"
 out="$(FAKE_ME=fixture-owner "$H/scripts/nudge.sh" b "T2" m)"; jq -e '.reason|test("won.t notify")' >/dev/null 2>&1 <<<"$out" && ok "nudge: warns when gh is the owner" || bad "nudge: warns when gh is the owner ($out)"
-out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC= "$H/scripts/nudge.sh" b t m)"; rc=$?
+out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC='' "$H/scripts/nudge.sh" b t m)"; rc=$?
 { [ "$rc" = 0 ] && jq -e '.sent==false' >/dev/null <<<"$out"; } && ok "nudge: ntfy without topic sends nothing" || bad "nudge: ntfy without topic sends nothing ($out)"
 out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC=tp "$H/scripts/nudge.sh" b t m)"; jq -e '.sent==true' >/dev/null 2>&1 <<<"$out" && ok "nudge: ntfy sent" || bad "nudge: ntfy sent ($out)"
 out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC=tp FAKE_CURL=down "$H/scripts/nudge.sh" b t m)"; rc=$?
@@ -216,7 +216,7 @@ st() { jq -r --arg a "$1" '.claims[] | select(.ac == $a) | .status + "/" + .reas
 [ "$(st A3)" = open/flaky_on_base ] && ok "2a: flaky test stays open" || bad "2a: flaky test stays open ($(st A3))"
 { [ "$(st A4)" = open/passes_on_base ] && [ ! -e "$tmp/PWNED" ]; } && ok "2a: test name can't run shell" || bad "2a: test name can't run shell ($(st A4); pwned=$([ -e "$tmp/PWNED" ] && echo yes))"
 { [ -z "$(st A5)" ] && jq -e '.needs_judge=="yes" and .open==3' >/dev/null <<<"$out"; } && ok "2a: only layer 1 verified claims run" || bad "2a: only layer 1 verified claims run"
-[ "$(git -C "$R" worktree list | wc -l)" = 1 ] && ok "2a: scratch worktree removed" || bad "2a: scratch worktree removed ($(git -C "$R" worktree list))"
+[ "$(git -C "$R" worktree list | wc -l | tr -d ' ')" = 1 ] && ok "2a: scratch worktree removed" || bad "2a: scratch worktree removed ($(git -C "$R" worktree list))"
 jq '.verify.budget_minutes = 0' "$tmp/vb.json" > "$tmp/vb0.json"; out="$(vb "$tmp/vb0.json" 2)"
 [ "$(st A1)" = open/not_runnable ] && ok "2a: budget used up" || bad "2a: budget used up ($(st A1))"
 jq '.verify.base_setup = ["false"]' "$tmp/vb.json" > "$tmp/vbf.json"; out="$(vb "$tmp/vbf.json" 3)"
@@ -263,7 +263,7 @@ gset "$L1OK" "$B0" ""; out="$(gate draft skipped)"
 [ "$(gh_ '.handoff + "/" + .draft_reason')" = draft/review ] && ok "gate: never raises a handoff" || bad "gate: never raises a handoff ($out)"
 gset "$L1OK" "$B1" "$JF"; echo "0000 changed" > "$G/tree-before.txt"; : > "$FAKE_LOG"; out="$(gate ready completed)"
 [ "$(gh_ .handoff)" = stop ] && ok "gate: changed tree stops the run" || bad "gate: changed tree stops the run ($out)"
-( cd "$R" && echo "$(git rev-parse HEAD) $(git status --porcelain | sha256sum | cut -c1-16)" ) > "$G/tree-before.txt"; out="$(gate ready completed)"
+( cd "$R" && "$H/scripts/tree-print.sh" ) > "$G/tree-before.txt"; out="$(gate ready completed)"
 { [ "$(gh_ .handoff)" = ready ] && jq -e '.handoff == "ready"' "$G/verify-gate.json" >/dev/null 2>&1; } && ok "gate: unchanged tree passes; output saved" || bad "gate: unchanged tree passes; output saved ($out)"
 
 # metrics.py: verifier counts from a small fake Archon database.
@@ -422,7 +422,7 @@ out="$(CLAUDEX_CONFIG="$tmp/tm2.json" "$H/scripts/threat-model.sh" check "$tm")"
 
 # Workflow templates: Archon shell-quotes $node.output substitutions in bash nodes, so one inside
 # double quotes becomes a literal quoted string. when: conditions and cancel: messages are not shell.
-q="$(grep -nE '"[^"]*\$[a-z][a-z0-9-]*\.output' "$H"/archon/templates/*.yaml | grep -vE '^[^:]+:[0-9]+:\s*(when|cancel):' || true)"
+q="$(grep -nE '"[^"]*\$[a-z][a-z0-9-]*\.output' "$H"/archon/templates/*.yaml | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(when|cancel):' || true)"
 [ -z "$q" ] && ok "templates: no Archon substitution inside double quotes" || bad "templates: no Archon substitution inside double quotes ($q)"
 
 # CI workflows rendered from harness/templates/{ci,guard,dast}.yml (ci-render.sh), in a scratch repo.
@@ -445,5 +445,28 @@ jq '.ci.dast.branch_prefix="sec-" | .ci.files.dast="zap.yml"' "$CLAUDEX_CONFIG" 
 CLAUDEX_CONFIG="$tmp/ci2.json" cir write --force >/dev/null
 { grep -q "startsWith(github.head_ref, 'sec-')" "$w/zap.yml" && ! grep -q "# hand edit" "$w/claudex-proj-guard.yml"; } \
   && ok "ci-render: --force, file names and DAST branch prefix from config" || bad "ci-render: --force, file names and DAST branch prefix from config"
+
+# Portability helpers (lib.sh) and fail-closed defaults.
+( source "$H/scripts/lib.sh"
+  mkdir -p "$tmp/rp/a/b"; ln -s "$tmp/rp/a" "$tmp/rp/link"
+  [ "$(relpath "$tmp/rp/a/b/c/../d" "$tmp/rp")" = a/b/d ] && [ "$(relpath "$tmp/rp" "$tmp/rp")" = . ] \
+    && [ "$(relpath "$tmp/rp/link/b" "$tmp/rp/a")" = b ] ) && ok "lib: relpath (missing paths, same dir, symlinks)" || bad "lib: relpath"
+( source "$H/scripts/lib.sh"; printf abc > "$tmp/abc"
+  d=ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+  [ "$(sha256 "$tmp/abc")" = "$d" ] && [ "$(printf abc | sha256)" = "$d" ] ) && ok "lib: sha256 of a file and of stdin" || bad "lib: sha256"
+( source "$H/scripts/lib.sh"; timeout 5 true ) && ok "lib: timeout available" || bad "lib: timeout available"
+mkdir -p "$tmp/gp/F1/gaps"; for g in G10 G2 G1; do echo '{}' > "$tmp/gp/F1/gaps/$g.json"; done
+[ "$("$H/scripts/gaps.sh" unsettled "$tmp/gp/F1" | xargs -n1 basename | tr '\n' ' ')" = "G1.json G2.json G10.json " ] \
+  && ok "gaps: numeric order (G2 before G10)" || bad "gaps: numeric order ($("$H/scripts/gaps.sh" unsettled "$tmp/gp/F1" | tr '\n' ' '))"
+[ -z "$("$H/scripts/gaps.sh" unsettled "$tmp/gp/none")" ] && ok "gaps: no gaps folder prints nothing" || bad "gaps: no gaps folder prints nothing"
+jq '.checks=[]' "$tmp/ck/c.json" > "$tmp/ck/empty.json"
+out="$(CLAUDEX_ROOT="$tmp/ck" CLAUDEX_CONFIG="$tmp/ck/empty.json" "$H/scripts/checks.sh" "$tmp/ck/out" 2>&1)"; rc=$?
+{ [ "$rc" = 2 ] && grep -q "no checks" <<<"$out"; } && ok "checks: an empty checks[] fails closed" || bad "checks: an empty checks[] fails closed (rc=$rc $out)"
+( cd "$tmp/ck" && git init -q . && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m i && mkdir -p app/e2e && echo x > app/e2e/a.t )
+jq '.checks=[{name:"good",run:"true"}] | .e2e_repeat={glob:"e2e/*.t",times:3,run:"echo run >> runs.log; true"}' "$tmp/ck/c.json" > "$tmp/ck/rep.json"
+CLAUDEX_ROOT="$tmp/ck" CLAUDEX_CONFIG="$tmp/ck/rep.json" "$H/scripts/checks.sh" "$tmp/ck/out" >/dev/null 2>&1
+[ "$(wc -l < "$tmp/ck/app/runs.log" | tr -d ' ')" = 3 ] && ok "checks: e2e_repeat runs a new spec e2e_repeat.times times" || bad "checks: e2e_repeat runs ($(cat "$tmp/ck/app/runs.log" 2>/dev/null | wc -l))"
+"$H/scripts/doctor.sh" > "$tmp/doc.out" 2>&1; rc=$?
+{ grep -q "ok       jq" "$tmp/doc.out" && { [ "$rc" = 0 ] || grep -q MISSING "$tmp/doc.out"; }; } && ok "doctor: reports tools, fails only with a MISSING line" || bad "doctor: ($(cat "$tmp/doc.out"))"
 
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]
