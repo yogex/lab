@@ -62,4 +62,22 @@ out="$(PATH="$tmp/bin" "$H/install.sh" "$tmp/ns/app" 2>&1)"; rc=$?
 { [ "$rc" = 2 ] && grep -q "specify" <<<"$out" && [ ! -e "$tmp/ns/app/harness" ]; } \
   && ok "install: without Spec Kit, refuses before copying unless --no-speckit" || bad "install: without Spec Kit (rc=$rc $out)"
 
+# 7. .gitignore: the managed block is added to an existing file once, and ignores the generated paths.
+repo "$tmp/gi" main; mkdir -p "$tmp/gi/app"; printf 'node_modules/\n' > "$tmp/gi/app/.gitignore"
+"$H/install.sh" --no-speckit "$tmp/gi/app" >/dev/null 2>&1; "$H/install.sh" --no-speckit "$tmp/gi/app" >/dev/null 2>&1; rc=$?
+{ [ "$rc" = 0 ] && grep -q '^node_modules/$' "$tmp/gi/app/.gitignore" && [ "$(grep -c '^# >>> claudex' "$tmp/gi/app/.gitignore")" = 1 ] \
+  && git -C "$tmp/gi" check-ignore -q app/.archon/workflows/claudex-x.yaml && git -C "$tmp/gi" check-ignore -q app/state/forge/x.json \
+  && ! git -C "$tmp/gi" check-ignore -q app/state/F1.json; } \
+  && ok "install: .gitignore block added once, ignores rendered workflows and forge state" || bad "install: .gitignore block ($(cat "$tmp/gi/app/.gitignore"))"
+
+# 8. An upgrade that doesn't render with the project's config replaces nothing.
+cp -R "$H" "$tmp/newh"; rm -rf "$tmp/newh/fixture/node_modules" "$tmp/newh/fixture/state"; echo 9.9.9 > "$tmp/newh/VERSION"
+jq 'del(.models.verify)' "$d/project/claudex.json" > "$tmp/c" && mv "$tmp/c" "$d/project/claudex.json"
+v0="$(cat "$d/harness/VERSION")"; w0="$(cd "$d/.archon/workflows" && ls claudex-*.yaml | sha256sum 2>/dev/null || ls claudex-*.yaml | shasum -a 256)"
+out="$("$tmp/newh/install.sh" --no-speckit "$d" 2>&1)"; rc=$?
+w1="$(cd "$d/.archon/workflows" && ls claudex-*.yaml | sha256sum 2>/dev/null || ls claudex-*.yaml | shasum -a 256)"
+{ [ "$rc" = 1 ] && grep -q "nothing replaced" <<<"$out" && [ "$(cat "$d/harness/VERSION")" = "$v0" ] && [ "$w0" = "$w1" ] \
+  && [ ! -e "$d/harness.new" ] && [ ! -e "$d/harness.old" ] && "$d/harness/scripts/doctor.sh" --quiet >/dev/null 2>&1; } \
+  && ok "upgrade: a version that doesn't render keeps the installed version and workflows" || bad "upgrade: failed upgrade (rc=$rc $out)"
+
 echo "install test: $pass passed, $fail failed"; [ "$fail" = 0 ]

@@ -97,7 +97,7 @@
       "paths": [
         "tests/acceptance/**"
       ],
-      "branch_suffix": "-tests"
+      "branch_suffix": "-tests", "approvers": []
     }
   },
   "test_config": [],

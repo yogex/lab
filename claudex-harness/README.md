@@ -7,7 +7,7 @@ What the harness does, and how to use it in a project, is in [harness/README.md]
 ## Layout
 
 - `harness/`: the engine. `harness/install.sh` copies it into a project.
-- `tests/install.sh`: installs into scratch git repos and checks the result (22 cases).
+- `tests/install.sh`: installs into scratch git repos and checks the result (24 cases).
 - `tests/run-all.sh`: runs the tool check, `harness/scripts/selftest.sh`, the install test, shellcheck and `archon validate`. With `CLAUDEX_STRICT=1`, a missing shellcheck or Archon fails the run instead of skipping.
 - `.github/workflows/ci.yml`: CI for the extracted repository. GitHub ignores it while it sits in this subfolder; lab runs the same tests from `/.github/workflows/claudex-harness.yml`.
 - [DESIGN.md](DESIGN.md): system design of the harness as a product: packaging, config boundary, portability, testing, CI, releases, decisions.

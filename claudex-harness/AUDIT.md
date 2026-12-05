@@ -1,6 +1,6 @@
 # Harness audit: correctness and portability
 
-Date: 2026-12-05. Harness 0.3.0 audited, fixes released as 0.4.0.
+Date: 2026-12-05. Harness 0.3.0 audited, fixes released as 0.4.0. The owner's review of PR #72 found ten more; nine are fixed in 0.5.0, one is open.
 
 Method: read every script and workflow template; ran the self-test and fixture checks from a copy outside any repo; installed into scratch repos; ran shellcheck; ran the tests with GNU-only tools (`timeout`, `sha256sum`, `realpath`, `setsid`, `seq`, `readlink`) removed from PATH; validated the rendered workflows with Archon 0.17.1.
 
@@ -22,7 +22,25 @@ Method: read every script and workflow template; ran the self-test and fixture c
 | 12 | Lab's `project/claudex.json` had no `models.verify` | `render.sh` refused to render | Added with the starter values |
 | 13 | No harness CI beyond the self-test on Linux | Portability and lint regressions went unseen | `tests/run-all.sh` on Ubuntu and macOS, shellcheck, `archon validate`, install test, pinned-copy check |
 
+## Fixed in 0.5.0 (owner's review of PR #72)
+
+| # | Finding | Effect before the fix | Fix | Test |
+|---|---|---|---|---|
+| 14 | Worktree path was `../.claudex-wt/<id>` | Two products with an `F1` shared one worktree; a build could push to the wrong product | Path keyed by the Git common directory and project path; reuse checks repository and branch (exit 6); a failed `worktree add` fails | Two sibling repos, same `F1`; foreign folder refused; bad ref fails |
+| 15 | Dependency checkpoint read from the caller's `state/` | A `pr-draft` checkpoint committed on the dependency's branch was invisible, so dependent work started | Read from `origin/<from>`, then `<from>` | Draft committed only on `claudex-f1` blocks F2 with exit 5 |
+| 16 | `checkpoint.sh` ignored a failed commit | Exit 0 with HEAD unchanged; a fresh checkout had no record | Fails on a failed add or commit; checks the file in HEAD; the same transition twice is a no-op success | Rejecting pre-commit hook; repeat transition |
+| 17 | `merged` came from the gate answer | A failed or queued merge was recorded as merged | `merge` pins the pushed head; `merged` only after `pr-merged` confirms head and base, else `pr-open` | Head and base mismatch refused |
+| 18 | `install.sh` replaced `harness/` before rendering | A config the new version can't render left a new VERSION and no workflows | New engine staged and rendered into a scratch folder first; on failure nothing changes | Upgrade to a version that can't render keeps VERSION and workflows |
+| 19 | Tests-first merge accepted any non-agent login | With `agent_logins` empty, any collaborator's merge counted | Only `owner` or `tests_first.approvers`, into the expected base; same rule in `guard.sh ci` | Collaborator refused (gate and guard); listed approver counted; wrong base refused |
+| 20 | Gap rating saw a path and a count | A costly choice could be delegated on a keyword miss | Rating gets the validated gap (`gaps.sh show`); pricing, billing, legal and customer promises named as High; an invalid gap is parked | `gaps.sh show` valid and invalid. The model's rating itself is not tested offline |
+| 21 | Metrics grouped every run on the machine by feature ID | Two products' `F1` merged into one scorecard | Filter by `working_path`; keys `<project>:<id>` | Two products' runs in one database |
+| 22 | No ignore rules in an existing repo | `git add .` staged rendered workflows and `state/forge/` | Managed `.gitignore` block, added once | `git check-ignore` after install and reinstall |
+
+Also: `render.sh` renders into a scratch folder and swaps, so a failed render keeps the previous workflows (tested).
+
 ## Open
+
+- **The 2b judge is not read-only at run time (review finding, P1).** Archon's Codex provider runs with full access [from the review, not checked here], and `tree-print.sh` hashes only HEAD and `git status`, so it can't attest to file contents or protect the evidence folder. Treat the fingerprint as a diagnostic. Proposal: run the judge on a read-only copy of the tree and evidence pack, return its verdict through a separate file the harness reads, and run it without `GH_TOKEN` or forge credentials. Not built yet; it needs a check of what Archon's Codex node allows.
 
 - **No licence.** The harness has no LICENSE file. Choose one before publishing; `vendor/superpowers` is MIT and its licence must ship with it.
 - **macOS not yet run in CI.** The local check only removed GNU tools from PATH; differences in BSD `sed`, `grep` and `date` are covered only when the macOS job runs.

@@ -63,7 +63,12 @@ case "$cmd" in
     m="$("$HARNESS_DIR/scripts/forge.sh" pr-merged "$pr")" || refuse "tests-first PR #$pr is not merged"
     sha="$(jq -r .merge_sha <<<"$m")"; by="$(jq -r .merged_by <<<"$m")"
     logins="$( { cfg '.guard.agent_logins[]? // empty'; echo "${CLAUDEX_AGENT_LOGIN:-}"; } | grep -v '^$' || true)"
-    { [ -n "$by" ] && ! grep -qxF -- "$by" <<<"$logins"; } || refuse "tests-first PR #$pr was merged by '$by', not the owner"
+    approvers="$(tf_approvers)"
+    [ -n "$approvers" ] || refuse "the config names no owner or harden.tests_first.approvers, so no merge can count"
+    { [ -n "$by" ] && grep -qxF -- "$by" <<<"$approvers" && ! grep -qxF -- "$by" <<<"$logins"; } \
+      || refuse "tests-first PR #$pr was merged by '$by', who is not the owner or a tests-first approver"
+    want="$(jq -r '.tests_first.base // ""' "$state")"; got="$(jq -r '.base // ""' <<<"$m")"
+    [ -n "$want" ] && [ "$got" = "$want" ] || refuse "tests-first PR #$pr was merged into '$got', not the feature branch '$want'"
     br="$(git -C "$top" rev-parse --abbrev-ref HEAD)"
     git -C "$top" fetch -q origin "$br" 2>/dev/null && git -C "$top" merge -q --ff-only "origin/$br" 2>/dev/null
     git -C "$top" merge-base --is-ancestor "$sha" HEAD 2>/dev/null || refuse "the merge of tests-first PR #$pr ($sha) is not in $br"

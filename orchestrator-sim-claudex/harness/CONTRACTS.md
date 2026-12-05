@@ -19,7 +19,7 @@ These file formats are the harness's interface. A project hook or replacement sc
 | `high_keywords[]` | Any match forces an impact rating of High |
 | `harden.keywords[]` | Whole-word matches in a brief turn HARDEN on. HTML comments, and the first paragraph and list items of an "Out of scope" section, are not matched |
 | `harden.threat_model.actors[]`, `harden.threat_model.entry_points[]` | Who attacks and which ways in the project has. The HARDEN threat model must name each one; an entry point the app lacks is listed as "not present". Empty lists require nothing |
-| `harden.tests_first.label`, `.paths[]`, `.branch_suffix` | HARDEN tests first: the PR label (default `tests-first`), where abuse-case tests live (guard pattern rules), and the tests branch suffix (default `-tests`). Put the paths in `guard.protected` too, so agent changes to them need the owner |
+| `harden.tests_first.label`, `.paths[]`, `.branch_suffix`, `.approvers[]` | HARDEN tests first: the PR label (default `tests-first`), where abuse-case tests live (guard pattern rules), the tests branch suffix (default `-tests`), and GitHub logins besides `owner` whose merge of a tests-first PR counts (default none). Put the paths in `guard.protected` too, so agent changes to them need the owner |
 | `harden.checklist_extra` | Path to project-specific hardening items, read with `harness/hardening/CHECKLIST.md`, or `null` |
 | `guard.agent_label` | Label the forge puts on every PR it opens (default `bengine`). A PR that has it, or ever had it, is agent work for `guard.sh ci` |
 | `guard.agent_logins[]` | GitHub logins whose PRs are agent work (the bot). CI also reads the repo variable `CLAUDEX_AGENT_LOGIN` |
@@ -52,6 +52,8 @@ Project hooks, all optional except `ci-serve.sh` for DAST, run from the project 
 ## Gap file: `<spec>/gaps/G<n>.json`
 
 `{"question", "options": [{"id","summary","tradeoff"}] (2-3), "recommendation", "risk_if_wrong", "size": "small"|"big"}`
+
+`gaps.sh show <file>` checks a gap file against this shape and prints it as one line of JSON, or exits 1. The build workflow passes that output to the impact rating, so the rating sees the question, options, recommendation and risk. A gap file that fails the check is rated High and parked for the owner.
 
 ## `decisions.md`
 
@@ -91,7 +93,11 @@ A draft PR (state `pr-draft`: the review did not approve a HARDEN feature, or th
 - The ship workflow labels a draft PR `needs-owner` and sends a nudge. A re-ship that is no longer a draft removes `needs-owner`.
 - The owner labels the PR `owner:accept` (the claims are fine; dependent features may start) or `owner:rework` (send it back).
 - `forge.sh owner-decision <pr-or-branch>` prints `{"decision": "accept"|"rework"|"none", "pr", "ignored": [str]}`. A label counts only if the last `labeled` event for it names `owner`. Labels added by anyone else are listed in `ignored`. Both labels present means `rework`. It exits 4 if it can't read the labels or events, or the config has no `owner`.
-- `feature.sh start <id> <from>` refuses (exit 5) to start a new worktree on a branch whose feature is in `pr-draft` unless the decision is `accept`, and sends a nudge naming the blocking feature.
+- `feature.sh start <id> <from>` refuses (exit 5) to start a new worktree on a branch whose feature is in `pr-draft` unless the decision is `accept`, and sends a nudge naming the blocking feature. It reads the dependency's checkpoint from `<from>` itself (`origin/<from>`, then the local branch), because a checkpoint committed on a feature branch isn't in the main checkout's `state/`. Only if neither has one does it look in the caller's `state/`.
+
+## Worktrees: `feature.sh`
+
+`feature.sh start <id> [from]` prints the feature's worktree path (the project folder inside it); `path <id>` prints it or exits 1; `root` prints this project's worktree folder. Worktrees live in `<main checkout>/../.claudex-wt/<repo>-<key>/<id>`, where `<key>` hashes the repository's Git common directory and the project's path in it, so two products, or two projects in one repo, that both have an `F1` get separate worktrees. An existing folder is reused only if it is a worktree of this repository on the feature's branch; otherwise `start` exits 6 and changes nothing. A failed `git worktree add` exits 1.
 
 Orchestrator duties: on exit 5, carry on with features that don't depend on the blocked one, including `claudex-design` for dependent features, and retry when nothing else is left. On `rework`, re-run `claudex-build` for that feature with the PR's findings, then ship it again. Never add or remove `owner:*` labels.
 
@@ -107,9 +113,9 @@ It always exits 0 and prints `{"sent": bool, "via", "reason"?}`.
 
 ## Checkpoint: `state/<feature>.json`
 
-`{"feature","state","next","branch","head","gaps_mid_build","at","spec_dir","harden"?,"postbuild"?}`. `checkpoint.sh` updates the file in place and keeps fields it doesn't set. State `built` also records `postbuild`, the commit the build ended on. `brief.sh` adds `"harden": true` when HARDEN turns on. If the file isn't valid JSON or can't be written, `checkpoint.sh` and `brief.sh` exit 1 and the workflow node fails.
+`{"feature","state","next","branch","head","gaps_mid_build","at","spec_dir","harden"?,"postbuild"?}`. `checkpoint.sh` updates the file in place and keeps fields it doesn't set. State `built` also records `postbuild`, the commit the build ended on. `brief.sh` adds `"harden": true` when HARDEN turns on. If the file isn't valid JSON or can't be written, `checkpoint.sh` and `brief.sh` exit 1 and the workflow node fails. `checkpoint.sh` commits the file and exits 0 only when the commit's tree holds exactly the file it wrote; a rejected commit (a hook, for example) exits 1. Recording the transition the last commit already recorded (same subject `checkpoint: <feature> <state>`, same fields apart from `at`, `head` and `postbuild`) is a success with no new commit.
 
-Ship states: `reviewed` or `changes-requested` (at push), then `merged`, `pr-open` or `pr-draft`.
+Ship states: `reviewed` or `changes-requested` (at push), then `merged`, `pr-open` or `pr-draft`. `merged` is recorded only when `forge.sh pr-merged <branch> <pushed head> <base>` confirms it from GitHub; otherwise the feature stays `pr-open` and `next` says the merge wasn't confirmed.
 
 `spec_dir` is the feature's spec folder relative to the project root (for example `specs/004-auth-own-todos`). The design workflow records it once, as the single folder Spec Kit created during that run (`scripts/spec.sh new`), and later checkpoints keep it. Build, ship and the review pack read it with `scripts/spec.sh get <feature>` and fail if it is missing. No step picks a spec folder by number or as the newest, because two branches can create the same number.
 
@@ -121,7 +127,7 @@ Output lists every protected file touched. Exit 0 pass, 1 fail, 2 usage.
 
 ## Forge request: `state/forge/<time>-<op>.json`
 
-`{"op": "pr-create"|"issue-create"|"merge"|"pr-merged", "args": [...], "label", "note"?}`. With `gh`, `pr-merged <pr>` prints `{"merged","merge_sha","merged_by","base"}` and exits 0 only when merged. Written when `gh` isn't logged in; the orchestrator carries it out. A fifth `pr-create` arg is an extra label for the PR (`harden`); a sixth, `draft`, opens it as a draft. With `gh`, a re-ship updates the branch's open PR (body, label, draft state) instead of opening a second one. A `pr-create` request carries `agent_label`; the orchestrator adds that label. With `gh`, every PR gets `guard.agent_label`, and `CLAUDEX_BOT_TOKEN`, when set, is used as `GH_TOKEN`. A `merge` request carries a note: a PR labelled `harden` is merged only by the owner.
+`{"op": "pr-create"|"issue-create"|"merge"|"pr-merged", "args": [...], "label", "note"?}`. With `gh`, `pr-merged <pr> [head-sha] [base]` prints `{"merged","merge_sha","merged_by","base","head_sha","ok"}` and exits 0 only when the PR is merged and, if given, its merged head and base match; `merge <pr> [head-sha]` merges only that head (`gh pr merge --match-head-commit`). Written when `gh` isn't logged in; the orchestrator carries it out. A fifth `pr-create` arg is an extra label for the PR (`harden`); a sixth, `draft`, opens it as a draft. With `gh`, a re-ship updates the branch's open PR (body, label, draft state) instead of opening a second one. A `pr-create` request carries `agent_label`; the orchestrator adds that label. With `gh`, every PR gets `guard.agent_label`, and `CLAUDEX_BOT_TOKEN`, when set, is used as `GH_TOKEN`. A `merge` request carries a note: a PR labelled `harden` is merged only by the owner.
 
 ## Review pack: `review-pack.sh`
 
@@ -140,8 +146,8 @@ The run message: first line `FEATURE <id> ISSUE #<n> TIER <normal|high> [HARDEN]
 Security hardening for one feature. It is on when the brief's first line ends in `HARDEN`, when `harden.keywords` match the brief, or when `state/<feature>.json` already says `"harden": true`. `brief.sh` records it there, so design, build, ship and CI-fix keep it even if a later brief is shorter. Nothing in a run turns it off, and a HARDEN brief must be `TIER high` (`brief.sh` refuses otherwise). When on:
 
 - After `specify`, the design workflow writes `specs/<feature>/threat-model.md` (model `models.threat_model.model`, effort `models.threat_model.effort`; default the high-tier spec model at `high`). It has Assets, Actors, Entry points (from `harden.threat_model`) and an Abuse cases table, each row mapped to H items. `threat-model.sh check` validates it deterministically, and the run stops if the check fails. The plan gets a tested task for every abuse case, and the spec approval gate covers the threat model.
-- Tests first. After the spec gate, the design workflow writes the abuse-case acceptance tests (one or more per threat-model abuse case, plus any expected-outcome data the suite reads) under `harden.tests_first.paths`. `tests-first.sh open` commits them on `<feature-branch><branch_suffix>`, pushes it, and opens a PR **into the feature branch** with the `tests-first` label; it refuses any file outside the paths. The owner reviews and merges it there, so the base branch stays green while the tests fail. The build workflow's first node, `tests-first.sh gate`, refuses a HARDEN build until that PR is merged by someone who is not an agent login and its merge commit is in the branch; it records `tests_first.merge_sha` in the state file.
-- Guard and tests first. A PR labelled `tests-first` passes `guard.sh ci` only if every file it changes is under the tests-first paths; Code Owner review and the owner's merge still apply. In an agent PR, a protected file under those paths is allowed only if it is byte-identical to its copy in an owner-merged tests-first PR into the PR's head branch (read from GitHub; one merged by an agent login doesn't count). Locally the same check uses `tests_first.merge_sha` from `state/*.json`; CI is the authority. Any edit to those tests in the build is a protected-path failure.
+- Tests first. After the spec gate, the design workflow writes the abuse-case acceptance tests (one or more per threat-model abuse case, plus any expected-outcome data the suite reads) under `harden.tests_first.paths`. `tests-first.sh open` commits them on `<feature-branch><branch_suffix>`, pushes it, and opens a PR **into the feature branch** with the `tests-first` label; it refuses any file outside the paths. The owner reviews and merges it there, so the base branch stays green while the tests fail. The build workflow's first node, `tests-first.sh gate`, refuses a HARDEN build until that PR is merged into the feature branch by `owner` or a login in `tests_first.approvers` (never an agent login) and its merge commit is in the branch; it records `tests_first.merge_sha` in the state file.
+- Guard and tests first. A PR labelled `tests-first` passes `guard.sh ci` only if every file it changes is under the tests-first paths; Code Owner review and the owner's merge still apply. In an agent PR, a protected file under those paths is allowed only if it is byte-identical to its copy in an owner-merged tests-first PR into the PR's head branch (read from GitHub; only a merge by `owner` or a listed approver counts). Locally the same check uses `tests_first.merge_sha` from `state/*.json`; CI is the authority. Any edit to those tests in the build is a protected-path failure.
 - The planner adds a Hardening section to `plan.md`: one task per item in `harness/hardening/CHECKLIST.md` (and `harden.checklist_extra`), each with a test, or marked n/a with a reason.
 - The builder, fix, address and CI-fix rounds are told those tests and test config are final once committed, and to say why if they change one.
 - The reviewer checks every checklist item; an item that applies and isn't done is an important finding.
@@ -154,3 +160,7 @@ Security hardening for one feature. It is on when the brief's first line ends in
 Owner delegation does not lift any of this. The hard block on merging is outside the harness: branch protection on the base branch that requires the owner's review. Without it, anyone with the owner's token can still merge.
 
 Known limit: if the base branch is merged into the feature branch after the build, test files changed by that merge are listed too.
+
+## Metrics: `metrics.py`
+
+`metrics.py --project <name> --path <dir> [--path <dir>]...` reads Archon's run history (`~/.archon/archon.db`, shared by every project on the machine) and keeps only runs whose `working_path` is under one of the given folders. The eval workflow passes the project folder and its worktree folder (`feature.sh root`). Each feature is keyed `<project>:<feature id>`, so two products' `F1` stay apart. With `--path` and a database that has no `working_path` column, it fails instead of counting every run.

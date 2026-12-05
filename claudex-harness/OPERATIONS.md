@@ -68,7 +68,7 @@ The owner's queue:
 | Signal | Where | Owner's action |
 |---|---|---|
 | High-impact question or big gap | `decisions/PENDING.md`, plus a `gap` issue for a big gap | Write the decision; the orchestrator re-runs the step |
-| Tests-first PR | PR into the feature branch, label `tests-first` | Review and merge |
+| Tests-first PR | PR into the feature branch, label `tests-first` | Review and merge. Only a merge by `owner` or a login in `harden.tests_first.approvers` counts |
 | Draft PR (`pr-draft`) | Label `needs-owner`, plus a nudge | Label `owner:accept` or `owner:rework` |
 | HARDEN PR ready | PR labelled `harden` | Review and merge |
 
@@ -100,6 +100,10 @@ Archon's own Metrics page stays empty for this harness: the harness computes its
 | Ship ended with `stop` | Review didn't approve a normal feature, or the pack was incomplete, or the tree changed while the judge ran | Read the run's artifacts. A tree change is a safety stop: check what changed before re-running |
 | Draft PR | HARDEN review didn't approve, or the verifier contradicted the review | Owner decides with `owner:*` labels. On `rework`, re-run build with the findings, then ship |
 | `feature.sh start` exits 5 | The feature it stacks on is an undecided draft | Work on features that don't depend on it; retry later |
+| `feature.sh start` exits 6 | The worktree folder exists but belongs to another repository or branch | Look at the folder; remove it with `git worktree remove` only if its work is pushed or not needed |
+| `checkpoint.sh` exits 1 after a commit failure | A hook or Git refused the commit | Fix the cause and re-run the step; the state file is not recorded until it is in HEAD |
+| Ship ends `pr-open` with "merge not confirmed" | GitHub didn't show the PR merged at the pushed head into the base | Check the PR. Merge that head with `forge.sh merge <pr> <sha>`, then re-run ship |
+| `install.sh`: "does not render … nothing replaced" | The new version needs a config field the project lacks | Add the field (starter value in `harness/templates/claudex.json`), re-run install |
 | CI red on a PR | Check failure | `claudex-cifix-<tier>` with the CI log |
 | Guard failed in CI | An agent change touched `guard.protected` | Don't override. The change goes through the owner |
 | Codex can't log in | New machine or container | Owner logs in on that machine. Don't copy `auth.json` |

@@ -70,8 +70,12 @@ nodes:
       d=$setup.output.spec_dir
       new=$(harness/scripts/gaps.sh unsettled "$d" | head -1)
       open=$(grep -c '^[[:space:]]*- \[ \]' "$d/plan.md" || true)
-      if [ -n "$new" ]; then jq -nc --arg f "$new" --argjson open "$open" '{gap:true,file:$f,open_tasks:$open}'
-      else jq -nc --argjson open "$open" '{gap:false,file:"",open_tasks:$open}'; fi
+      # The rating node has no tools: it gets the question itself, validated, not just the file path.
+      # A gap file that doesn't match the contract is parked for the owner (invalid: true).
+      if [ -n "$new" ]; then
+        g=$(harness/scripts/gaps.sh show "$new") && inv=false || { g='{}'; inv=true; }
+        jq -nc --arg f "$new" --argjson open "$open" --argjson g "$g" --argjson inv "$inv" '{gap:true,file:$f,open_tasks:$open,invalid:$inv,gap_detail:$g}'
+      else jq -nc --argjson open "$open" '{gap:false,file:"",open_tasks:$open,invalid:false,gap_detail:{}}'; fi
 
   - id: gap-rate
     depends_on: [gap-detect]
@@ -87,9 +91,12 @@ nodes:
       required: [rating]
     prompt: |
       Rate the impact of this build-time question. High: it touches sign-in, sessions, access to
-      someone's data, secrets or personal data, or is hard to undo after merge. Medium: it changes
+      someone's data, secrets or personal data; or pricing, billing, legal terms or what customers
+      are promised; or is hard to undo after merge. Medium: it changes
       behaviour users depend on, the data model, or the engine's checks. Low: wording, layout,
-      ordering, a default. If unsure, answer "uncertain".
+      ordering, a default. If unsure, answer "uncertain". Rate the decision by what is at stake if the
+      recommendation is wrong, not by its wording: a small change can still be High.
+      The gap (gap_detail: the question, its options, the builder's recommendation and the risk if it is wrong):
       $gap-detect.output
 
   - id: gap-triage
@@ -98,7 +105,9 @@ nodes:
       gf=$gap-detect.output.file; mr=$gap-rate.output.rating
       jq -r '.question+" "+([.options[].summary]|join(" "))' "$gf" > "$ARTIFACTS_DIR/gap.txt"
       r=$(harness/scripts/rate.sh "$mr" "$ARTIFACTS_DIR/gap.txt")
-      jq -nc --arg r "$r" --arg size "$(jq -r .size "$gf")" '{rating:$r,size:$size,park:($r=="High" or $size=="big")}'
+      inv=$gap-detect.output.invalid; [ "$inv" = true ] && r=High
+      jq -nc --arg r "$r" --arg size "$(jq -r '.size // "big"' "$gf" 2>/dev/null || echo big)" --argjson inv "$inv" \
+        '{rating:$r,size:$size,invalid:$inv,park:($r=="High" or $size=="big" or $inv)}'
 
   - id: gap-gate
     depends_on: [gap-triage]

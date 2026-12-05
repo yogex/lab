@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Render workflow templates into <root>/.archon/workflows, one copy per tier, with models
 # and limits from the config. Run again whenever the config or a template changes.
+#   CLAUDEX_RENDER_DIR  render there instead (install.sh validates an upgrade this way before promoting it)
+# Renders into a scratch folder first; the existing workflows are replaced only when everything rendered.
 source "$(dirname "$0")/lib.sh"
 set -e
-dst="$CLAUDEX_ROOT/.archon/workflows"
-[ -L "$dst" ] && { echo "render: $dst is a symlink; replace it with a folder" >&2; exit 1; }
-mkdir -p "$dst"; rm -f "$dst"/claudex-*.yaml
+final="${CLAUDEX_RENDER_DIR:-$CLAUDEX_ROOT/.archon/workflows}"
+[ -L "$final" ] && { echo "render: $final is a symlink; replace it with a folder" >&2; exit 1; }
+mkdir -p "$final"; dst="$(mktemp -d "$final/.render.XXXXXX")"; trap 'rm -rf "$dst"' EXIT
 # Settings the templates no longer read: fail rather than ignore them.
 [ "$(cfg 'has("address_rounds")')" = true ] && { echo "render: address_rounds is not supported (ship has one fixed address round); remove it from the config" >&2; exit 1; }
 # Every value the templates take must be set: a missing one would render as "null" and
@@ -36,4 +38,5 @@ for tier in normal high; do
 done
 n=$(ls "$dst"/claudex-*.yaml 2>/dev/null | wc -l); [ "$n" -gt 0 ] || { echo "render: nothing rendered into $dst" >&2; exit 1; }
 if grep -l '{{' "$dst"/claudex-*.yaml; then echo "unfilled placeholder" >&2; exit 1; fi
-ls "$dst" | sed 's/^/rendered /'
+rm -f "$final"/claudex-*.yaml; mv "$dst"/claudex-*.yaml "$final"/
+for f in "$final"/claudex-*.yaml; do echo "rendered ${f##*/}"; done

@@ -407,15 +407,25 @@ nodes:
       form: approval
       attention: |
         $pr-gate.output.text
-        Normal tier: merge once CI is green, then approve. High tier: reject (it stays open for the owner).
+        Pushed head: $push.output.sha on $push.output.branch.
+        Normal tier: once CI is green on that head, merge exactly that head
+        (harness/scripts/forge.sh merge <pr> <pushed head>), then approve. If the head moved or the merge
+        failed, reject. High tier: reject (it stays open for the owner).
+        Approving does not record "merged" by itself: the next step reads the merge back from GitHub.
 
   - id: checkpoint
     depends_on: [merge-gate]
     when: "$brief.output.harden == false && $verify-gate.output.handoff != 'draft'"
     trigger_rule: all_done
     bash: |
-      dec=$merge-gate.output.decision; f=$brief.output.feature
-      if [ "$dec" = approve ]; then st=merged; nx="next feature"; else st=pr-open; nx="owner reviews the PR"; fi
+      dec=$merge-gate.output.decision; f=$brief.output.feature; br=$push.output.branch; sha=$push.output.sha
+      base=$(harness/scripts/cfg.sh .base_branch)
+      st=pr-open; nx="owner reviews the PR"
+      if [ "$dec" = approve ]; then
+        # Merged only if GitHub says so, for the pushed head, into the base branch. Otherwise stay pending.
+        if m=$(harness/scripts/forge.sh pr-merged "$br" "$sha" "$base"); then st=merged; nx="next feature"
+        else nx="merge not confirmed for $sha into $base ($m); check the PR, then re-run claudex-ship-{{TIER}}"; echo "$nx" >&2; fi
+      fi
       harness/scripts/checkpoint.sh "$f" "$st" "$nx" || exit 1
       git push -q || true
 

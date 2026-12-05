@@ -31,7 +31,8 @@ nodes:
     depends_on: [lighthouse]
     bash: |
       since=$(harness/scripts/cfg.sh '.eval.since // "1970-01-01 00:00"')
-      python3 harness/scripts/metrics.py --since "$since" > "$ARTIFACTS_DIR/history.json"
+      python3 harness/scripts/metrics.py --since "$since" --project "$(harness/scripts/cfg.sh .project)" \
+        --path "$(git rev-parse --show-toplevel)/$(git rev-parse --show-prefix)" --path "$(harness/scripts/feature.sh root)" > "$ARTIFACTS_DIR/history.json"
       harness/scripts/ci-history.sh > "$ARTIFACTS_DIR/ci.json"
       jq -c '{features: (.features|length)}' "$ARTIFACTS_DIR/history.json"
 

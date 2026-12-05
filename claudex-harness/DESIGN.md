@@ -1,6 +1,6 @@
 # claudex-harness: system design
 
-Status: design of the harness as a standalone product, at version 0.4.0 (2026-12-05). It covers how the harness is packaged, installed into projects, tested, released and moved to its own repository.
+Status: design of the harness as a standalone product, at version 0.5.0 (2026-12-05). It covers how the harness is packaged, installed into projects, tested, released and moved to its own repository.
 
 How the engine works inside (workflows, gates, models, HARDEN, the verifier) is in [harness/DESIGN.md](harness/DESIGN.md). File formats are in [harness/CONTRACTS.md](harness/CONTRACTS.md). How people run it day to day is in [OPERATIONS.md](OPERATIONS.md).
 
@@ -52,7 +52,7 @@ Non-goals:
 | Feature records | `specs/`, `state/`, `decisions/` | Written by the workflows |
 | Run history and cost | `~/.archon` | Archon, per machine |
 
-Trust boundary: Codex nodes run with full access, because Archon ignores `allowed_tools` on them [Certain, harness/CONTRACTS.md]. The harness doesn't rely on prompts for safety. It checks in bash after the fact: the protected-path guard, the tree fingerprint around the judge, the verifier layers, and `forge.sh` refusing to merge HARDEN PRs.
+Trust boundary: Codex nodes run with full access, because Archon ignores `allowed_tools` on them [Certain, harness/CONTRACTS.md]. The harness doesn't rely on prompts for safety. It checks in bash after the fact: the protected-path guard, the verifier layers, and `forge.sh` refusing to merge HARDEN PRs. The tree fingerprint around the judge is a diagnostic only: it hashes HEAD and `git status`, not file contents, so it doesn't make the judge read-only (AUDIT.md, Open).
 
 ## 3. Packaging: install a copy
 
@@ -61,11 +61,12 @@ Trust boundary: Codex nodes run with full access, because Archon ignores `allowe
 | Step | Behaviour |
 |---|---|
 | Preflight | Needs bash 4+, git, jq, python3, a git repo, and Spec Kit unless `--no-speckit`. Fails before touching the target. Refuses a target inside the harness source |
-| Engine | `harness/` replaced as a whole (copied to `harness.new`, then swapped). Fixture leftovers (`specs`, `state`, `node_modules`) are not copied |
-| Starter files | Written only when missing: `project/claudex.json`, `project/ISSUE_TEMPLATE.md`, `AGENTS.md`, `CLAUDE.md`, `.archon/config.yaml`, `.gitignore` |
+| Engine | Staged in `harness.new` and rendered with the project's config into a scratch folder. Only if that render passes is `harness/` swapped in; otherwise the installed version and workflows stay and install exits 1. Fixture leftovers (`specs`, `state`, `node_modules`) are not copied |
+| Starter files | Written only when missing: `project/claudex.json`, `project/ISSUE_TEMPLATE.md`, `AGENTS.md`, `CLAUDE.md`, `.archon/config.yaml` |
+| `.gitignore` | A managed block (`# >>> claudex` … `# <<< claudex`) ignoring `/.archon/workflows/` and `/state/forge/`, added to an existing file or replaced in place, so it appears once |
 | Starter config | From `harness/templates/claudex.json`, with `project` set to the folder name and `base_branch` to the repo's default branch (`origin/HEAD`, else the current branch). `checks` is empty, so `checks.sh` fails until the project sets its own |
 | CI | `ci-render.sh write`: the checks, guard and DAST workflows, only the missing ones |
-| Workflows | `render.sh` into `.archon/workflows/`. Refuses a config that leaves a template value unset |
+| Workflows | `render.sh` into `.archon/workflows/`, through a scratch folder, so a failed render keeps the previous workflows. Refuses a config that leaves a template value unset |
 
 Why a copy, and not a submodule, package or remote reference:
 
@@ -108,8 +109,8 @@ Three layers, all offline:
 
 | Layer | Scope | Size |
 |---|---|---|
-| `harness/scripts/selftest.sh` | Each script's logic: brief parsing, HARDEN, state, review pack, forge (fake `gh`), verifier, guard, checks, render, CI render, portability helpers | 150 cases [Certain, 2026-12-05] |
-| `tests/install.sh` | Install into scratch repos: files written, starter config values, CI and workflows rendered, fail-closed checks, re-install keeps project files, base branch from `origin/HEAD`, preflight refusals, the installed copy's own self-test | 22 cases [Certain] |
+| `harness/scripts/selftest.sh` | Each script's logic: brief parsing, HARDEN, state, review pack, forge (fake `gh`), verifier, guard, checks, render, CI render, portability helpers | 172 cases [Certain, 2026-12-05] |
+| `tests/install.sh` | Install into scratch repos: files written, starter config values, CI and workflows rendered, fail-closed checks, re-install keeps project files, base branch from `origin/HEAD`, preflight refusals, the installed copy's own self-test | 24 cases, including a failed upgrade and the `.gitignore` block [Certain] |
 | `tests/run-all.sh` | The two above plus `doctor.sh`, shellcheck (warning level) and `archon validate` on workflows rendered from the fixture config | Exit 0 only if all pass |
 
 `harness/fixture/` is a dependency-free Node project. The harness's CI tests itself on it, never on a real app.
@@ -129,7 +130,7 @@ macOS installs `bash coreutils jq shellcheck` with Homebrew, because macOS ships
 
 ## 8. Versioning and release
 
-- `harness/VERSION` is the release number. Proposal: while it's 0.x, bump the minor version for any change in behaviour or config, the patch version otherwise. 0.3.0 → 0.4.0 changed the starter config and empty-checks behaviour.
+- `harness/VERSION` is the release number. Proposal: while it's 0.x, bump the minor version for any change in behaviour or config, the patch version otherwise. 0.3.0 → 0.4.0 changed the starter config and empty-checks behaviour; 0.5.0 changed worktree paths, checkpoint commits, merge confirmation, tests-first approvers and install staging (AUDIT.md).
 - The contract version (`version` in the config) is separate and changes only when an existing field's meaning or a file format changes.
 - After extraction, a release is a git tag `v<VERSION>` on the standalone repo. A project pins by installing from that tag; its `harness/VERSION` records which one.
 
@@ -142,7 +143,7 @@ Path mapping per commit: `claudex-harness/x` → `x`; before the move, `orchestr
 Sequence:
 
 1. Merge `claudex-harness-standalone` into lab master with a merge commit.
-2. Extract, add a licence, push, tag `v0.4.0`.
+2. Extract, add a licence, push, tag `v0.5.0`.
 3. In lab, install from the tag and delete `claudex-harness/` and its workflow.
 
 ## 10. Decisions
@@ -167,3 +168,4 @@ Sequence:
 | Unattended use | Agent PRs run under the owner's GitHub identity; no branch protection requires the owner's review (harness/DESIGN.md section 11, change 7) | Not started; blocks unattended use |
 | Host restarts kill running builds | A run resumes with `archon workflow resume`, but only if someone notices | Rule only (OPERATIONS.md, Failures) |
 | Cost visibility | Archon records Claude cost but not Codex cost or the orchestrator session | Open |
+| Judge not read-only at run time | The 2b judge runs with full access; the fingerprint can't prove it changed nothing | Proposal in AUDIT.md; not built |
