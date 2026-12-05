@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Per-feature metrics from Archon's run history (read-only).
 
-Usage: metrics.py [--db PATH] [--since ISO] [--prefix claudex-] [--weekly] [--decisions] > history.json
-Runs are grouped by the brief's first line, "FEATURE <id> ISSUE #<n> TIER <tier>".
+Usage: metrics.py [--db PATH] [--since ISO] [--prefix claudex-] [--project NAME] [--path DIR ...]
+                  [--weekly] [--decisions] > history.json
+Runs are grouped by the brief's first line, "FEATURE <id> ISSUE #<n> TIER <tier>". Archon's database is per
+machine and holds every product run there, and two products can both have an F1: --path keeps only runs
+whose working folder is under one of the given folders (the project's checkout and its worktree folder,
+`feature.sh root`). Without --path every claudex run counts, and the output says "scope": "all".
+--project names the product; each feature then also gets "key": "<project>:<id>".
 Every number comes from Archon's own records; missing values are null, never estimated.
 
 Each feature has a "verify" block from the ship verifier nodes: 2a outcomes by reason, judge
@@ -28,12 +33,26 @@ def main():
     ap.add_argument("--prefix", default="claudex-")
     ap.add_argument("--weekly", action="store_true", help="add verifier counts per ISO week")
     ap.add_argument("--decisions", action="store_true", help="look up owner decisions on judge drafts (needs gh)")
+    ap.add_argument("--project", default=None, help="product name, for project-qualified feature keys")
+    ap.add_argument("--path", action="append", default=[], help="keep runs whose working folder is under DIR (repeatable)")
     a = ap.parse_args()
     c = sqlite3.connect(f"file:{a.db}?mode=ro", uri=True)
-    runs = c.execute("select id, workflow_name, status, started_at, completed_at, user_message from remote_agent_workflow_runs "
+    cols = {r[1] for r in c.execute("pragma table_info(remote_agent_workflow_runs)")}
+    if a.path and "working_path" not in cols:
+        raise SystemExit("metrics: --path given but this Archon database records no working_path; can't scope runs")
+    wp = "working_path" if "working_path" in cols else "null"
+    runs = c.execute(f"select id, workflow_name, status, started_at, completed_at, user_message, {wp} from remote_agent_workflow_runs "
                      "where workflow_name like ? and started_at >= ? order by started_at", (a.prefix + "%", a.since)).fetchall()
+    roots = [os.path.realpath(p) for p in a.path]
+    def in_scope(w):
+        if not roots: return True
+        if not w: return False
+        w = os.path.realpath(w)
+        return any(w == r or w.startswith(r.rstrip(os.sep) + os.sep) for r in roots)
     feats = defaultdict(lambda: {"runs": []})
-    for rid, wf, status, t0, t1, msg in runs:
+    for rid, wf, status, t0, t1, msg, wpath in runs:
+        if not in_scope(wpath):
+            continue
         m = re.match(r"FEATURE (\S+) ISSUE #(\d+) TIER (\w+)", msg or "")
         if not m:
             continue
@@ -74,7 +93,7 @@ def main():
         if a.decisions and ver["drafts_by_judge"]:
             ver["owner_decision"] = owner_decision(fid)
         out.append({
-            "id": fid, "issue": f["issue"], "tier": f["tier"], "verify": ver,
+            "id": fid, **({"key": f"{a.project}:{fid}"} if a.project else {}), "issue": f["issue"], "tier": f["tier"], "verify": ver,
             "archon_runs": len(rs),
             "steps_run": sum(n["completed"] for r, k, n in nodes),
             "fix_rounds": sum(r["loops"].get("fix", 0) for r in rs) + sum(n["completed"] for r, k, n in nodes if r["workflow"].startswith(a.prefix + "cifix") and k == "fix"),
@@ -88,7 +107,8 @@ def main():
             "by_model": {m: {**v, "cost_usd": round(v["cost_usd"], 2)} for m, v in by_model.items()},
             "runs": [{k: r[k] for k in ("run", "workflow", "status", "started", "completed")} for r in rs],
         })
-    res = {"source": a.db, "generated_at": datetime.now(timezone.utc).isoformat(), "features": out}
+    res = {"source": a.db, "generated_at": datetime.now(timezone.utc).isoformat(),
+           "project": a.project, "scope": roots or "all", "features": out}
     if a.weekly:
         weeks = defaultdict(list)
         for fid in feats:

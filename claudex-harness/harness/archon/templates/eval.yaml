@@ -1,0 +1,53 @@
+name: claudex-eval-{{TIER}}
+description: |
+  Eval engine. Build the integration branch, run the journeys and Lighthouse, read Archon's run
+  history and the CI history, write eval/SCORECARD.md and eval/METRICS.json, and request the
+  scorecard issue. Message: optional run-level JSON to merge into METRICS.json (or "{}").
+provider: claude
+
+nodes:
+  - id: build
+    bash: |
+      mkdir -p "$ARTIFACTS_DIR"
+      harness/scripts/checks.sh "$ARTIFACTS_DIR/checks" > "$ARTIFACTS_DIR/checks.txt" 2>&1; rc=$?
+      cat "$ARTIFACTS_DIR/checks/checks.json"; exit 0
+
+  - id: journeys
+    depends_on: [build]
+    bash: |
+      app=$(harness/scripts/cfg.sh .app_dir); rep=$(harness/scripts/cfg.sh '.eval.journeys_report // empty')
+      j=$(harness/scripts/cfg.sh .eval.journeys)
+      (cd "$app" && set -a && { [ -f .env ] && . ./.env; } ; set +a; bash -c "$j") > "$ARTIFACTS_DIR/journeys.log" 2>&1; rc=$?
+      if [ -n "$rep" ] && [ -f "$app/$rep" ]; then cp "$app/$rep" "$ARTIFACTS_DIR/e2e.json"; else echo '{}' > "$ARTIFACTS_DIR/e2e.json"; fi
+      jq -c '{exit: '"$rc"', stats: (.stats // null)}' "$ARTIFACTS_DIR/e2e.json"
+
+  - id: lighthouse
+    depends_on: [journeys]
+    bash: |
+      app=$(harness/scripts/cfg.sh .app_dir)
+      (cd "$app" && set -a && { [ -f .env ] && . ./.env; } ; set +a; cd - >/dev/null; harness/scripts/lighthouse.sh "$ARTIFACTS_DIR/lighthouse") | tail -1
+
+  - id: history
+    depends_on: [lighthouse]
+    bash: |
+      since=$(harness/scripts/cfg.sh '.eval.since // "1970-01-01 00:00"')
+      python3 harness/scripts/metrics.py --since "$since" --project "$(harness/scripts/cfg.sh .project)" \
+        --path "$(git rev-parse --show-toplevel)/$(git rev-parse --show-prefix)" --path "$(harness/scripts/feature.sh root)" > "$ARTIFACTS_DIR/history.json"
+      harness/scripts/ci-history.sh > "$ARTIFACTS_DIR/ci.json"
+      jq -c '{features: (.features|length)}' "$ARTIFACTS_DIR/history.json"
+
+  - id: scorecard
+    depends_on: [history]
+    bash: |
+      extra=$ARGUMENTS; printf '%s' "$extra" > "$ARTIFACTS_DIR/extra.json"; jq -e . "$ARTIFACTS_DIR/extra.json" >/dev/null 2>&1 || echo '{}' > "$ARTIFACTS_DIR/extra.json"
+      python3 harness/scripts/scorecard.py --history "$ARTIFACTS_DIR/history.json" --ci "$ARTIFACTS_DIR/ci.json" \
+        --e2e "$ARTIFACTS_DIR/e2e.json" --lighthouse "$ARTIFACTS_DIR/lighthouse/summary.json" --extra "$ARTIFACTS_DIR/extra.json" --out eval
+      mkdir -p eval/raw && cp "$ARTIFACTS_DIR"/history.json "$ARTIFACTS_DIR"/ci.json eval/raw/ && cp "$ARTIFACTS_DIR/lighthouse/summary.json" eval/raw/lighthouse.json
+      jq -c '.stats // {}' "$ARTIFACTS_DIR/e2e.json" > eval/raw/e2e-stats.json
+      git add eval >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "eval: scorecard and metrics"
+      echo '{"written":true}'
+
+  - id: issue
+    depends_on: [scorecard]
+    bash: |
+      harness/scripts/forge.sh issue-create "Eval scorecard" "$(cat eval/SCORECARD.md)"; true

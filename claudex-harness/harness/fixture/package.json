@@ -1,0 +1,14 @@
+{
+  "name": "claudex-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tiny project the harness runs its own smoke test against. No dependencies.",
+  "scripts": {
+    "typecheck": "node --check src/greet.mjs && node --check src/server.mjs",
+    "lint": "node lint.mjs",
+    "test:unit": "node --test 'test/unit/*.test.mjs'",
+    "build": "node --check src/server.mjs",
+    "test:e2e": "node --test 'test/e2e/*.test.mjs'"
+  }
+}

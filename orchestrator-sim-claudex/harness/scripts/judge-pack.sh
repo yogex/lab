@@ -14,7 +14,7 @@ jq -e '(.ac|type) == "array"' "$rev" >/dev/null 2>&1 || die "unreadable review o
 jq -e '(.claims|type) == "array"' "$base" >/dev/null 2>&1 || die "unreadable 2a output: $base"
 [ -f "$dir/diff.patch" ] || die "missing $dir/diff.patch"
 top="$(git rev-parse --show-toplevel)" || die "not in a git repo"
-pre_app="$(realpath --relative-to="$top" "$APP_DIR")"
+pre_app="$(relpath "$APP_DIR" "$top")"
 pat='(^|/)(tests?|__tests__)/|\.(test|spec)\.'
 cap() { python3 -c 'import sys; n=int(sys.argv[1]); t=sys.stdin.read(); print(t if len(t)<=n else t[:n]+"\n[... cut at %d bytes ...]" % n)' "$1"; }
 show() { git -C "$top" show "$head:$1" 2>/dev/null; }
@@ -22,7 +22,7 @@ imports() { # local imports of a repo-root path, resolved at the head, one per l
   local f="$1" d; d="$(dirname "$f")"
   show "$f" | grep -oE "(from|import\()[[:space:]]*['\"]\.{1,2}/[^'\"]+['\"]" | sed -E "s/.*['\"](\.[^'\"]+)['\"].*/\1/" | sort -u \
   | while read -r rel; do
-      p="$(realpath -m --relative-to="$top" "$top/$d/$rel")"
+      p="$(relpath "$top/$d/$rel" "$top")"
       for c in "$p" "$p.ts" "$p.tsx" "$p.js" "$p.mjs" "$p.mts" "$p/index.ts" "$p/index.js"; do
         git -C "$top" cat-file -e "$head:$c" 2>/dev/null && { echo "$c"; break; }; done
     done

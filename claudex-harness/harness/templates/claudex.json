@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "project": null,
+  "owner": null,
+  "base_branch": null,
+  "branch_prefix": "claudex-",
+  "label": "claudex",
+  "app_dir": ".",
+  "spec_dir": "specs",
+  "checks": [],
+  "e2e_repeat": null,
+  "hooks": {
+    "pre_checks": null
+  },
+  "secrets": [],
+  "lockfiles": [],
+  "high_keywords": [
+    "sign-in",
+    "sign in",
+    "login",
+    "session",
+    "password",
+    "token",
+    "secret",
+    "delete",
+    "migration",
+    "owner",
+    "access",
+    "admin",
+    "permission",
+    "personal data"
+  ],
+  "harden": {
+    "keywords": [
+      "account",
+      "accounts",
+      "admin",
+      "admins",
+      "auth",
+      "authentication",
+      "authorisation",
+      "authorization",
+      "credential",
+      "credentials",
+      "log in",
+      "log out",
+      "login",
+      "logins",
+      "logout",
+      "owner",
+      "owners",
+      "password",
+      "passwords",
+      "payment",
+      "payments",
+      "permission",
+      "permissions",
+      "personal data",
+      "role",
+      "roles",
+      "secret",
+      "secrets",
+      "session",
+      "sessions",
+      "share",
+      "shared by",
+      "shared with",
+      "sharing",
+      "sign in",
+      "sign up",
+      "sign-in",
+      "sign-ins",
+      "sign-up",
+      "token",
+      "tokens",
+      "upload",
+      "uploads"
+    ],
+    "checklist_extra": null,
+    "threat_model": {
+      "actors": [
+        "other user",
+        "signed-out caller",
+        "stolen session",
+        "cross-site page",
+        "admin"
+      ],
+      "entry_points": [
+        "API",
+        "admin",
+        "uploads",
+        "exports"
+      ]
+    },
+    "tests_first": {
+      "label": "tests-first",
+      "paths": [
+        "tests/acceptance/**"
+      ],
+      "branch_suffix": "-tests", "approvers": []
+    }
+  },
+  "test_config": [],
+  "fix_rounds": 2,
+  "gap_thresholds": {
+    "mid_build_per_feature": 2,
+    "consecutive_features_with_gaps": 2
+  },
+  "models": {
+    "spec": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "plan": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "review": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "triage": "claude-haiku-5-5",
+    "build": {
+      "model": "gpt-6.2-sol",
+      "effort": {
+        "normal": "medium",
+        "high": "high"
+      }
+    },
+    "verify": {
+      "model": "gpt-6.2-astra",
+      "effort": "high"
+    },
+    "threat_model": {
+      "model": "claude-opus-5-5",
+      "effort": "high"
+    }
+  },
+  "verify": {
+    "base_setup": [],
+    "runners": [],
+    "budget_minutes": 15
+  },
+  "guard": {
+    "agent_label": "bengine",
+    "agent_logins": [],
+    "protected": [
+      "tests/acceptance/**",
+      "harness/**",
+      "project/**",
+      "/.github/**"
+    ]
+  },
+  "ci": {
+    "own_jobs": [],
+    "node_version": "22",
+    "env_file": ".env",
+    "artifacts": [],
+    "product_words": [],
+    "dast": {
+      "url": "http://localhost:3000"
+    }
+  }
+}

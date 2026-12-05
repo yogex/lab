@@ -197,7 +197,7 @@ nodes:
       git add "$d" .specify state >/dev/null 2>&1 || true
       git diff --cached --quiet || git commit -q -m "spec+plan: $(head -1 "$ARTIFACTS_DIR/brief.md")"
       tm=null; [ -f "$d/threat-model.md" ] && tm=$(harness/scripts/threat-model.sh check "$d/threat-model.md")
-      jq -nc --arg d "$d" --arg sha "$(git rev-parse HEAD)" --argjson open "$(grep -c '^\s*- \[ \]' "$d/plan.md" || true)" --argjson tm "$tm" '{spec_dir:$d,sha:$sha,open_tasks:$open,threat_model:$tm}'
+      jq -nc --arg d "$d" --arg sha "$(git rev-parse HEAD)" --argjson open "$(grep -c '^[[:space:]]*- \[ \]' "$d/plan.md" || true)" --argjson tm "$tm" '{spec_dir:$d,sha:$sha,open_tasks:$open,threat_model:$tm}'
 
   - id: spec-approval
     depends_on: [spec-commit]

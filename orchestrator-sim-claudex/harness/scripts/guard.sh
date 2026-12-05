@@ -12,7 +12,8 @@
 #     (those paths are protected, so the owner's Code Owner review and merge still apply);
 #   - an agent change may carry a protected file that matches tests_first.paths only if the file is
 #     byte-identical to its copy in an owner-merged tests-first commit that is in its history.
-#     ci: the tests-first PRs merged into the PR's head branch, read from GitHub, merged by a non-agent.
+#     ci: the tests-first PRs merged into the PR's head branch, read from GitHub, merged by the owner or
+#     a harden.tests_first.approvers[] login that is not an agent login.
 #     local: tests_first.merge_sha in state/*.json, written by tests-first.sh gate after it checked
 #     GitHub. (Local is a convenience; CI is the authority.)
 #   A protected pattern is relative to the folder holding harness/, or to the repo root when it starts
@@ -96,11 +97,13 @@ case "$mode" in
     if [ "${#tpats[@]}" -gt 0 ]; then
       href="$(jq -r '.head.ref // ""' <<<"$issue")"
       if [ -n "$href" ]; then
+        approvers="$(tf_approvers)"   # empty: no tests-first merge counts
         tf="$(gh api "repos/$repo/pulls?state=closed&base=$href&per_page=100")" || { echo "guard: can't read tests-first PRs; failing closed"; exit 1; }
         for n in $(jq -r --arg l "$tf_label" '.[] | select(.merged_at != null) | select([.labels[]?.name] | index($l)) | .number' <<<"$tf"); do
           m="$(gh api "repos/$repo/pulls/$n")" || { echo "guard: can't read PR $n; failing closed"; exit 1; }
           by="$(jq -r '.merged_by.login // ""' <<<"$m")"
-          if [ -z "$by" ] || grep -qxF -- "$by" <<<"$logins"; then echo "guard: note: tests-first PR $n was merged by '$by' (an agent or unknown); not counted"; continue; fi
+          if [ -z "$by" ] || grep -qxF -- "$by" <<<"$logins" || ! grep -qxF -- "$by" <<<"$approvers"; then
+            echo "guard: note: tests-first PR $n was merged by '${by:-unknown}', not the owner or a tests-first approver; not counted"; continue; fi
           tf_shas="$tf_shas $(jq -r '.merge_commit_sha // empty' <<<"$m")"
         done
       fi

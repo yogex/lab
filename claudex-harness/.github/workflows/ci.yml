@@ -1,0 +1,53 @@
+name: ci
+
+# Harness tests on Linux and macOS: self-test, install test, shellcheck, archon validate.
+# The steps live in tests/run-all.sh so a local run and CI run the same thing.
+
+# No paths filter: Markdown here is not only documentation. The workflows load
+# harness/hardening/CHECKLIST.md and the vendored SKILL.md files at run time.
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+
+concurrency:
+  group: claudex-harness-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: .
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y -qq jq shellcheck git-filter-repo
+          sudo curl -fsSL -o /usr/local/bin/archon https://github.com/coleam00/Archon/releases/download/v0.17.1/archon-linux-x64
+          sudo chmod +x /usr/local/bin/archon
+          # validate checks that each node's provider is registered; the agent CLIs themselves are not needed.
+          ARCHON_TELEMETRY_DISABLED=1 archon provider add claude
+          ARCHON_TELEMETRY_DISABLED=1 archon provider add codex
+          echo CLAUDEX_STRICT=1 >> "$GITHUB_ENV"
+      - name: Tools (macOS)
+        if: runner.os == 'macOS'
+        # macOS ships bash 3.2 and no GNU timeout; the harness needs bash 4+ and uses gtimeout.
+        run: brew install bash coreutils jq shellcheck git-filter-repo
+      - name: Tests
+        env:
+          ARCHON_TELEMETRY_DISABLED: '1'
+        run: tests/run-all.sh
+

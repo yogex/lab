@@ -1,4 +1,6 @@
+# >>> claudex (managed by harness/install.sh; edits inside this block are replaced)
 # Rendered by harness/scripts/render.sh from the config; not committed.
 /.archon/workflows/
 # Local state that is not a checkpoint.
 /state/forge/
+# <<< claudex

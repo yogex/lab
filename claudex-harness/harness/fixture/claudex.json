@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "project": "claudex-fixture",
+  "owner": "fixture-owner",
+  "base_branch": "simulation/claudex",
+  "branch_prefix": "simulation/claudex-",
+  "label": "sim:claudex",
+  "app_dir": "harness/fixture",
+  "spec_dir": "specs",
+  "checks": [
+    {
+      "name": "install",
+      "run": "npm ci --no-audit --no-fund"
+    },
+    {
+      "name": "typecheck",
+      "run": "npm run -s typecheck"
+    },
+    {
+      "name": "lint",
+      "run": "npm run -s lint"
+    },
+    {
+      "name": "unit",
+      "run": "npm run -s test:unit"
+    },
+    {
+      "name": "build",
+      "run": "npm run -s build"
+    },
+    {
+      "name": "e2e",
+      "run": "npm run -s test:e2e"
+    }
+  ],
+  "e2e_repeat": {
+    "glob": "test/e2e/*.test.mjs",
+    "times": 3,
+    "run": "node --test"
+  },
+  "hooks": {
+    "pre_checks": null
+  },
+  "secrets": [],
+  "lockfiles": [
+    "harness/fixture/package-lock.json"
+  ],
+  "high_keywords": [
+    "sign-in",
+    "sign in",
+    "login",
+    "session",
+    "password",
+    "token",
+    "secret",
+    "delete",
+    "migration",
+    "owner",
+    "access",
+    "admin",
+    "permission",
+    "personal data"
+  ],
+  "harden": {
+    "keywords": [
+      "account",
+      "accounts",
+      "admin",
+      "admins",
+      "auth",
+      "authentication",
+      "authorisation",
+      "authorization",
+      "credential",
+      "credentials",
+      "log in",
+      "log out",
+      "login",
+      "logins",
+      "logout",
+      "owner",
+      "owners",
+      "password",
+      "passwords",
+      "payment",
+      "payments",
+      "permission",
+      "permissions",
+      "personal data",
+      "role",
+      "roles",
+      "secret",
+      "secrets",
+      "session",
+      "sessions",
+      "share",
+      "shared by",
+      "shared with",
+      "sharing",
+      "sign in",
+      "sign up",
+      "sign-in",
+      "sign-ins",
+      "sign-up",
+      "token",
+      "tokens",
+      "upload",
+      "uploads"
+    ],
+    "checklist_extra": null,
+    "threat_model": {
+      "actors": [
+        "other user",
+        "signed-out caller",
+        "stolen session",
+        "cross-site page",
+        "admin"
+      ],
+      "entry_points": [
+        "API",
+        "admin",
+        "uploads",
+        "exports"
+      ]
+    },
+    "tests_first": {
+      "label": "tests-first",
+      "paths": [
+        "tests/acceptance/**"
+      ],
+      "branch_suffix": "-tests", "approvers": []
+    }
+  },
+  "test_config": [
+    "harness/fixture/package.json"
+  ],
+  "fix_rounds": 2,
+  "gap_thresholds": {
+    "mid_build_per_feature": 2,
+    "consecutive_features_with_gaps": 2
+  },
+  "models": {
+    "spec": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "plan": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "review": {
+      "normal": "claude-sonnet-5-5",
+      "high": "claude-opus-5-5"
+    },
+    "triage": "claude-haiku-5-5",
+    "build": {
+      "model": "gpt-6.2-sol",
+      "effort": {
+        "normal": "medium",
+        "high": "high"
+      }
+    },
+    "verify": {
+      "model": "gpt-6.2-astra",
+      "effort": "high"
+    },
+    "threat_model": {
+      "model": "claude-opus-5-5",
+      "effort": "high"
+    }
+  },
+  "eval": {
+    "pages": [],
+    "port": 3301,
+    "start": "node -e \"\"",
+    "journeys": "npm run -s test:e2e",
+    "journeys_report": null
+  },
+  "verify": {
+    "base_setup": [],
+    "runners": [
+      {
+        "glob": "test/unit/*",
+        "run": "node --test --test-reporter=junit --test-reporter-destination={junit} --test-name-pattern={name} {file}"
+      }
+    ],
+    "budget_minutes": 15
+  },
+  "guard": {
+    "agent_label": "bengine",
+    "agent_logins": [],
+    "protected": [
+      "tests/acceptance/**",
+      "harness/**",
+      "project/**",
+      "/.github/**"
+    ]
+  },
+  "ci": {
+    "own_jobs": [],
+    "node_version": "22",
+    "env_file": ".env",
+    "artifacts": [],
+    "product_words": [],
+    "dast": {
+      "url": "http://localhost:3000"
+    }
+  }
+}

@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Forge adapter. Uses gh when it is logged in; otherwise writes a request file that the
 # orchestrator carries out with its own GitHub access, and exits 3.
-# Ops: pr-create <head> <base> <title> <body-file> [extra-label] [draft] | issue-create <title> <body> [label] | merge <pr>
-#      pr-merged <pr>: prints {"merged","merge_sha","merged_by","base"}; exit 0 when merged, 1 when not
+# Ops: pr-create <head> <base> <title> <body-file> [extra-label] [draft] | issue-create <title> <body> [label]
+#      merge <pr> [head-sha]: with a SHA, GitHub merges only if the PR head is still that commit
+#      pr-merged <pr> [head-sha] [base]: prints {"merged","merge_sha","merged_by","base","head_sha","ok"}; exit 0
+#        only when merged and, when given, the merged head is <head-sha> and the base is <base>; 1 otherwise
 #      pr-label <pr-or-branch> add|remove <label>
 #      owner-decision <pr-or-branch>: prints {"decision": "accept"|"rework"|"none", "ignored": [...]}.
 #        Only owner:accept / owner:rework labels that GitHub's event log shows the owner (config
@@ -34,9 +36,11 @@ if gh auth status >/dev/null 2>&1; then
         gh pr create --head "$1" --base "$2" --title "$3" --body-file "$4" --label "$agent_label" ${5:+--label "$5"} ${6:+--draft}
       fi ;;
     pr-merged)
-      j="$(gh pr view "$1" --json mergedAt,mergeCommit,mergedBy,baseRefName)" || { echo "forge: can't read PR $1" >&2; exit 1; }
-      jq -c '{merged:(.mergedAt != null), merge_sha:(.mergeCommit.oid // ""), merged_by:(.mergedBy.login // ""), base:.baseRefName}' <<<"$j"
-      jq -e '.mergedAt != null' >/dev/null <<<"$j" ;;
+      j="$(gh pr view "$1" --json mergedAt,mergeCommit,mergedBy,baseRefName,headRefOid)" || { echo "forge: can't read PR $1" >&2; exit 1; }
+      r="$(jq -c --arg h "${2:-}" --arg b "${3:-}" '{merged:(.mergedAt != null), merge_sha:(.mergeCommit.oid // ""),
+        merged_by:(.mergedBy.login // ""), base:.baseRefName, head_sha:(.headRefOid // "")}
+        | .ok = (.merged and ($h == "" or .head_sha == $h) and ($b == "" or .base == $b))' <<<"$j")" || exit 1
+      echo "$r"; jq -e .ok >/dev/null <<<"$r" ;;
     issue-create) gh issue create --title "$1" --body "$2" ${3:+--label "$3"} --label "$(cfg .label)" ;;
     merge)
       # Fail closed: if the labels can't be read, don't merge.
@@ -45,7 +49,7 @@ if gh auth status >/dev/null 2>&1; then
       for l in harden "$(cfg '.harden.tests_first.label // "tests-first"')"; do
         if grep -qxF -- "$l" <<<"$labels"; then echo "refused: PR $1 is labelled $l; only the owner merges it" >&2; exit 4; fi
       done
-      gh pr merge "$1" --merge ;;
+      gh pr merge "$1" --merge ${2:+--match-head-commit "$2"} ;;
     pr-label)
       [ "$2" = add ] && { gh label create "$3" --color FBCA04 --description "Waiting for an owner decision" >/dev/null 2>&1 || true; }
       gh pr edit "$1" "--$2-label" "$3" >/dev/null ;;

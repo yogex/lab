@@ -2,6 +2,7 @@
 # Harness self-test for brief parsing (HARDEN) and the forge adapter. No network, no real gh:
 # a fake gh on PATH stands in. Usage: selftest.sh   (uses the fixture config)
 set -uo pipefail
+export PYTHONDONTWRITEBYTECODE=1   # no __pycache__ left in harness/ for install.sh to copy
 H="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 export CLAUDEX_ROOT="$tmp/root" CLAUDEX_CONFIG="$H/fixture/claudex.json"; mkdir -p "$CLAUDEX_ROOT"
@@ -166,7 +167,7 @@ chmod +x "$tmp/bin/curl"
 : > "$FAKE_LOG"; out="$(FAKE_COMMENTS='x\n<!-- claudex-nudge: T1 -->\n' "$H/scripts/nudge.sh" b "T1" m)"
 { jq -e '.sent==false' >/dev/null 2>&1 <<<"$out" && ! grep -q "pr comment" "$FAKE_LOG"; } && ok "nudge: same title sent once" || bad "nudge: same title sent once ($out)"
 out="$(FAKE_ME=fixture-owner "$H/scripts/nudge.sh" b "T2" m)"; jq -e '.reason|test("won.t notify")' >/dev/null 2>&1 <<<"$out" && ok "nudge: warns when gh is the owner" || bad "nudge: warns when gh is the owner ($out)"
-out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC= "$H/scripts/nudge.sh" b t m)"; rc=$?
+out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC='' "$H/scripts/nudge.sh" b t m)"; rc=$?
 { [ "$rc" = 0 ] && jq -e '.sent==false' >/dev/null <<<"$out"; } && ok "nudge: ntfy without topic sends nothing" || bad "nudge: ntfy without topic sends nothing ($out)"
 out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC=tp "$H/scripts/nudge.sh" b t m)"; jq -e '.sent==true' >/dev/null 2>&1 <<<"$out" && ok "nudge: ntfy sent" || bad "nudge: ntfy sent ($out)"
 out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC=tp FAKE_CURL=down "$H/scripts/nudge.sh" b t m)"; rc=$?
@@ -176,9 +177,9 @@ out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC=tp FAKE_CURL=down "$H/scripts/nudge
 git -C "$CLAUDEX_ROOT" branch -q simulation/claudex-f8 2>/dev/null
 jq -n '{feature:"F8",state:"pr-draft",branch:"simulation/claudex-f8"}' > "$CLAUDEX_ROOT/state/F8.json"
 : > "$FAKE_LOG"; ( cd "$CLAUDEX_ROOT" && FAKE_LABELS="needs-owner" "$H/scripts/feature.sh" start F10 simulation/claudex-f8 ) >/dev/null 2>&1; rc=$?
-{ [ "$rc" = 5 ] && grep -q "pr comment simulation/claudex-f8 .*F10 blocked by F8" "$FAKE_LOG" && [ ! -d "$tmp/.claudex-wt/F10" ]; } && ok "feature: draft dependency blocks and nudges" || bad "feature: draft dependency blocks and nudges (rc=$rc)"
+{ [ "$rc" = 5 ] && grep -q "pr comment simulation/claudex-f8 .*F10 blocked by F8" "$FAKE_LOG" && ! ls -d "$tmp"/.claudex-wt/*/F10 >/dev/null 2>&1; } && ok "feature: draft dependency blocks and nudges" || bad "feature: draft dependency blocks and nudges (rc=$rc)"
 ( cd "$CLAUDEX_ROOT" && FAKE_LABELS="owner:accept" FAKE_EVENTS='owner:accept\tfixture-owner\n' "$H/scripts/feature.sh" start F10 simulation/claudex-f8 ) >/dev/null 2>&1; rc=$?
-{ [ "$rc" = 0 ] && [ -d "$tmp/.claudex-wt/F10" ]; } && ok "feature: owner accept unblocks" || bad "feature: owner accept unblocks (rc=$rc)"
+{ [ "$rc" = 0 ] && ls -d "$tmp"/.claudex-wt/*/F10 >/dev/null 2>&1; } && ok "feature: owner accept unblocks" || bad "feature: owner accept unblocks (rc=$rc)"
 jq -n '{feature:"F8",state:"merged",branch:"simulation/claudex-f8"}' > "$CLAUDEX_ROOT/state/F8.json"
 ( cd "$CLAUDEX_ROOT" && FAKE_API_FAIL=1 "$H/scripts/feature.sh" start F11 simulation/claudex-f8 ) >/dev/null 2>&1; [ $? = 0 ] && ok "feature: non-draft dependency not checked" || bad "feature: non-draft dependency not checked"
 git -C "$CLAUDEX_ROOT" worktree prune 2>/dev/null
@@ -216,7 +217,7 @@ st() { jq -r --arg a "$1" '.claims[] | select(.ac == $a) | .status + "/" + .reas
 [ "$(st A3)" = open/flaky_on_base ] && ok "2a: flaky test stays open" || bad "2a: flaky test stays open ($(st A3))"
 { [ "$(st A4)" = open/passes_on_base ] && [ ! -e "$tmp/PWNED" ]; } && ok "2a: test name can't run shell" || bad "2a: test name can't run shell ($(st A4); pwned=$([ -e "$tmp/PWNED" ] && echo yes))"
 { [ -z "$(st A5)" ] && jq -e '.needs_judge=="yes" and .open==3' >/dev/null <<<"$out"; } && ok "2a: only layer 1 verified claims run" || bad "2a: only layer 1 verified claims run"
-[ "$(git -C "$R" worktree list | wc -l)" = 1 ] && ok "2a: scratch worktree removed" || bad "2a: scratch worktree removed ($(git -C "$R" worktree list))"
+[ "$(git -C "$R" worktree list | wc -l | tr -d ' ')" = 1 ] && ok "2a: scratch worktree removed" || bad "2a: scratch worktree removed ($(git -C "$R" worktree list))"
 jq '.verify.budget_minutes = 0' "$tmp/vb.json" > "$tmp/vb0.json"; out="$(vb "$tmp/vb0.json" 2)"
 [ "$(st A1)" = open/not_runnable ] && ok "2a: budget used up" || bad "2a: budget used up ($(st A1))"
 jq '.verify.base_setup = ["false"]' "$tmp/vb.json" > "$tmp/vbf.json"; out="$(vb "$tmp/vbf.json" 3)"
@@ -263,7 +264,7 @@ gset "$L1OK" "$B0" ""; out="$(gate draft skipped)"
 [ "$(gh_ '.handoff + "/" + .draft_reason')" = draft/review ] && ok "gate: never raises a handoff" || bad "gate: never raises a handoff ($out)"
 gset "$L1OK" "$B1" "$JF"; echo "0000 changed" > "$G/tree-before.txt"; : > "$FAKE_LOG"; out="$(gate ready completed)"
 [ "$(gh_ .handoff)" = stop ] && ok "gate: changed tree stops the run" || bad "gate: changed tree stops the run ($out)"
-( cd "$R" && echo "$(git rev-parse HEAD) $(git status --porcelain | sha256sum | cut -c1-16)" ) > "$G/tree-before.txt"; out="$(gate ready completed)"
+( cd "$R" && "$H/scripts/tree-print.sh" ) > "$G/tree-before.txt"; out="$(gate ready completed)"
 { [ "$(gh_ .handoff)" = ready ] && jq -e '.handoff == "ready"' "$G/verify-gate.json" >/dev/null 2>&1; } && ok "gate: unchanged tree passes; output saved" || bad "gate: unchanged tree passes; output saved ($out)"
 
 # metrics.py: verifier counts from a small fake Archon database.
@@ -322,13 +323,18 @@ tsha="$(cd "$g" && git rev-parse tfx)"
 fsha="$(cd "$g" && git rev-parse featx)"; g0="$(cd "$g" && git rev-parse gbase)"
 TFP='[{"number":77,"merged_at":"2026-12-04T00:00:00Z","labels":[{"name":"tests-first"}]}]'
 BUILD='{"labels":[{"name":"bengine"}],"user":{"login":"owner"},"head":{"ref":"featx"}}'
-out="$(FAKE_ISSUE="$BUILD" FAKE_PULLS="$TFP" FAKE_TF="{\"merged_by\":{\"login\":\"owner\"},\"merge_commit_sha\":\"$tsha\"}" gd ci 5 "$g0" "$fsha")"; rc=$?
+out="$(FAKE_ISSUE="$BUILD" FAKE_PULLS="$TFP" FAKE_TF="{\"merged_by\":{\"login\":\"fixture-owner\"},\"merge_commit_sha\":\"$tsha\"}" gd ci 5 "$g0" "$fsha")"; rc=$?
 { [ "$rc" = 0 ] && grep -q "allowed, identical" <<<"$out"; } && ok "tests-first: unchanged owner-merged tests pass in the build PR" || bad "tests-first: unchanged owner-merged tests pass in the build PR (rc=$rc $out)"
 ( cd "$g" && git checkout -q featx && echo weakened >> proj/tests/acceptance/t && git commit -qam weaken ) >/dev/null 2>&1; wsha="$(cd "$g" && git rev-parse HEAD)"
-out="$(FAKE_ISSUE="$BUILD" FAKE_PULLS="$TFP" FAKE_TF="{\"merged_by\":{\"login\":\"owner\"},\"merge_commit_sha\":\"$tsha\"}" gd ci 5 "$g0" "$wsha")"; rc=$?
+out="$(FAKE_ISSUE="$BUILD" FAKE_PULLS="$TFP" FAKE_TF="{\"merged_by\":{\"login\":\"fixture-owner\"},\"merge_commit_sha\":\"$tsha\"}" gd ci 5 "$g0" "$wsha")"; rc=$?
 { [ "$rc" = 1 ] && grep -q "proj/tests/acceptance/t" <<<"$out"; } && ok "tests-first: a changed test fails the build PR" || bad "tests-first: a changed test fails the build PR (rc=$rc $out)"
 out="$(CLAUDEX_AGENT_LOGIN=botty FAKE_ISSUE="$BUILD" FAKE_PULLS="$TFP" FAKE_TF="{\"merged_by\":{\"login\":\"botty\"},\"merge_commit_sha\":\"$tsha\"}" gd ci 5 "$g0" "$fsha")"; rc=$?
 [ "$rc" = 1 ] && ok "tests-first: a PR merged by the agent doesn't count" || bad "tests-first: a PR merged by the agent doesn't count (rc=$rc $out)"
+out="$(FAKE_ISSUE="$BUILD" FAKE_PULLS="$TFP" FAKE_TF="{\"merged_by\":{\"login\":\"alice\"},\"merge_commit_sha\":\"$tsha\"}" gd ci 5 "$g0" "$fsha")"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "merged by 'alice', not the owner" <<<"$out"; } && ok "tests-first: a PR merged by another collaborator doesn't count (guard)" || bad "tests-first: a PR merged by another collaborator doesn't count (guard) (rc=$rc $out)"
+jq '.harden.tests_first.approvers=["alice"]' "$CLAUDEX_CONFIG" > "$tmp/appr.json"
+out="$(CLAUDEX_CONFIG="$tmp/appr.json" FAKE_ISSUE="$BUILD" FAKE_PULLS="$TFP" FAKE_TF="{\"merged_by\":{\"login\":\"alice\"},\"merge_commit_sha\":\"$tsha\"}" gd ci 5 "$g0" "$fsha")"; rc=$?
+[ "$rc" = 0 ] && ok "tests-first: a listed approver's merge counts (guard)" || bad "tests-first: a listed approver's merge counts (guard) (rc=$rc $out)"
 TFPR='{"labels":[{"name":"tests-first"},{"name":"bengine"}],"user":{"login":"owner"},"head":{"ref":"tfx"}}'
 out="$(FAKE_ISSUE="$TFPR" gd ci 6 "$g0" "$tsha")"; rc=$?
 [ "$rc" = 0 ] && ok "tests-first: a tests-only tests-first PR passes" || bad "tests-first: a tests-only tests-first PR passes (rc=$rc $out)"
@@ -361,14 +367,18 @@ out="$(tf gate F7)"; rc=$?; { [ "$rc" = 1 ] && grep -q "no tests-first PR record
   && ok "tests-first: open pushes the tests branch and opens a PR into the feature branch" || bad "tests-first: open pushes the tests branch and opens a PR into the feature branch (rc=$rc $out; $(cat "$FAKE_LOG"))"
 out="$(tf gate F7)"; rc=$?; { [ "$rc" = 1 ] && grep -q "not merged" <<<"$out"; } && ok "tests-first: gate refuses an unmerged PR" || bad "tests-first: gate refuses an unmerged PR (rc=$rc $out)"
 tsha="$(git -C "$o" rev-parse feat-f7-tests)"
-out="$(FAKE_MERGED="{\"mergedAt\":\"x\",\"mergeCommit\":{\"oid\":\"$tsha\"},\"mergedBy\":{\"login\":\"owner\"},\"baseRefName\":\"feat-f7\"}" tf gate F7)"; rc=$?
+out="$(FAKE_MERGED="{\"mergedAt\":\"x\",\"mergeCommit\":{\"oid\":\"$tsha\"},\"mergedBy\":{\"login\":\"fixture-owner\"},\"baseRefName\":\"feat-f7\"}" tf gate F7)"; rc=$?
 { [ "$rc" = 1 ] && grep -q "is not in feat-f7" <<<"$out"; } && ok "tests-first: gate refuses when the merge isn't in the branch" || bad "tests-first: gate refuses when the merge isn't in the branch (rc=$rc $out)"
 ( cd "$tmp" && git clone -q "$o" own && cd own && git config user.email o@o && git config user.name o && git checkout -q feat-f7 \
   && git merge -q --no-ff -m "Merge tests-first" origin/feat-f7-tests && git push -q origin feat-f7 ) >/dev/null 2>&1
 msha="$(git -C "$o" rev-parse feat-f7)"; M="{\"mergedAt\":\"x\",\"mergeCommit\":{\"oid\":\"$msha\"},\"mergedBy\":{\"login\":\"%s\"},\"baseRefName\":\"feat-f7\"}"
 out="$(CLAUDEX_AGENT_LOGIN=botty FAKE_MERGED="$(printf "$M" botty)" tf gate F7)"; rc=$?
 { [ "$rc" = 1 ] && grep -q "merged by 'botty'" <<<"$out"; } && ok "tests-first: gate refuses a PR the agent merged" || bad "tests-first: gate refuses a PR the agent merged (rc=$rc $out)"
-out="$(FAKE_MERGED="$(printf "$M" owner)" tf gate F7)"; rc=$?
+out="$(FAKE_MERGED="$(printf "$M" alice)" tf gate F7)"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "merged by 'alice', who is not the owner" <<<"$out"; } && ok "tests-first: gate refuses a merge by another collaborator" || bad "tests-first: gate refuses a merge by another collaborator (rc=$rc $out)"
+out="$(FAKE_MERGED="$(printf "$M" fixture-owner | sed 's/"baseRefName":"feat-f7"/"baseRefName":"main"/')" tf gate F7)"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "merged into 'main', not the feature branch 'feat-f7'" <<<"$out"; } && ok "tests-first: gate refuses a merge into another base" || bad "tests-first: gate refuses a merge into another base (rc=$rc $out)"
+out="$(FAKE_MERGED="$(printf "$M" fixture-owner)" tf gate F7)"; rc=$?
 { [ "$rc" = 0 ] && [ -e "$t/proj/tests/acceptance/f7.spec" ] && jq -e --arg s "$msha" '.tests_first.merge_sha==$s' "$t/proj/state/F7.json" >/dev/null; } \
   && ok "tests-first: gate passes after the owner's merge and pulls it in" || bad "tests-first: gate passes after the owner's merge and pulls it in (rc=$rc $out)"
 echo '{"feature":"F8"}' > "$t/proj/state/F8.json"; out="$(tf gate F8)"; rc=$?
@@ -422,7 +432,7 @@ out="$(CLAUDEX_CONFIG="$tmp/tm2.json" "$H/scripts/threat-model.sh" check "$tm")"
 
 # Workflow templates: Archon shell-quotes $node.output substitutions in bash nodes, so one inside
 # double quotes becomes a literal quoted string. when: conditions and cancel: messages are not shell.
-q="$(grep -nE '"[^"]*\$[a-z][a-z0-9-]*\.output' "$H"/archon/templates/*.yaml | grep -vE '^[^:]+:[0-9]+:\s*(when|cancel):' || true)"
+q="$(grep -nE '"[^"]*\$[a-z][a-z0-9-]*\.output' "$H"/archon/templates/*.yaml | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(when|cancel):' || true)"
 [ -z "$q" ] && ok "templates: no Archon substitution inside double quotes" || bad "templates: no Archon substitution inside double quotes ($q)"
 
 # CI workflows rendered from harness/templates/{ci,guard,dast}.yml (ci-render.sh), in a scratch repo.
@@ -445,5 +455,132 @@ jq '.ci.dast.branch_prefix="sec-" | .ci.files.dast="zap.yml"' "$CLAUDEX_CONFIG" 
 CLAUDEX_CONFIG="$tmp/ci2.json" cir write --force >/dev/null
 { grep -q "startsWith(github.head_ref, 'sec-')" "$w/zap.yml" && ! grep -q "# hand edit" "$w/claudex-proj-guard.yml"; } \
   && ok "ci-render: --force, file names and DAST branch prefix from config" || bad "ci-render: --force, file names and DAST branch prefix from config"
+
+# Portability helpers (lib.sh) and fail-closed defaults.
+( source "$H/scripts/lib.sh"
+  mkdir -p "$tmp/rp/a/b"; ln -s "$tmp/rp/a" "$tmp/rp/link"
+  [ "$(relpath "$tmp/rp/a/b/c/../d" "$tmp/rp")" = a/b/d ] && [ "$(relpath "$tmp/rp" "$tmp/rp")" = . ] \
+    && [ "$(relpath "$tmp/rp/link/b" "$tmp/rp/a")" = b ] ) && ok "lib: relpath (missing paths, same dir, symlinks)" || bad "lib: relpath"
+( source "$H/scripts/lib.sh"; printf abc > "$tmp/abc"
+  d=ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+  [ "$(sha256 "$tmp/abc")" = "$d" ] && [ "$(printf abc | sha256)" = "$d" ] ) && ok "lib: sha256 of a file and of stdin" || bad "lib: sha256"
+( source "$H/scripts/lib.sh"; timeout 5 true ) && ok "lib: timeout available" || bad "lib: timeout available"
+mkdir -p "$tmp/gp/F1/gaps"; for g in G10 G2 G1; do echo '{}' > "$tmp/gp/F1/gaps/$g.json"; done
+[ "$("$H/scripts/gaps.sh" unsettled "$tmp/gp/F1" | xargs -n1 basename | tr '\n' ' ')" = "G1.json G2.json G10.json " ] \
+  && ok "gaps: numeric order (G2 before G10)" || bad "gaps: numeric order ($("$H/scripts/gaps.sh" unsettled "$tmp/gp/F1" | tr '\n' ' '))"
+[ -z "$("$H/scripts/gaps.sh" unsettled "$tmp/gp/none")" ] && ok "gaps: no gaps folder prints nothing" || bad "gaps: no gaps folder prints nothing"
+jq '.checks=[]' "$tmp/ck/c.json" > "$tmp/ck/empty.json"
+out="$(CLAUDEX_ROOT="$tmp/ck" CLAUDEX_CONFIG="$tmp/ck/empty.json" "$H/scripts/checks.sh" "$tmp/ck/out" 2>&1)"; rc=$?
+{ [ "$rc" = 2 ] && grep -q "no checks" <<<"$out"; } && ok "checks: an empty checks[] fails closed" || bad "checks: an empty checks[] fails closed (rc=$rc $out)"
+( cd "$tmp/ck" && git init -q . && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m i && mkdir -p app/e2e && echo x > app/e2e/a.t )
+jq '.checks=[{name:"good",run:"true"}] | .e2e_repeat={glob:"e2e/*.t",times:3,run:"echo run >> runs.log; true"}' "$tmp/ck/c.json" > "$tmp/ck/rep.json"
+CLAUDEX_ROOT="$tmp/ck" CLAUDEX_CONFIG="$tmp/ck/rep.json" "$H/scripts/checks.sh" "$tmp/ck/out" >/dev/null 2>&1
+[ "$(wc -l < "$tmp/ck/app/runs.log" | tr -d ' ')" = 3 ] && ok "checks: e2e_repeat runs a new spec e2e_repeat.times times" || bad "checks: e2e_repeat runs ($(cat "$tmp/ck/app/runs.log" 2>/dev/null | wc -l))"
+"$H/scripts/doctor.sh" > "$tmp/doc.out" 2>&1; rc=$?
+{ grep -q "ok       jq" "$tmp/doc.out" && { [ "$rc" = 0 ] || grep -q MISSING "$tmp/doc.out"; }; } && ok "doctor: reports tools, fails only with a MISSING line" || bad "doctor: ($(cat "$tmp/doc.out"))"
+
+# Review of PR #72 (P1/P2): worktrees per product, dependency state from its branch, checkpoint commits,
+# merge read-back, gap files, metrics scope, render atomicity.
+mkrepo() { # dir: a repo with a project folder "app" holding the config, pushed to its own bare origin
+  git init -q --bare "$1.git" && git clone -q "$1.git" "$1" 2>/dev/null && ( cd "$1" && git config user.email t@t && git config user.name t \
+    && mkdir -p app/state && jq '.base_branch="main" | .branch_prefix="claudex-"' "$H/fixture/claudex.json" > app/c.json \
+    && git checkout -q -b main && git add -A && git commit -qm init && git push -q -u origin main ) >/dev/null 2>&1; }
+fs() { local d="$1"; shift; ( cd "$d/app" && CLAUDEX_ROOT="$d/app" CLAUDEX_CONFIG="$d/app/c.json" "$H/scripts/feature.sh" "$@" ); }
+mkdir -p "$tmp/two"; mkrepo "$tmp/two/a"; mkrepo "$tmp/two/b"
+wa="$(fs "$tmp/two/a" start F1 2>&1)"; wb="$(fs "$tmp/two/b" start F1 2>&1)"
+ca="$(cd "$wa" && cd "$(git rev-parse --git-common-dir)" && pwd -P)"; cb="$(cd "$wb" && cd "$(git rev-parse --git-common-dir)" && pwd -P)"
+{ [ "$wa" != "$wb" ] && [ "$ca" = "$(cd "$tmp/two/a/.git" && pwd -P)" ] && [ "$cb" = "$(cd "$tmp/two/b/.git" && pwd -P)" ]; } \
+  && ok "feature: two products with the same feature ID get their own worktrees" || bad "feature: two products with the same feature ID ($wa | $wb)"
+[ "$(fs "$tmp/two/a" start F1 2>&1)" = "$wa" ] && ok "feature: start reuses this product's worktree" || bad "feature: start reuses this product's worktree"
+d="$(dirname "${wa%/app/}")/F9"; mkdir -p "$d" && git -C "$d" init -q
+out="$(fs "$tmp/two/a" start F9 2>&1)"; rc=$?
+{ [ "$rc" = 6 ] && grep -q "not reusing it" <<<"$out"; } && ok "feature: refuses to reuse a folder from another repository" || bad "feature: refuses to reuse a folder from another repository (rc=$rc $out)"
+out="$(fs "$tmp/two/a" start F8 no-such-ref 2>&1)"; rc=$?
+{ [ "$rc" = 1 ] && grep -q "can't resolve start point" <<<"$out"; } && ok "feature: an unknown start point fails start" || bad "feature: an unknown start point fails start (rc=$rc $out)"
+( cd "$wa" && mkdir -p state && jq -n '{feature:"F1",state:"pr-draft",branch:"claudex-f1"}' > state/F1.json && git add -A && git commit -qm "checkpoint: F1 pr-draft" && git push -q -u origin claudex-f1 ) >/dev/null 2>&1
+[ ! -e "$tmp/two/a/app/state/F1.json" ] || bad "feature: test setup (F1 state leaked into main checkout)"
+out="$(FAKE_LABELS="needs-owner" fs "$tmp/two/a" start F2 claudex-f1 2>&1)"; rc=$?
+{ [ "$rc" = 5 ] && grep -q "F2 builds on F1" <<<"$out"; } && ok "feature: a draft dependency is read from its branch, not this checkout" || bad "feature: a draft dependency is read from its branch (rc=$rc $out)"
+
+# Divergent dependency: origin says reviewed, the local branch has a newer pr-draft commit (its push failed).
+# Each start point is judged by its own checkpoint, and the new branch starts at that same commit.
+mkrepo "$tmp/dv"; wd="$(fs "$tmp/dv" start F1 2>&1)"
+( cd "$wd" && mkdir -p state && jq -n '{feature:"F1",state:"reviewed",branch:"claudex-f1"}' > state/F1.json && git add -A && git commit -qm "checkpoint: F1 reviewed" \
+  && git push -q -u origin claudex-f1 && jq '.state="pr-draft"' state/F1.json > s.tmp && mv s.tmp state/F1.json && git add -A && git commit -qm "checkpoint: F1 pr-draft" ) >/dev/null 2>&1
+out="$(FAKE_LABELS="needs-owner" fs "$tmp/dv" start F2 claudex-f1 2>&1)"; rc=$?
+{ [ "$rc" = 5 ] && [ ! -e "$(dirname "${wd%/app/}")/F2" ] && ! git -C "$tmp/dv" rev-parse -q --verify refs/heads/claudex-f2 >/dev/null; } \
+  && ok "feature: the local start point's draft checkpoint blocks, though origin says reviewed; no F2 branch or worktree" \
+  || bad "feature: local draft blocks (rc=$rc $out)"
+out="$(FAKE_LABELS="needs-owner" fs "$tmp/dv" start F2 origin/claudex-f1 2>&1)"; rc=$?
+{ [ "$rc" = 0 ] && [ "$(git -C "$out" rev-parse HEAD)" = "$(git -C "$tmp/dv" rev-parse origin/claudex-f1)" ] \
+  && [ "$(git -C "$out" show HEAD:app/state/F1.json | jq -r .state)" = reviewed ]; } \
+  && ok "feature: the branch starts at the commit whose checkpoint was read" || bad "feature: branch at the checked commit (rc=$rc $out)"
+
+# spec.sh snapshot in a project that has no spec folder yet (first design run after install).
+mkdir -p "$tmp/nospec/project" && jq '.spec_dir="specs"' "$H/fixture/claudex.json" > "$tmp/nospec/project/claudex.json"
+CLAUDEX_ROOT="$tmp/nospec" CLAUDEX_CONFIG="$tmp/nospec/project/claudex.json" "$H/scripts/spec.sh" snapshot "$tmp/nospec/snap.txt"; rc=$?
+{ [ "$rc" = 0 ] && [ -f "$tmp/nospec/snap.txt" ] && [ ! -s "$tmp/nospec/snap.txt" ]; } && ok "spec: snapshot with no spec folder yet is an empty list" || bad "spec: snapshot with no spec folder (rc=$rc)"
+
+# ship: PR title from the brief's second line, with a fallback for a blank line or a heading.
+for l2 in "F0: French greeting" "" "## Summary"; do
+  # The snippet is eval'd from ship.yaml; it reads f and iss and sets title.
+  # shellcheck disable=SC2034,SC2154
+  tl="$(printf 'FEATURE F0 ISSUE #1 TIER normal\n%s\nbody\n' "$l2" > "$tmp/br.md"; f=F0; iss=1
+    eval "$(sed -n '/# PR title: the brief/,/esac/p' "$H/archon/templates/ship.yaml" | sed 's/^ *//' | sed 's|\$ARTIFACTS_DIR/brief.md|$tmp/br.md|')"; echo "$title")"
+  want="F0 (issue #1)"; [ -n "$l2" ] && [ "${l2#\#}" = "$l2" ] && want="$l2"
+  [ "$tl" = "$want" ] && ok "ship: PR title for second line '${l2}' is '$tl'" || bad "ship: PR title for '${l2}' is '$tl', want '$want'"
+done
+
+# checkpoint.sh: a rejected commit fails; the same transition recorded twice is one commit.
+mkrepo "$tmp/cp"; cpk() { ( cd "$tmp/cp/app" && CLAUDEX_ROOT="$tmp/cp/app" CLAUDEX_CONFIG="$tmp/cp/app/c.json" "$H/scripts/checkpoint.sh" "$@" ) 2>&1; }
+h0="$(git -C "$tmp/cp" rev-parse HEAD)"; printf '#!/bin/sh\nexit 1\n' > "$tmp/cp/.git/hooks/pre-commit"; chmod +x "$tmp/cp/.git/hooks/pre-commit"
+out="$(cpk F3 built ship)"; rc=$?
+{ [ "$rc" = 1 ] && [ "$(git -C "$tmp/cp" rev-parse HEAD)" = "$h0" ] && grep -q "commit of state/F3.json failed" <<<"$out"; } \
+  && ok "checkpoint: a rejected commit fails the step" || bad "checkpoint: a rejected commit fails the step (rc=$rc $out)"
+rm "$tmp/cp/.git/hooks/pre-commit"
+cpk F3 built ship >/dev/null; h1="$(git -C "$tmp/cp" rev-parse HEAD)"; out="$(cpk F3 built ship)"; rc=$?
+{ [ "$rc" = 0 ] && [ "$(git -C "$tmp/cp" rev-parse HEAD)" = "$h1" ] && jq -e '.state=="built"' >/dev/null <<<"$out"; } \
+  && ok "checkpoint: recording the committed transition again is a no-op success" || bad "checkpoint: same transition again (rc=$rc $out)"
+out="$(cpk F3 reviewed push)"; rc=$?
+{ [ "$rc" = 0 ] && [ "$(git -C "$tmp/cp" show HEAD:app/state/F3.json | jq -r .state)" = reviewed ]; } && ok "checkpoint: a new state is in HEAD" || bad "checkpoint: a new state is in HEAD (rc=$rc $out)"
+
+# forge.sh pr-merged: merged only for the expected head and base.
+MG='{"mergedAt":"x","mergeCommit":{"oid":"m1"},"mergedBy":{"login":"fixture-owner"},"baseRefName":"main","headRefOid":"h1"}'
+FAKE_MERGED="$MG" "$H/scripts/forge.sh" pr-merged b h1 main >/dev/null && ok "forge: pr-merged confirms the expected head and base" || bad "forge: pr-merged confirms the expected head and base"
+out="$(FAKE_MERGED="$MG" "$H/scripts/forge.sh" pr-merged b h2 main)"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.merged and (.ok|not)' >/dev/null <<<"$out"; } && ok "forge: pr-merged refuses a different merged head" || bad "forge: pr-merged refuses a different merged head (rc=$rc $out)"
+FAKE_MERGED="$MG" "$H/scripts/forge.sh" pr-merged b h1 dev >/dev/null; [ $? = 1 ] && ok "forge: pr-merged refuses another base" || bad "forge: pr-merged refuses another base"
+grep -q 'forge.sh pr-merged "$br" "$sha" "$base"' "$H/archon/templates/ship.yaml" && ok "ship: merged is recorded only after pr-merged confirms it" || bad "ship: merged is recorded only after pr-merged confirms it"
+
+# gaps.sh show: the rating node gets a validated question.
+jq -n '{question:"Charge per seat or per team?",options:[{id:"a",summary:"seat",tradeoff:"x"},{id:"b",summary:"team",tradeoff:"y"}],recommendation:"a",risk_if_wrong:"revenue",size:"small"}' > "$tmp/g1.json"
+out="$("$H/scripts/gaps.sh" show "$tmp/g1.json")"; jq -e '.question=="Charge per seat or per team?" and (.options|length)==2' >/dev/null <<<"$out" \
+  && ok "gaps: show prints a valid gap" || bad "gaps: show prints a valid gap ($out)"
+jq 'del(.risk_if_wrong)' "$tmp/g1.json" > "$tmp/g2.json"; "$H/scripts/gaps.sh" show "$tmp/g2.json" >/dev/null 2>&1; [ $? = 1 ] && ok "gaps: show rejects a gap missing a field" || bad "gaps: show rejects a gap missing a field"
+grep -q 'gaps.sh show' "$H/archon/templates/build.yaml" && grep -q 'park:(.*\$inv)' "$H/archon/templates/build.yaml" \
+  && ok "build: gap rating sees the question; an invalid gap is parked" || bad "build: gap rating sees the question; an invalid gap is parked"
+
+# metrics.py --path: two products' F1 runs on one machine stay apart.
+python3 - "$tmp/am.db" "$tmp/prodA" "$tmp/prodB" <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+c.execute("create table remote_agent_workflow_runs (id text, workflow_name text, status text, started_at text, completed_at text, user_message text, working_path text)")
+c.execute("create table remote_agent_workflow_events (id integer primary key, workflow_run_id text, event_type text, data text)")
+for rid, path in (("a1", sys.argv[2] + "/wt/F1/app"), ("b1", sys.argv[3] + "/wt/F1/app")):
+    c.execute("insert into remote_agent_workflow_runs values (?,?,?,?,?,?,?)", (rid, "claudex-build-normal", "completed", "2026-12-01 10:00", "2026-12-01 11:00", "FEATURE F1 ISSUE #1 TIER normal\nx", path))
+c.commit()
+PY
+mkdir -p "$tmp/prodA" "$tmp/prodB"
+out="$(python3 "$H/scripts/metrics.py" --db "$tmp/am.db" --project A --path "$tmp/prodA" 2>&1)"
+jq -e '(.features|length)==1 and .features[0].key=="A:F1" and .features[0].archon_runs==1 and .features[0].runs[0].run=="a1"' >/dev/null <<<"$out" \
+  && ok "metrics: --path keeps one product's runs" || bad "metrics: --path keeps one product's runs ($(head -c 300 <<<"$out"))"
+python3 "$H/scripts/metrics.py" --db "$tmp/archon.db" --path "$tmp/prodA" >/dev/null 2>&1; [ $? != 0 ] && ok "metrics: --path fails on a database without working_path" || bad "metrics: --path fails on a database without working_path"
+
+# render.sh: a failing render leaves the workflows that were there.
+CLAUDEX_ROOT="$tmp/rr" CLAUDEX_CONFIG="$H/fixture/claudex.json" "$H/scripts/render.sh" >/dev/null 2>&1
+n0="$(ls "$tmp/rr/.archon/workflows"/claudex-*.yaml | wc -l)"
+CLAUDEX_ROOT="$tmp/rr" CLAUDEX_CONFIG="$tmp/rr/c.json" "$H/scripts/render.sh" >/dev/null 2>&1; rc=$?
+{ [ "$rc" = 1 ] && [ "$(ls "$tmp/rr/.archon/workflows"/claudex-*.yaml | wc -l)" = "$n0" ] && [ "$n0" -gt 0 ] && ! ls -d "$tmp/rr/.archon/workflows"/.render.* >/dev/null 2>&1; } \
+  && ok "render: a failed render keeps the previous workflows" || bad "render: a failed render keeps the previous workflows (rc=$rc n0=$n0)"
 
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

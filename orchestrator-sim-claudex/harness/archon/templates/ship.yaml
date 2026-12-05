@@ -63,7 +63,7 @@ nodes:
       max_iterations: {{FIX_ROUNDS}}
       on_exhausted: complete
       until_bash: |
-        n=$(ls -d "$ARTIFACTS_DIR"/checks/round-* | wc -l); out="$ARTIFACTS_DIR/checks/round-$n"; mkdir -p "$out"
+        n=$(( $(ls -d "$ARTIFACTS_DIR"/checks/round-* | wc -l) )); out="$ARTIFACTS_DIR/checks/round-$n"; mkdir -p "$out"
         git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: check failures (round $n)"
         CLAUDEX_AGENT=1 harness/scripts/checks.sh "$out" > "$out.txt" 2>&1; rc=$?
         rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"; exit $rc
@@ -270,7 +270,7 @@ nodes:
       rh=$verdict.output.reviewed_head; A="$ARTIFACTS_DIR"
       harness/scripts/judge-pack.sh "$A/handoff-review.json" "$A/verify-base.json" "$(cat "$A/handoff-dir.txt")" "$rh" "$A/judge-pack.md" || exit 1
       # Snapshot for verify-gate: the judge must leave HEAD and the working tree as they are.
-      echo "$(git rev-parse HEAD) $(git status --porcelain | sha256sum | cut -c1-16)" > "$A/tree-before.txt"
+      harness/scripts/tree-print.sh > "$A/tree-before.txt" || exit 1
 
   - id: verify-judge
     depends_on: [judge-pack]
@@ -355,8 +355,11 @@ nodes:
     bash: |
       set -e
       base=$(harness/scripts/cfg.sh .base_branch)
-      title="$(sed -n 2p "$ARTIFACTS_DIR/brief.md")"
-      iss=$brief.output.issue; f=$brief.output.feature; br=$push.output.branch; sha=$push.output.sha; rh=$push.output.reviewed_head
+      iss=$brief.output.issue; f=$brief.output.feature;
+      # PR title: the brief's second line (CONTRACTS.md, Brief); blank or a heading: "<feature> (issue #<n>)".
+      title="$(sed -n 2p "$ARTIFACTS_DIR/brief.md" | sed 's/[[:space:]]*$//')"
+      case "$title" in ''|'#'*) title="$f (issue #$iss)" ;; esac
+      br=$push.output.branch; sha=$push.output.sha; rh=$push.output.reviewed_head
       harden=$brief.output.harden; why=$brief.output.harden_why; ho=$verify-gate.output.handoff; dw=$verify-gate.output.draft_reason
       fb=$(cat "$ARTIFACTS_DIR/fixbase.sha")
       { echo "Closes #$iss"; echo; echo "Spec and plan: $(harness/scripts/spec.sh get "$f")"
@@ -407,15 +410,25 @@ nodes:
       form: approval
       attention: |
         $pr-gate.output.text
-        Normal tier: merge once CI is green, then approve. High tier: reject (it stays open for the owner).
+        Pushed head: $push.output.sha on $push.output.branch.
+        Normal tier: once CI is green on that head, merge exactly that head
+        (harness/scripts/forge.sh merge <pr> <pushed head>), then approve. If the head moved or the merge
+        failed, reject. High tier: reject (it stays open for the owner).
+        Approving does not record "merged" by itself: the next step reads the merge back from GitHub.
 
   - id: checkpoint
     depends_on: [merge-gate]
     when: "$brief.output.harden == false && $verify-gate.output.handoff != 'draft'"
     trigger_rule: all_done
     bash: |
-      dec=$merge-gate.output.decision; f=$brief.output.feature
-      if [ "$dec" = approve ]; then st=merged; nx="next feature"; else st=pr-open; nx="owner reviews the PR"; fi
+      dec=$merge-gate.output.decision; f=$brief.output.feature; br=$push.output.branch; sha=$push.output.sha
+      base=$(harness/scripts/cfg.sh .base_branch)
+      st=pr-open; nx="owner reviews the PR"
+      if [ "$dec" = approve ]; then
+        # Merged only if GitHub says so, for the pushed head, into the base branch. Otherwise stay pending.
+        if m=$(harness/scripts/forge.sh pr-merged "$br" "$sha" "$base"); then st=merged; nx="next feature"
+        else nx="merge not confirmed for $sha into $base ($m); check the PR, then re-run claudex-ship-{{TIER}}"; echo "$nx" >&2; fi
+      fi
       harness/scripts/checkpoint.sh "$f" "$st" "$nx" || exit 1
       git push -q || true
 

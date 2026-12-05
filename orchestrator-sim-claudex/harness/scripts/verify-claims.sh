@@ -22,7 +22,7 @@ jq -e 'type == "object" and (.ac|type) == "array"' "$rev" >/dev/null 2>&1 || die
 top="$(git rev-parse --show-toplevel)" || die "not in a git repo"
 git rev-parse -q --verify "$head^{commit}" >/dev/null || die "unknown head $head"
 # Prefixes a cited path may be relative to: repo root, harness root, app folder.
-pre_root="$(realpath --relative-to="$top" "$CLAUDEX_ROOT")"; pre_app="$(realpath --relative-to="$top" "$APP_DIR")"
+pre_root="$(relpath "$CLAUDEX_ROOT" "$top")"; pre_app="$(relpath "$APP_DIR" "$top")"
 resolve() { # print the repo-root path of a cited path at the reviewed head, or nothing
   local p="${1#./}" c
   for c in "$p" "$pre_root/$p" "$pre_app/$p"; do

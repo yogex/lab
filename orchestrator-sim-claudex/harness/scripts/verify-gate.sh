@@ -61,7 +61,7 @@ fi
 
 # Tree check around 2b
 if [ -f "$A/tree-before.txt" ]; then
-  now="$(git rev-parse HEAD 2>/dev/null) $(git status --porcelain 2>/dev/null | sha256sum | cut -c1-16)"
+  now="$("$HARNESS_DIR/scripts/tree-print.sh")"
   [ "$now" = "$(cat "$A/tree-before.txt")" ] || tamper=1
 fi
 

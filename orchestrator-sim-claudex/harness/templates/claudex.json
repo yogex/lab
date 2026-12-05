@@ -1,50 +1,19 @@
 {
   "version": 1,
-  "project": "claudex-fixture",
+  "project": null,
   "owner": null,
-  "base_branch": "simulation/claudex",
-  "branch_prefix": "simulation/claudex-",
-  "label": "sim:claudex",
-  "app_dir": "harness/fixture",
+  "base_branch": null,
+  "branch_prefix": "claudex-",
+  "label": "claudex",
+  "app_dir": ".",
   "spec_dir": "specs",
-  "checks": [
-    {
-      "name": "install",
-      "run": "npm ci --no-audit --no-fund"
-    },
-    {
-      "name": "typecheck",
-      "run": "npm run -s typecheck"
-    },
-    {
-      "name": "lint",
-      "run": "npm run -s lint"
-    },
-    {
-      "name": "unit",
-      "run": "npm run -s test:unit"
-    },
-    {
-      "name": "build",
-      "run": "npm run -s build"
-    },
-    {
-      "name": "e2e",
-      "run": "npm run -s test:e2e"
-    }
-  ],
-  "e2e_repeat": {
-    "glob": "test/e2e/*.test.mjs",
-    "times": 3,
-    "run": "node --test"
-  },
+  "checks": [],
+  "e2e_repeat": null,
   "hooks": {
     "pre_checks": null
   },
   "secrets": [],
-  "lockfiles": [
-    "harness/fixture/package-lock.json"
-  ],
+  "lockfiles": [],
   "high_keywords": [
     "sign-in",
     "sign in",
@@ -128,12 +97,10 @@
       "paths": [
         "tests/acceptance/**"
       ],
-      "branch_suffix": "-tests"
+      "branch_suffix": "-tests", "approvers": []
     }
   },
-  "test_config": [
-    "harness/fixture/package.json"
-  ],
+  "test_config": [],
   "fix_rounds": 2,
   "gap_thresholds": {
     "mid_build_per_feature": 2,
@@ -170,20 +137,8 @@
     }
   },
   "verify": {
-    "base_setup": [
-      "npm ci --no-audit --no-fund",
-      "npm run -s build"
-    ],
-    "runners": [
-      {
-        "glob": "tests/unit/*",
-        "run": "npx vitest run {file} -t {name} --reporter=junit --outputFile={junit}"
-      },
-      {
-        "glob": "tests/e2e/*",
-        "run": "PLAYWRIGHT_JUNIT_OUTPUT_FILE={junit} npx playwright test {file} -g {name} --reporter=junit"
-      }
-    ],
+    "base_setup": [],
+    "runners": [],
     "budget_minutes": 15
   },
   "guard": {
