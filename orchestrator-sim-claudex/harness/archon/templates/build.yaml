@@ -1,0 +1,131 @@
+name: claudex-build-{{TIER}}
+description: |
+  Build one feature from its approved plan ({{TIER}} tier). Codex works through the plan's
+  checkboxes; it stops and writes a gap file when the spec doesn't answer something.
+  A gap is rated (keyword rule + Haiku), settled at the gap gate, then this workflow
+  is re-run to continue. Message: the brief.
+provider: codex
+
+nodes:
+  - id: brief
+    bash: |
+      msg=$ARGUMENTS; harness/scripts/brief.sh <<<"$msg"
+
+  - id: tests-gate
+    depends_on: [brief]
+    bash: |
+      # HARDEN: refuse to build until the owner has merged the tests-first PR into this branch.
+      f=$brief.output.feature
+      harness/scripts/tests-first.sh gate "$f"
+
+  - id: setup
+    depends_on: [brief, tests-gate]
+    bash: |
+      set -e
+      f=$brief.output.feature; d=$(harness/scripts/spec.sh get "$f")
+      mkdir -p "$d/gaps"
+      # Installs need the network, which Codex's sandbox doesn't have: do them here.
+      CLAUDEX_AGENT=1 harness/scripts/checks.sh "$ARTIFACTS_DIR/setup-checks" > "$ARTIFACTS_DIR/setup-checks.txt" 2>&1 || true
+      un=$(harness/scripts/gaps.sh unsettled "$d" | grep -c . || true)
+      jq -nc --arg d "$d" --argjson open "$(grep -c '^[[:space:]]*- \[ \]' "$d/plan.md" || true)" --argjson un "$un" '{spec_dir:$d,open_tasks:$open,unsettled_gaps:$un}'
+
+  - id: implement
+    depends_on: [setup]
+    when: "$setup.output.unsettled_gaps == 0"
+    loop:
+      fresh_context: true
+      max_iterations: 8
+      until_bash: |
+        d=$setup.output.spec_dir
+        git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "build: $(basename "$d"), $(grep -c '^[[:space:]]*- \[x\]' "$d/plan.md") tasks done"
+        [ -n "$(harness/scripts/gaps.sh unsettled "$d")" ] && exit 0
+        grep -q '^[[:space:]]*- \[ \]' "$d/plan.md" || exit 0
+        # No-progress guard: two iterations with no new ticks and no new commit end the loop.
+        now="$(grep -c '^[[:space:]]*- \[x\]' "$d/plan.md")-$(git rev-parse HEAD)"; f="$ARTIFACTS_DIR/progress"
+        if [ "$(cat "$f" 2>/dev/null)" = "$now" ]; then s=$(( $(cat "$f.same" 2>/dev/null || echo 0) + 1 )); else s=0; fi
+        echo "$now" > "$f"; echo "$s" > "$f.same"; [ "$s" -ge 1 ] && exit 0
+        exit 1
+      prompt: |
+        You are the BUILDER. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
+        Read AGENTS.md, then in $setup.output.spec_dir: spec.md, plan.md and
+        decisions.md if present (decisions.md wins where it conflicts with spec.md).
+        Follow harness/vendor/superpowers/skills/test-driven-development/SKILL.md and
+        harness/vendor/superpowers/skills/verification-before-completion/SKILL.md.
+        Work through unchecked tasks in plan.md in order. Mark each "- [x]" only after its tests
+        pass and you have run them. If a step no longer applies (its condition is false, or a
+        decision settled it), mark it "- [x] (n/a: <reason>)". Do not run package installs: dependencies are installed.
+        Never skip, delete or weaken a test. Never commit or edit .env or *.db files.
+        $brief.output.harden_build
+        GAPS: if the spec, plan and decisions don't answer something you need, do not guess.
+        Write $setup.output.spec_dir/gaps/G<next number>.json with fields question, options (2-3,
+        each {id, summary, tradeoff}), recommendation, risk_if_wrong, size ("small" if a one-line
+        answer closes it, "big" if scope or behaviour is unclear). Then stop and reply "GAP".
+        Previous iteration: $LOOP_PREV_OUTPUT
+    model: {{BUILD_MODEL}}
+
+  - id: gap-detect
+    depends_on: [implement, setup]
+    trigger_rule: all_done
+    bash: |
+      d=$setup.output.spec_dir
+      new=$(harness/scripts/gaps.sh unsettled "$d" | head -1)
+      open=$(grep -c '^[[:space:]]*- \[ \]' "$d/plan.md" || true)
+      if [ -n "$new" ]; then jq -nc --arg f "$new" --argjson open "$open" '{gap:true,file:$f,open_tasks:$open}'
+      else jq -nc --argjson open "$open" '{gap:false,file:"",open_tasks:$open}'; fi
+
+  - id: gap-rate
+    depends_on: [gap-detect]
+    when: "$gap-detect.output.gap == true"
+    provider: claude
+    model: {{TRIAGE_MODEL}}
+    allowed_tools: []
+    context: fresh
+    output_format:
+      type: object
+      properties:
+        rating: { type: string, enum: [Low, Medium, High, uncertain] }
+      required: [rating]
+    prompt: |
+      Rate the impact of this build-time question. High: it touches sign-in, sessions, access to
+      someone's data, secrets or personal data, or is hard to undo after merge. Medium: it changes
+      behaviour users depend on, the data model, or the engine's checks. Low: wording, layout,
+      ordering, a default. If unsure, answer "uncertain".
+      $gap-detect.output
+
+  - id: gap-triage
+    depends_on: [gap-rate, gap-detect]
+    bash: |
+      gf=$gap-detect.output.file; mr=$gap-rate.output.rating
+      jq -r '.question+" "+([.options[].summary]|join(" "))' "$gf" > "$ARTIFACTS_DIR/gap.txt"
+      r=$(harness/scripts/rate.sh "$mr" "$ARTIFACTS_DIR/gap.txt")
+      jq -nc --arg r "$r" --arg size "$(jq -r .size "$gf")" '{rating:$r,size:$size,park:($r=="High" or $size=="big")}'
+
+  - id: gap-gate
+    depends_on: [gap-triage]
+    wait:
+      form: message
+      attention: |
+        Gap during build: $gap-detect.output
+        Rating: $gap-triage.output
+        Low: reply "<decision> [D<n>]" accepting the recommendation. Medium: decide, same format.
+        High or big: reply exactly "PARK".
+
+  - id: gap-settle
+    depends_on: [gap-gate, gap-triage, gap-detect]
+    bash: |
+      t=$gap-gate.output.text; gf=$gap-detect.output.file; tr=$gap-triage.output.rating
+      if [ "$t" = PARK ]; then r=High; else r="$tr"; fi
+      id=$(grep -o 'D[0-9]\+' <<<"$t" | tail -1)
+      out=$(harness/scripts/gap.sh "$gf" "$r" "${t% \[D*}" "${id:-D?}")
+      git add -A specs decisions state >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "gap: $(basename "$gf" .json) settled"
+      echo "$out"
+
+  - id: checkpoint
+    depends_on: [gap-detect, gap-settle]
+    trigger_rule: all_done
+    bash: |
+      f=$brief.output.feature; open=$gap-detect.output.open_tasks; gap=$gap-detect.output.gap
+      if [ "$gap" = true ]; then st=gap; nx="settled: re-run claudex-build-{{TIER}} or wait for owner"
+      elif [ "$open" = 0 ]; then st=built; nx="run claudex-ship-{{TIER}}"
+      else st=incomplete; nx="re-run claudex-build-{{TIER}} ($open tasks open)"; fi
+      harness/scripts/checkpoint.sh "$f" "$st" "$nx"

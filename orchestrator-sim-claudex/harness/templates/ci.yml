@@ -1,0 +1,146 @@
+name: {{NAME}}
+
+# Rendered by harness/scripts/ci-render.sh from harness/templates/ci.yml and the project config.
+# Don't edit this file: change the template or the config's `ci` section and re-render.
+# The harness job fails when this file differs from its rendering (ci-render.sh check).
+#
+# Runs the same checks script as local gating. Checks named in ci.own_jobs get a job (and a status) of
+# their own, so a known-red check can't hide the others. Project toolchain setup (package manager,
+# browsers, scanners) goes in project/hooks/ci-setup.sh. It runs as the runner user (use sudo for system
+# packages) and gets CLAUDEX_CI_JOB: "app", "dast", or the check name of an own job.
+
+on:
+  pull_request:
+    branches: {{BRANCHES}}
+    paths:
+      - '{{PATHS}}'
+      - '.github/workflows/{{FILE}}'
+
+concurrency:
+  group: {{NAME}}-${{ github.head_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: {{DIR}}
+
+jobs:
+  plan:
+    name: plan (read the config)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      own: ${{ steps.cfg.outputs.own }}
+      skip: ${{ steps.cfg.outputs.skip }}
+      node: ${{ steps.cfg.outputs.node }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: cfg
+        run: |
+          c=project/claudex.json
+          echo "own=$(jq -c '.ci.own_jobs // []' "$c")" >> "$GITHUB_OUTPUT"
+          echo "skip=$(jq -r '(.ci.own_jobs // []) | join(" ")' "$c")" >> "$GITHUB_OUTPUT"
+          echo "node=$(jq -r '.ci.node_version // ""' "$c")" >> "$GITHUB_OUTPUT"
+
+  harness:
+    name: harness (self-test, fixture, product names, workflow drift)
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        if: needs.plan.outputs.node != ''
+        with: { node-version: '${{ needs.plan.outputs.node }}' }
+      - name: Install gitleaks 8.30.1
+        run: curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | sudo tar xz -C /usr/local/bin gitleaks
+      - name: Harness self-test
+        run: harness/scripts/selftest.sh
+      - name: No product names in harness/ (ci.product_words)
+        run: |
+          mapfile -t w < <(jq -r '.ci.product_words[]?' project/claudex.json)
+          if [ "${#w[@]}" -gt 0 ]; then harness/scripts/product-grep.sh "${w[@]}"; else echo "ci.product_words is empty"; fi
+      - name: Workflows match their templates
+        run: harness/scripts/ci-render.sh check
+      - name: Fixture checks
+        env: { CLAUDEX_CONFIG: harness/fixture/claudex.json }
+        run: git fetch -q origin "${{ github.base_ref }}" && harness/scripts/checks.sh "$RUNNER_TEMP/checks-fixture"
+
+  own:
+    name: ${{ matrix.check }}
+    needs: plan
+    if: needs.plan.outputs.own != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        check: ${{ fromJSON(needs.plan.outputs.own) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: needs.plan.outputs.node != ''
+        with: { node-version: '${{ needs.plan.outputs.node }}' }
+      - name: Project toolchain
+        env: { CLAUDEX_CI_JOB: '${{ matrix.check }}' }
+        run: if [ -x project/hooks/ci-setup.sh ]; then project/hooks/ci-setup.sh; fi
+      - name: Check
+        env: { CLAUDEX_ONLY: '${{ matrix.check }}' }
+        run: harness/scripts/checks.sh "$RUNNER_TEMP/checks"
+
+  app:
+    name: app checks (same script as local)
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        if: needs.plan.outputs.node != ''
+        with: { node-version: '${{ needs.plan.outputs.node }}' }
+      - name: Install gitleaks 8.30.1
+        run: curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | sudo tar xz -C /usr/local/bin gitleaks
+      - name: Project toolchain
+        env: { CLAUDEX_CI_JOB: app }
+        run: if [ -x project/hooks/ci-setup.sh ]; then project/hooks/ci-setup.sh; fi
+      - name: Checks (own jobs skipped)
+        env: { CLAUDEX_SKIP: '${{ needs.plan.outputs.skip }}' }
+        run: |
+          git fetch -q origin "${{ github.base_ref }}"
+          set -o pipefail
+          harness/scripts/checks.sh "$RUNNER_TEMP/checks" 2>&1 | tee "$RUNNER_TEMP/checks-output.txt"
+      - name: No generated secret in this job's output
+        if: always()
+        run: |
+          c=project/claudex.json
+          envf="$(jq -r '.app_dir' "$c")/$(jq -r '.ci.env_file // ".env"' "$c")"
+          set -a; if [ -f "$envf" ]; then . "$envf"; fi; set +a
+          harness/scripts/secret-guard.sh scan "$RUNNER_TEMP/checks-output.txt"
+      - name: Project report
+        if: always()
+        run: if [ -x project/hooks/ci-report.sh ]; then project/hooks/ci-report.sh; fi
+      - name: Collect reports (ci.artifacts)
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/reports"
+          jq -r '.ci.artifacts[]?' project/claudex.json | while IFS= read -r p; do
+            if [ -e "$p" ]; then cp -r --parents "$p" "$RUNNER_TEMP/reports/"; else echo "not found: $p"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: ${{ runner.temp }}/reports
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: checks-logs
+          path: ${{ runner.temp }}/checks
+          retention-days: 7

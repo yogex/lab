@@ -1,0 +1,249 @@
+name: claudex-design-{{TIER}}
+description: |
+  Spec and plan for one feature ({{TIER}} tier). brief -> specify -> clarify questions ->
+  impact rating -> clarify gate -> apply -> plan (Superpowers writing-plans) -> commit ->
+  spec approval gate (spec, plan and, for HARDEN, the threat model) -> checkpoint ->
+  [HARDEN: tests first: abuse-case tests -> PR into the feature branch, which the owner merges
+  before the build can start]. HARDEN also adds a threat model + check after specify. Message: the brief (see harness/CONTRACTS.md).
+provider: claude
+
+nodes:
+  - id: brief
+    bash: |
+      set -e
+      mkdir -p "$ARTIFACTS_DIR"; msg=$ARGUMENTS; printf '%s\n' "$msg" > "$ARTIFACTS_DIR/brief.md"
+      harness/scripts/spec.sh snapshot "$ARTIFACTS_DIR/specs-before.txt"
+      harness/scripts/brief.sh < "$ARTIFACTS_DIR/brief.md"
+
+  - id: specify
+    depends_on: [brief]
+    context: fresh
+    model: {{SPEC_MODEL}}
+    skills: [speckit-specify]
+    prompt: |
+      You are the SPEC WRITER, running headless: never ask the user anything.
+      Read AGENTS.md and .specify/memory/constitution.md first.
+      The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
+      Use the speckit-specify skill to
+      write the feature spec for the brief below. Restate every acceptance criterion verbatim
+      as AC1, AC2, ... Mark anything genuinely open with [NEEDS CLARIFICATION] (at most 3)
+      instead of guessing. Do not create git branches. When done, print the spec folder path.
+
+      BRIEF:
+      $ARGUMENTS
+
+  - id: spec-dir
+    depends_on: [specify]
+    bash: |
+      set -e
+      f=$brief.output.feature; d=$(harness/scripts/spec.sh new "$f" "$ARTIFACTS_DIR/specs-before.txt")
+      jq -nc --arg d "$d" '{spec_dir:$d}'
+
+  - id: threat-model
+    depends_on: [spec-dir]
+    when: "$brief.output.harden == true"
+    context: fresh
+    model: {{THREAT_MODEL}}
+    effort: {{THREAT_EFFORT}}
+    prompt: |
+      You are the THREAT MODELLER, running headless: never ask the user anything.
+      Read AGENTS.md, harness/hardening/CHECKLIST.md, and $spec-dir.output.spec_dir/spec.md.
+      The app for this feature lives in `$brief.output.app_dir`; read its code to find the real
+      data types, access rules and routes this feature touches. Ignore any other app in this folder.
+      Write $spec-dir.output.spec_dir/threat-model.md with exactly these sections:
+      ## Assets: what an attacker would want from this feature (data, accounts, actions).
+      ## Actors: one line each for: $brief.output.threat_actors. Add any other actor that
+         matters here. Say what each can already do and what they would try.
+      ## Entry points: one line each for: $brief.output.threat_entry_points. If the app has no
+         such entry point, keep the line and write "not present" with the evidence (file or config).
+         Add any other way in that the app has.
+      ## Abuse cases: a Markdown table with columns ID | Abuse case | Actor | Entry point | H items | Test.
+         IDs are A1, A2, ... Every row names one or more checklist items (H1 to H10) it falls under,
+         and the Test column says what an acceptance test must show (the expected outcome, e.g.
+         "other user's read returns no record"). Cover every checklist item that applies; for an
+         item that doesn't apply, add no row and say why under "## Not applicable".
+      Change no other file. Print the file path when done.
+
+  - id: threat-model-check
+    depends_on: [threat-model, spec-dir]
+    bash: |
+      d=$spec-dir.output.spec_dir; harness/scripts/threat-model.sh check "$d/threat-model.md"
+
+  - id: clarify-ask
+    depends_on: [spec-dir]
+    context: fresh
+    model: {{SPEC_MODEL}}
+    skills: [speckit-clarify]
+    output_format:
+      type: object
+      properties:
+        spec_dir: { type: string }
+        questions:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              question: { type: string }
+              options: { type: array, items: { type: string } }
+              recommended: { type: string }
+              why: { type: string }
+            required: [id, question, options, recommended, why]
+      required: [spec_dir, questions]
+    prompt: |
+      You are the SPEC WRITER, headless. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
+      Follow the speckit-clarify skill's scan of the spec in
+      $spec-dir.output.spec_dir/spec.md (only that folder) to find at most 5 questions whose answers would change what gets built.
+      Do NOT edit files and do NOT wait for answers: a gate answers them. For each, give 2-3
+      options, your recommendation and why. Return an empty list if nothing material is open.
+
+  - id: clarify-rate
+    depends_on: [clarify-ask]
+    context: fresh
+    model: {{TRIAGE_MODEL}}
+    allowed_tools: []
+    output_format:
+      type: object
+      properties:
+        ratings:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              rating: { type: string, enum: [Low, Medium, High, uncertain] }
+            required: [id, rating]
+      required: [ratings]
+    prompt: |
+      Rate the impact of each question. High: it touches sign-in, sessions, access to someone's
+      data, secrets or personal data, or is hard to undo after merge. Medium: it changes
+      behaviour users depend on, the data model, or the engine's checks, reviews or gates.
+      Low: wording, layout, ordering, a default. If unsure, answer "uncertain".
+      Questions: $clarify-ask.output
+
+  - id: clarify-triage
+    depends_on: [clarify-rate, clarify-ask]
+    bash: |
+      set -e
+      q=$clarify-ask.output; printf '%s' "$q" > "$ARTIFACTS_DIR/questions.json"
+      r=$clarify-rate.output; printf '%s' "$r" > "$ARTIFACTS_DIR/ratings.json"
+      out='[]'
+      for id in $(jq -r '.questions[].id' "$ARTIFACTS_DIR/questions.json"); do
+        jq -r --arg id "$id" '.questions[]|select(.id==$id)|.question+" "+(.options|join(" "))' "$ARTIFACTS_DIR/questions.json" > "$ARTIFACTS_DIR/q.txt"
+        m=$(jq -r --arg id "$id" '(.ratings[]|select(.id==$id)|.rating) // "uncertain"' "$ARTIFACTS_DIR/ratings.json")
+        f=$(harness/scripts/rate.sh "$m" "$ARTIFACTS_DIR/q.txt")
+        out=$(jq -c --arg id "$id" --arg f "$f" '. + [{id:$id,rating:$f}]' <<<"$out")
+      done
+      jq -nc --argjson r "$out" '{ratings:$r, any_high:([$r[]|select(.rating=="High")]|length>0), count:($r|length)}'
+
+  - id: clarify-answer
+    depends_on: [clarify-triage]
+    wait:
+      form: message
+      attention: |
+        Clarify questions: $clarify-ask.output
+        Final impact ratings: $clarify-triage.output
+        Low: accept the recommendation. Medium: decide, with a reason. High: reply exactly
+        "PARK" (the feature waits for the owner). Otherwise reply one line per question:
+        "<id>: <answer> -- <reason> [D<n>]", or "none" if there are no questions.
+
+  - id: clarify-parked
+    depends_on: [clarify-answer]
+    when: "$clarify-answer.output.text == 'PARK'"
+    cancel: "PARKED: a High-impact clarify question waits for the owner."
+
+  - id: clarify-apply
+    depends_on: [clarify-answer, clarify-ask, spec-dir]
+    when: "$clarify-answer.output.text != 'PARK'"
+    context: fresh
+    model: {{SPEC_MODEL}}
+    skills: [speckit-clarify]
+    prompt: |
+      You are the SPEC WRITER, headless. Use the speckit-clarify skill's integration rules to
+      record these answers in $spec-dir.output.spec_dir/spec.md (Clarifications section and
+      the affected requirement lines). Ask nothing. If the answer is "none", change nothing.
+      Questions: $clarify-ask.output
+      Answers: $clarify-answer.output.text
+
+  - id: plan
+    depends_on: [clarify-apply, spec-dir, threat-model-check]
+    trigger_rule: none_failed_min_one_success
+    context: fresh
+    model: {{PLAN_MODEL}}
+    prompt: |
+      You are the PLAN WRITER, headless. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
+      Read harness/vendor/superpowers/skills/writing-plans/SKILL.md
+      and follow it, with these overrides:
+      - Save the plan as plan.md in $spec-dir.output.spec_dir (not docs/superpowers/plans).
+      - The executor is Codex, working through Archon, not a Superpowers subagent: drop the
+        "REQUIRED SUB-SKILL" line from the header.
+      - Every task cites the acceptance criteria it serves (AC1, ...), uses "- [ ]" checkboxes,
+        and has its tests: unit tests, plus end-to-end tests at desktop and phone sizes where
+        the app has a UI. Any schema change has a migration task.
+      - Tech, commands and paths come from AGENTS.md and the config named in AGENTS.md.
+      - Include the Global Constraints and Review Focus sections.
+      - No conditional steps ("if X, do Y"): every checkbox is an action the builder takes. Open
+        questions belong in the spec's [NEEDS CLARIFICATION] markers, not in the plan.
+      Read the spec, its Clarifications, and decisions.md if present. Ask nothing.
+      $brief.output.harden_plan
+      $brief.output.harden_threat
+
+  - id: spec-commit
+    depends_on: [plan, spec-dir]
+    bash: |
+      set -e
+      d=$spec-dir.output.spec_dir
+      test -f "$d/spec.md" && test -f "$d/plan.md"
+      git add "$d" .specify state >/dev/null 2>&1 || true
+      git diff --cached --quiet || git commit -q -m "spec+plan: $(head -1 "$ARTIFACTS_DIR/brief.md")"
+      tm=null; [ -f "$d/threat-model.md" ] && tm=$(harness/scripts/threat-model.sh check "$d/threat-model.md")
+      jq -nc --arg d "$d" --arg sha "$(git rev-parse HEAD)" --argjson open "$(grep -c '^[[:space:]]*- \[ \]' "$d/plan.md" || true)" --argjson tm "$tm" '{spec_dir:$d,sha:$sha,open_tasks:$open,threat_model:$tm}'
+
+  - id: spec-approval
+    depends_on: [spec-commit]
+    wait:
+      form: approval
+      attention: |
+        Approve the spec and plan before the build: $spec-commit.output
+        HARDEN: the same approval covers threat_model (<spec_dir>/threat-model.md): its
+        assets, actors, entry points and abuse cases. Reject if an abuse case is missing.
+
+  - id: spec-rejected
+    depends_on: [spec-approval]
+    when: "$spec-approval.output.decision == 'reject'"
+    cancel: "Spec rejected at the approval gate."
+
+  - id: checkpoint
+    depends_on: [spec-approval, spec-commit]
+    when: "$spec-approval.output.decision == 'approve'"
+    bash: |
+      f=$brief.output.feature; harness/scripts/checkpoint.sh "$f" spec-approved "run claudex-build-{{TIER}}"
+
+  - id: tests-first
+    depends_on: [checkpoint, spec-dir]
+    when: "$brief.output.harden == true"
+    context: fresh
+    model: {{THREAT_MODEL}}
+    effort: {{THREAT_EFFORT}}
+    prompt: |
+      You are the TEST WRITER for a HARDEN feature, running headless: never ask the user anything.
+      Read AGENTS.md, then in $spec-dir.output.spec_dir: spec.md, threat-model.md, plan.md.
+      The app lives in `$brief.output.app_dir`. Read its existing acceptance tests first and
+      follow their patterns, helpers and data files.
+      Write the acceptance tests for this feature's abuse cases BEFORE it is built:
+      - one or more tests per abuse case in threat-model.md (A1, ...), named with its ID and H items,
+        asserting the outcome in its Test column;
+      - plus any expected-outcome data the acceptance suite reads for this feature (follow the
+        suite's own conventions);
+      - only under these paths: $brief.output.tests_first_paths. Change nothing else.
+      The tests will fail now because the feature isn't built; they must not fail for any other
+      reason (syntax, imports, setup). Run the suite's type check or lint on them if the project has one.
+      Never write secrets. Print the files you wrote.
+
+  - id: tests-first-open
+    depends_on: [tests-first]
+    bash: |
+      set -e
+      f=$brief.output.feature
+      harness/scripts/tests-first.sh open "$f"
+      harness/scripts/checkpoint.sh "$f" tests-first-open "owner merges the tests-first PR into the feature branch, then run claudex-build-{{TIER}}" >/dev/null

@@ -184,6 +184,10 @@
     "threat_model": {
       "model": "claude-opus-5-5",
       "effort": "high"
+    },
+    "verify": {
+      "model": "gpt-6.2-astra",
+      "effort": "high"
     }
   },
   "eval": {

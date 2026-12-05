@@ -1,0 +1,78 @@
+name: {{NAME}}
+
+# Rendered by harness/scripts/ci-render.sh from harness/templates/dast.yml and the project config.
+# Don't edit this file: change the template or the config's `ci` section and re-render.
+#
+# OWASP ZAP baseline scan of the running app, on HARDEN PRs only: the PR has the `harden` label (the forge
+# sets it for HARDEN features), or its head branch starts with ci.dast.branch_prefix when that is set.
+# project/hooks/ci-setup.sh (CLAUDEX_CI_JOB=dast) installs the toolchain; project/hooks/ci-serve.sh builds
+# the app, starts it in the background and returns. The scan targets ci.dast.url.
+# Report-only: alerts are recorded (job summary, artifact, sha256), not failed on.
+on:
+  pull_request:
+    branches: {{BRANCHES}}
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - '{{PATHS}}'
+      - '.github/workflows/{{FILE}}'
+
+concurrency:
+  group: {{NAME}}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: {{DIR}}
+
+jobs:
+  zap-baseline:
+    name: zap-baseline
+    if: {{DAST_IF}}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - id: cfg
+        run: |
+          c=project/claudex.json
+          echo "node=$(jq -r '.ci.node_version // ""' "$c")" >> "$GITHUB_OUTPUT"
+          echo "url=$(jq -r '.ci.dast.url // "http://localhost:3000"' "$c")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.node != ''
+        with: { node-version: '${{ steps.cfg.outputs.node }}' }
+      - name: Project toolchain
+        env: { CLAUDEX_CI_JOB: dast }
+        run: if [ -x project/hooks/ci-setup.sh ]; then project/hooks/ci-setup.sh; fi
+      - name: Start the app (project/hooks/ci-serve.sh)
+        env: { URL: '${{ steps.cfg.outputs.url }}' }
+        run: |
+          [ -x project/hooks/ci-serve.sh ] || { echo "project/hooks/ci-serve.sh is missing"; exit 1; }
+          project/hooks/ci-serve.sh
+          for i in $(seq 60); do curl -fs -o /dev/null "$URL" && exit 0; sleep 2; done
+          echo "app did not answer at $URL"; exit 1
+      - name: ZAP baseline
+        env: { URL: '${{ steps.cfg.outputs.url }}' }
+        run: |
+          mkdir -p "$RUNNER_TEMP/zap" && chmod 777 "$RUNNER_TEMP/zap"
+          docker pull -q ghcr.io/zaproxy/zaproxy:stable
+          echo "image: $(docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/zaproxy/zaproxy:stable)"
+          # -I: warnings don't fail the job (report-only). Exit 1 (a FAIL rule) or 3 (ZAP error) still fails.
+          docker run --rm --network host -v "$RUNNER_TEMP/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t "$URL" -J zap-report.json -r zap-report.html -I
+      - name: Alerts and report hash
+        if: always()
+        run: |
+          r="$RUNNER_TEMP/zap/zap-report.json"
+          [ -f "$r" ] || { echo "no ZAP report"; exit 1; }
+          echo "sha256: $(sha256sum "$r" | cut -d' ' -f1)  zap-report.json"
+          jq -r '.site[].alerts[] | "\(.riskdesc)\t\(.pluginid)\t\(.alert)\t\(.count) instance(s)"' "$r" | sort | tee "$RUNNER_TEMP/zap/alerts.tsv"
+          { echo "### ZAP baseline alerts"; echo; echo '```'; cat "$RUNNER_TEMP/zap/alerts.tsv"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-report
+          path: ${{ runner.temp }}/zap
+          retention-days: 30

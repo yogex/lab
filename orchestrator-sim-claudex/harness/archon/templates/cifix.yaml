@@ -1,0 +1,74 @@
+name: claudex-cifix-{{TIER}}
+description: |
+  Fix a failure that only CI saw ({{TIER}} tier). Message: the brief's first line, then a line
+  "CI-LOG:", then the failing part of the CI log. Triage (Haiku) -> Codex fix -> local checks
+  -> push -> CI result gate. One round per run; the ship rules on fix rounds still apply.
+provider: codex
+
+nodes:
+  - id: brief
+    bash: |
+      mkdir -p "$ARTIFACTS_DIR"; msg=$ARGUMENTS; printf '%s\n' "$msg" > "$ARTIFACTS_DIR/msg.txt"
+      sed -n '/^CI-LOG:/,$p' "$ARTIFACTS_DIR/msg.txt" | tail -n +2 > "$ARTIFACTS_DIR/ci.log"
+      harness/scripts/brief.sh < "$ARTIFACTS_DIR/msg.txt"
+
+  - id: triage
+    depends_on: [brief]
+    provider: claude
+    model: {{TRIAGE_MODEL}}
+    allowed_tools: [Read]
+    context: fresh
+    output_format:
+      type: object
+      properties:
+        check: { type: string }
+        kind: { type: string, enum: [app, test, flaky, infra] }
+        failing_tests: { type: array, items: { type: string } }
+        first_error_line: { type: string }
+        local_repro: { type: string }
+      required: [check, kind, first_error_line, local_repro]
+    prompt: |
+      Triage this CI failure. Read $ARTIFACTS_DIR/ci.log only. Say which check failed, its kind,
+      failing tests, the first error line, and a command that should reproduce it locally.
+
+  - id: fix
+    depends_on: [triage]
+    prompt: |
+      You are the BUILDER. The app for this feature lives in `$brief.output.app_dir`; ignore any other app in this folder.
+      You are fixing a failure CI saw but local checks didn't. Triage: $triage.output
+      CI log: $ARTIFACTS_DIR/ci.log. Follow harness/vendor/superpowers/skills/systematic-debugging/SKILL.md.
+      Reproduce locally first if you can. Fix the root cause. Never skip, delete or weaken a test,
+      and if you change a test, say why. Don't run package installs.
+      $brief.output.harden_build
+    model: {{BUILD_MODEL}}
+    effort: {{BUILD_EFFORT}}
+
+  - id: checks
+    depends_on: [fix]
+    bash: |
+      git add -A . >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "fix: CI-only failure"
+      out="$ARTIFACTS_DIR/checks"; CLAUDEX_AGENT=1 harness/scripts/checks.sh "$out" > "$out.txt" 2>&1; cat "$out/checks.json"
+
+  - id: push
+    depends_on: [checks]
+    when: "$checks.output.ok == true"
+    bash: |
+      git push -q && jq -nc --arg sha "$(git rev-parse HEAD)" '{pushed:true,sha:$sha}'
+
+  - id: blocked
+    depends_on: [checks]
+    when: "$checks.output.ok == false"
+    cancel: "BLOCKED: local checks fail after the CI fix."
+
+  - id: ci-gate
+    depends_on: [push]
+    wait:
+      form: message
+      attention: |
+        Pushed $push.output. Wait for CI and reply "CI <green|red> <run url>". The changed test files
+        must be ruled on by a fresh review before merge: run claudex-ship-{{TIER}} again.
+
+  - id: checkpoint
+    depends_on: [ci-gate]
+    bash: |
+      f=$brief.output.feature; harness/scripts/checkpoint.sh "$f" cifix-done "re-run claudex-ship-{{TIER}} for a fresh review" || exit 1
