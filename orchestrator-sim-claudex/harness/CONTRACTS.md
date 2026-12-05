@@ -139,7 +139,7 @@ Writes the reviewer's input and `head.txt` (`Reviewed head: <sha>`, `Test edits 
 
 ## Brief
 
-The run message: first line `FEATURE <id> ISSUE #<n> TIER <normal|high> [HARDEN]`, then the issue or brief text.
+The run message: first line `FEATURE <id> ISSUE #<n> TIER <normal|high> [HARDEN]`, second line a one-line title (used as the PR title), then the issue or brief text. If the second line is blank or a Markdown heading, the PR title is `<id> (issue #<n>)`.
 
 ## HARDEN
 

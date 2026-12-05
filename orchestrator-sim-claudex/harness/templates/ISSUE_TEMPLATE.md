@@ -1,4 +1,5 @@
-<!-- First line of the brief the engine receives: FEATURE <id> ISSUE #<n> TIER <normal|high> [HARDEN] -->
+<!-- The brief the engine receives starts with two lines: FEATURE <id> ISSUE #<n> TIER <normal|high> [HARDEN],
+     then a one-line title, which becomes the PR title. This issue's text follows them. -->
 ## Summary
 What the user can do after this ships, in one or two sentences.
 

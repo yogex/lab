@@ -1,6 +1,6 @@
 # claudex harness: design
 
-Status: describes the engine as built, at version 0.4.0 (2026-12-05: lab master `245b9b6`, which merged PRs #59 and #64 to #71, plus PR #72). It was used for one simulation in lab (features F1 to F4, 2026-11-29 to 2026-11-30) and for the live HARDEN checks on PR #54. `install.sh` is tested by `../tests/install.sh`; no feature has been run in an installed copy yet.
+Status: describes the engine as built, at version 0.5.0 (2026-12-05: lab master `245b9b6`, which merged PRs #59 and #64 to #71, plus PR #72; 0.5.0's changes are in ../AUDIT.md, rows 14–28). It was used for one simulation in lab (features F1 to F4, 2026-11-29 to 2026-11-30) and for the live HARDEN checks on PR #54. `install.sh` is tested by `../tests/install.sh`. One feature (F0) ran design, build and ship with real models in a fresh install at the repo root, without GitHub, so its PR, CI and merge were not exercised (FIRST-FEATURE.md).
 
 This file covers the engine's internals. Packaging, install, portability, tests, CI and releases are in [../DESIGN.md](../DESIGN.md); day-to-day running is in [../OPERATIONS.md](../OPERATIONS.md).
 
@@ -66,7 +66,7 @@ harness/                     reusable; no product names (CI checks)
   install.sh                 copies the harness into another repo and writes missing starter files
   CONTRACTS.md               file formats; the harness's interface
   DESIGN.md                  this file
-  VERSION                    0.4.0
+  VERSION                    0.5.0
 project/                     one project's use of the harness
   claudex.json               every project-specific setting
   hooks/                     project steps the harness calls (e.g. pre-checks)
@@ -205,7 +205,7 @@ From the report's post-run review (changes 1 to 9) and the PR #54 checks. Change
 | 6 | A CI guard that fails any agent change to acceptance tests, `harness/` or `.github/` | Done: `guard.sh` and the rendered guard workflow (CONTRACTS.md, Guard) |
 | 7 | Agent PRs and merges under a bot or app identity; branch protection that needs the owner's approval | Partly: `forge.sh` runs as the bot when `CLAUDEX_BOT_TOKEN` is set, and `guard.agent_logins` marks its PRs. No bot is set up and no branch protection exists. Blocks unattended use |
 | 8 | Owner delegation recorded as a decision row with its scope; a high-tier merge still needs the owner | Partly: HARDEN blocks engine merges and owner decisions are `owner:*` labels; the delegation row isn't built |
-| — | `install.sh` tested in a second repo | `../tests/install.sh` (22 cases) installs into scratch repos, at the root and in a subfolder, and lab runs an installed copy. `archon validate` passes (10 workflows); a subfolder install gives skills warnings because Spec Kit puts its skills in the subfolder's `.claude`. No feature run in an installed copy yet |
+| — | `install.sh` tested in a second repo | `../tests/install.sh` (24 cases) installs into scratch repos, at the root and in a subfolder, and lab runs an installed copy. `archon validate` passes (10 workflows); a subfolder install gives skills warnings because Spec Kit puts its skills in the subfolder's `.claude`. F0 ran design, build and ship in a fresh root install with no skills warnings; the GitHub PR path there is untested |
 
 Other open items:
 

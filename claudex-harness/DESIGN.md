@@ -116,7 +116,7 @@ Three layers, all offline:
 
 `harness/fixture/` is a dependency-free Node project. The harness's CI tests itself on it, never on a real app.
 
-Not covered by tests: a full feature through every workflow in a fresh install (F0 was run by hand before the lab simulation, not in CI), the gap path, and anything needing a model.
+Not covered by tests: anything needing a model, the gap path, and a full feature in CI. By hand: F0 ran design, build and ship with real models in a fresh consumer installed from a candidate tag (2026-12-05); with no GitHub remote, the PR, CI and merge were not exercised.
 
 ## 7. CI
 
@@ -168,7 +168,7 @@ Prerequisites for unattended use, after the split: the judge isolated read-only,
 | No licence | Can't publish or let others use it | Owner's decision |
 | macOS job has never run | BSD `sed`, `grep`, `date` differences unchecked | Runs on the first PR |
 | Archon looks for skills at the git top level; Spec Kit installs them in the project folder | `archon validate` warns for subfolder installs; whether a real run loads `speckit-specify` there is unknown | Needs one design run in lab |
-| No feature run in an installed copy | Install could miss a file only a full run needs | Run F0 in a fresh install |
+| PR path in a fresh install | The consumer run had no GitHub remote: opening the PR, its CI, the guard workflow and a confirmed merge are untested outside lab | One supervised feature on a GitHub-hosted consumer from the candidate tag |
 | Unattended use | Agent PRs run under the owner's GitHub identity; no branch protection requires the owner's review (harness/DESIGN.md section 11, change 7) | Not started; blocks unattended use |
 | Host restarts kill running builds | A run resumes with `archon workflow resume`, but only if someone notices | Rule only (OPERATIONS.md, Failures) |
 | Cost visibility | Archon records Claude cost but not Codex cost or the orchestrator session | Open |

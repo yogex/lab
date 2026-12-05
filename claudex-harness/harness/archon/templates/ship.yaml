@@ -355,8 +355,11 @@ nodes:
     bash: |
       set -e
       base=$(harness/scripts/cfg.sh .base_branch)
-      title="$(sed -n 2p "$ARTIFACTS_DIR/brief.md")"
-      iss=$brief.output.issue; f=$brief.output.feature; br=$push.output.branch; sha=$push.output.sha; rh=$push.output.reviewed_head
+      iss=$brief.output.issue; f=$brief.output.feature;
+      # PR title: the brief's second line (CONTRACTS.md, Brief); blank or a heading: "<feature> (issue #<n>)".
+      title="$(sed -n 2p "$ARTIFACTS_DIR/brief.md" | sed 's/[[:space:]]*$//')"
+      case "$title" in ''|'#'*) title="$f (issue #$iss)" ;; esac
+      br=$push.output.branch; sha=$push.output.sha; rh=$push.output.reviewed_head
       harden=$brief.output.harden; why=$brief.output.harden_why; ho=$verify-gate.output.handoff; dw=$verify-gate.output.draft_reason
       fb=$(cat "$ARTIFACTS_DIR/fixbase.sha")
       { echo "Closes #$iss"; echo; echo "Spec and plan: $(harness/scripts/spec.sh get "$f")"

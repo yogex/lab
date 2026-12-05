@@ -1,6 +1,6 @@
 # Harness audit: correctness and portability
 
-Date: 2026-12-05. Harness 0.3.0 audited, fixes released as 0.4.0. The owner's review of PR #72 found ten more; nine are fixed in 0.5.0, one is open. Its second review found four more, also fixed (rows 23–26).
+Date: 2026-12-05. Harness 0.3.0 audited, fixes released as 0.4.0. The owner's review of PR #72 found ten more; nine are fixed in 0.5.0, one is open. Its second review found four more, also fixed (rows 23–26). The release rehearsal's live run found two more (rows 27–28).
 
 Method: read every script and workflow template; ran the self-test and fixture checks from a copy outside any repo; installed into scratch repos; ran shellcheck; ran the tests with GNU-only tools (`timeout`, `sha256sum`, `realpath`, `setsid`, `seq`, `readlink`) removed from PATH; validated the rendered workflows with Archon 0.17.1.
 
@@ -39,6 +39,8 @@ Method: read every script and workflow template; ran the self-test and fixture c
 | 24 | Standalone CI skipped Markdown-only changes | An edit to `hardening/CHECKLIST.md` or a vendored `SKILL.md` changes agent behaviour untested | No paths filter | — |
 | 25 | `extract.sh` cloned lab's tags; EXTRACT.md said push `--tags` | Lab tags would be published in the new repo | `--no-tags` clone; fails if any ref but the branch is left; tags pushed one by name | `tests/extract.sh` fixture with a lab tag and a second branch |
 | 26 | README's test command pointed into `claudex-harness/` | Wrong from the extracted repo's root | Standalone commands first; lab section scoped; `harness/FIRST-FEATURE.md` walkthrough | — |
+| 27 | `spec.sh snapshot` ran `ls` under `pipefail` (found by the first live run in a fresh consumer) | Before a project's first spec folder exists, the design workflow's first node failed with exit 2 and no message. Lab always had `specs/`, so no lab run hit it | Glob loop; a missing folder is an empty list | Snapshot with no spec folder |
+| 28 | PR title was the brief's second line, which no document mentioned (found by the same live run) | A brief written from the issue template gave an empty PR title | Documented in CONTRACTS.md and the issue template; a blank line or heading falls back to `<id> (issue #<n>)` | Three title cases |
 
 Also: `render.sh` renders into a scratch folder and swaps, so a failed render keeps the previous workflows (tested).
 
@@ -51,5 +53,5 @@ Also: `render.sh` renders into a scratch folder and swaps, so a failed render ke
 - **`bootstrap.sh` is Linux x64 only** (apt, Linux binaries, `readlink -f`). On macOS, install the tools with Homebrew; `scripts/doctor.sh` lists what is missing.
 - **Archon looks for skills at the git top level.** `archon validate` warns that `speckit-specify` and `speckit-clarify` are missing when the project is a subfolder (lab's layout), because Spec Kit installs them into the project folder. I don't know whether a real design run in a subfolder loads them; it needs one run to confirm.
 - **CI templates use GNU tools** (`templates/ci.yml`, `dast.yml`: `mapfile`, `seq`, `sha256sum`). They run only on Ubuntu runners, so they were left as is.
-- **No feature has run end to end in an installed copy** (F0 in a fresh project). The install test covers files, config, rendering and the self-test only.
+- **The PR path hasn't run in a fresh install.** F0 ran design, build and ship with real models in a fresh consumer installed from a candidate tag (2026-12-05); with no GitHub remote, the PR, CI and merge were not exercised. It found rows 27 and 28. A GitHub-hosted consumer is still needed for the PR, CI, guard workflow and confirmed merge.
 - **Fixture values are lab's** (`simulation/claudex` branches in `fixture/claudex.json` and self-test assertions). They are test data and harmless, but read oddly in a standalone repo.

@@ -143,4 +143,4 @@ Archon records the cost of Claude nodes per run (visible in `archon workflow run
 - Unattended runs aren't safe yet: no bot identity and no branch protection (harness/DESIGN.md section 11, change 7).
 - Nobody is paged when a host restart kills a build. Someone has to notice and resume.
 - The dashboard and run history are per machine; there is no shared view across hosts.
-- No end-to-end feature has run in an installed copy outside lab.
+- Outside lab, one feature has run design, build and ship in a fresh install, but without GitHub: the PR, CI and merge steps are untested there.

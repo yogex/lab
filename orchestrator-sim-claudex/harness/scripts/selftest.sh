@@ -521,6 +521,16 @@ mkdir -p "$tmp/nospec/project" && jq '.spec_dir="specs"' "$H/fixture/claudex.jso
 CLAUDEX_ROOT="$tmp/nospec" CLAUDEX_CONFIG="$tmp/nospec/project/claudex.json" "$H/scripts/spec.sh" snapshot "$tmp/nospec/snap.txt"; rc=$?
 { [ "$rc" = 0 ] && [ -f "$tmp/nospec/snap.txt" ] && [ ! -s "$tmp/nospec/snap.txt" ]; } && ok "spec: snapshot with no spec folder yet is an empty list" || bad "spec: snapshot with no spec folder (rc=$rc)"
 
+# ship: PR title from the brief's second line, with a fallback for a blank line or a heading.
+for l2 in "F0: French greeting" "" "## Summary"; do
+  # The snippet is eval'd from ship.yaml; it reads f and iss and sets title.
+  # shellcheck disable=SC2034,SC2154
+  tl="$(printf 'FEATURE F0 ISSUE #1 TIER normal\n%s\nbody\n' "$l2" > "$tmp/br.md"; f=F0; iss=1
+    eval "$(sed -n '/# PR title: the brief/,/esac/p' "$H/archon/templates/ship.yaml" | sed 's/^ *//' | sed 's|\$ARTIFACTS_DIR/brief.md|$tmp/br.md|')"; echo "$title")"
+  want="F0 (issue #1)"; [ -n "$l2" ] && [ "${l2#\#}" = "$l2" ] && want="$l2"
+  [ "$tl" = "$want" ] && ok "ship: PR title for second line '${l2}' is '$tl'" || bad "ship: PR title for '${l2}' is '$tl', want '$want'"
+done
+
 # checkpoint.sh: a rejected commit fails; the same transition recorded twice is one commit.
 mkrepo "$tmp/cp"; cpk() { ( cd "$tmp/cp/app" && CLAUDEX_ROOT="$tmp/cp/app" CLAUDEX_CONFIG="$tmp/cp/app/c.json" "$H/scripts/checkpoint.sh" "$@" ) 2>&1; }
 h0="$(git -C "$tmp/cp" rev-parse HEAD)"; printf '#!/bin/sh\nexit 1\n' > "$tmp/cp/.git/hooks/pre-commit"; chmod +x "$tmp/cp/.git/hooks/pre-commit"
