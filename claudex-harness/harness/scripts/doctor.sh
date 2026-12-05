@@ -26,6 +26,7 @@ want specify "install.sh (Spec Kit skills); skip with install.sh --no-speckit"
 want gh "forge.sh against GitHub (offline mode works without it)"
 want codex "the build and verify steps"
 want claude "the spec, plan and review steps"
+want node "the fixture tests in selftest.sh"
 want npx "lighthouse.sh"
 want shellcheck "linting the harness scripts"
 exit $miss

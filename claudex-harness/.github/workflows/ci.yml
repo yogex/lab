@@ -40,6 +40,9 @@ jobs:
           sudo apt-get install -y -qq jq shellcheck
           sudo curl -fsSL -o /usr/local/bin/archon https://github.com/coleam00/Archon/releases/download/v0.17.1/archon-linux-x64
           sudo chmod +x /usr/local/bin/archon
+          # validate checks that each node's provider is registered; the agent CLIs themselves are not needed.
+          ARCHON_TELEMETRY_DISABLED=1 archon provider add claude
+          ARCHON_TELEMETRY_DISABLED=1 archon provider add codex
           echo CLAUDEX_STRICT=1 >> "$GITHUB_ENV"
       - name: Tools (macOS)
         if: runner.os == 'macOS'
