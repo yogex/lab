@@ -508,7 +508,8 @@ mkrepo "$tmp/dv"; wd="$(fs "$tmp/dv" start F1 2>&1)"
 ( cd "$wd" && mkdir -p state && jq -n '{feature:"F1",state:"reviewed",branch:"claudex-f1"}' > state/F1.json && git add -A && git commit -qm "checkpoint: F1 reviewed" \
   && git push -q -u origin claudex-f1 && jq '.state="pr-draft"' state/F1.json > s.tmp && mv s.tmp state/F1.json && git add -A && git commit -qm "checkpoint: F1 pr-draft" ) >/dev/null 2>&1
 out="$(FAKE_LABELS="needs-owner" fs "$tmp/dv" start F2 claudex-f1 2>&1)"; rc=$?
-{ [ "$rc" = 5 ] && [ ! -e "$(dirname "${wd%/app/}")/F2" ]; } && ok "feature: the local start point's draft checkpoint blocks, though origin says reviewed" \
+{ [ "$rc" = 5 ] && [ ! -e "$(dirname "${wd%/app/}")/F2" ] && ! git -C "$tmp/dv" rev-parse -q --verify refs/heads/claudex-f2 >/dev/null; } \
+  && ok "feature: the local start point's draft checkpoint blocks, though origin says reviewed; no F2 branch or worktree" \
   || bad "feature: local draft blocks (rc=$rc $out)"
 out="$(FAKE_LABELS="needs-owner" fs "$tmp/dv" start F2 origin/claudex-f1 2>&1)"; rc=$?
 { [ "$rc" = 0 ] && [ "$(git -C "$out" rev-parse HEAD)" = "$(git -C "$tmp/dv" rev-parse origin/claudex-f1)" ] \
