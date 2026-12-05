@@ -77,7 +77,7 @@ v0="$(cat "$d/harness/VERSION")"; w0="$(cd "$d/.archon/workflows" && ls claudex-
 out="$("$tmp/newh/install.sh" --no-speckit "$d" 2>&1)"; rc=$?
 w1="$(cd "$d/.archon/workflows" && ls claudex-*.yaml | sha256sum 2>/dev/null || ls claudex-*.yaml | shasum -a 256)"
 { [ "$rc" = 1 ] && grep -q "nothing replaced" <<<"$out" && [ "$(cat "$d/harness/VERSION")" = "$v0" ] && [ "$w0" = "$w1" ] \
-  && [ ! -e "$d/harness.new" ] && [ ! -e "$d/harness.old" ] && "$d/harness/scripts/doctor.sh" --quiet >/dev/null 2>&1; } \
+  && [ ! -e "$d/harness.new" ] && [ ! -e "$d/harness.old" ] && cmp -s "$H/scripts/render.sh" "$d/harness/scripts/render.sh"; } \
   && ok "upgrade: a version that doesn't render keeps the installed version and workflows" || bad "upgrade: failed upgrade (rc=$rc $out)"
 
 echo "install test: $pass passed, $fail failed"; [ "$fail" = 0 ]
