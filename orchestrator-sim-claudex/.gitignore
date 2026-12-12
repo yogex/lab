@@ -3,4 +3,6 @@
 /.archon/workflows/
 # Local state that is not a checkpoint.
 /state/forge/
+# Codex effort for loop nodes, written per run by harness/scripts/codex-effort.sh.
+/.codex/
 # <<< claudex

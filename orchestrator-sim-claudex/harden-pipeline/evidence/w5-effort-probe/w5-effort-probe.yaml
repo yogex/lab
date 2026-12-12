@@ -1,0 +1,26 @@
+name: w5-effort-probe
+description: W5 probe - does Archon pass effort to Codex on loop nodes?
+provider: codex
+nodes:
+  - id: plain-high
+    model: gpt-6.2-sol
+    effort: high
+    prompt: "Reply with the single word PLAIN. Do not run any command."
+  - id: loop-high
+    depends_on: [plain-high]
+    model: gpt-6.2-sol
+    effort: high
+    loop:
+      fresh_context: true
+      max_iterations: 1
+      until_bash: "exit 0"
+      prompt: "Reply with the single word LOOP. Do not run any command."
+  - id: loop-low
+    depends_on: [loop-high]
+    model: gpt-6.2-sol
+    effort: low
+    loop:
+      fresh_context: true
+      max_iterations: 1
+      until_bash: "exit 0"
+      prompt: "Reply with the single word LOOPLOW. Do not run any command."

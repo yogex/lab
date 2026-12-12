@@ -1,0 +1,3 @@
+  w5-effort-probe                          WARNINGS
+    WARNING [parse_warning] Node 'loop-high': 'effort' is not supported on this node type (loop) — it is ignored at run time.
+    WARNING [parse_warning] Node 'loop-low': 'effort' is not supported on this node type (loop) — it is ignored at run time.

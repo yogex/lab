@@ -1,0 +1,15 @@
+scripts/selftest.sh: line 590: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/w5-master/claudex-harness/harness/scripts/codex-effort.sh: No such file or directory
+FAIL codex-effort: set writes one top-level effort line and keeps the rest (rc=127)
+FAIL codex-effort: set refuses an unknown effort
+scripts/selftest.sh: line 599: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/w5-master/claudex-harness/harness/scripts/codex-effort.sh: No such file or directory
+FAIL codex-effort: audit passes when every call in this folder ran at the effort (rc=127 )
+scripts/selftest.sh: line 603: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/w5-master/claudex-harness/harness/scripts/codex-effort.sh: No such file or directory
+FAIL codex-effort: audit fails on a call at Codex's default effort (rc=127 )
+scripts/selftest.sh: line 606: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/w5-master/claudex-harness/harness/scripts/codex-effort.sh: No such file or directory
+FAIL codex-effort: audit fails when no call is found (rc=127)
+scripts/selftest.sh: line 608: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/w5-master/claudex-harness/harness/scripts/codex-effort.sh: No such file or directory
+scripts/selftest.sh: line 610: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/w5-master/claudex-harness/harness/scripts/codex-effort.sh: No such file or directory
+scripts/selftest.sh: line 611: /tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/w5-master/claudex-harness/harness/scripts/codex-effort.sh: No such file or directory
+FAIL codex-effort: record keeps every run and a failed run stays failed
+FAIL templates: loop nodes get effort from codex-effort.sh, not an ignored effort key
+selftest: 178 passed, 7 failed

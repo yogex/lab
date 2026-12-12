@@ -47,7 +47,8 @@ mkdir -p "$dst/project/hooks" "$dst/.archon/workflows"
 # Ignore rules, as a managed block: added to an existing .gitignore, refreshed in place on reinstall.
 block="$(printf '%s\n' '# >>> claudex (managed by harness/install.sh; edits inside this block are replaced)' \
   '# Rendered by harness/scripts/render.sh from the config; not committed.' '/.archon/workflows/' \
-  '# Local state that is not a checkpoint.' '/state/forge/' '# <<< claudex')"
+  '# Local state that is not a checkpoint.' '/state/forge/' \
+  '# Codex effort for loop nodes, written per run by harness/scripts/codex-effort.sh.' '/.codex/' '# <<< claudex')"
 gi="$dst/.gitignore"
 if [ -f "$gi" ] && grep -q '^# >>> claudex' "$gi"; then
   python3 -c 'import re,sys; p,b=sys.argv[1],sys.argv[2]; s=open(p).read()
