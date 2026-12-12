@@ -1,0 +1,1 @@
+Run 4: ~/.codex/config.toml temporarily began with model_reasoning_effort = "low"; project .codex/config.toml written by codex-effort.sh set medium; plain node sets effort: low itself. Restored afterwards.

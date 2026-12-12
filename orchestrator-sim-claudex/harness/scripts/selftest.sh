@@ -604,6 +604,12 @@ ses c "$cr" ""
 out="$(CLAUDEX_ROOT="$cr" "$ce" audit "$tmp/ce.stamp" high build)"; rc=$?
 { [ "$rc" = 1 ] && jq -e '(.ok|not) and .calls==3 and .at_expected==2 and ([.sessions[]|select(.effort=="default")]|length)==1' >/dev/null <<<"$out"; } \
   && ok "codex-effort: audit fails on a call at Codex's default effort" || bad "codex-effort: audit fails on a call at Codex's default effort (rc=$rc $out)"
+sed -i.bak 's/^model_reasoning_effort = "high"/model_reasoning_effort = "medium"/' "$cr/.codex/config.toml"
+out="$(CLAUDEX_ROOT="$cr" "$ce" audit "$tmp/ce.stamp" high build)"; rc=$?
+sed -i.bak 's/^model_reasoning_effort = "medium"/model_reasoning_effort = "high"/' "$cr/.codex/config.toml"; ses c "$cr" high
+CLAUDEX_ROOT="$cr" "$ce" audit "$tmp/ce.stamp" high build >/dev/null; rc2=$?
+{ [ "$rc" = 1 ] && jq -e '.project_config=="medium" and (.ok|not)' >/dev/null <<<"$out" && [ "$rc2" = 0 ]; } \
+  && ok "codex-effort: audit fails when the project file doesn't hold the effort, even if every call matches" || bad "codex-effort: audit fails when the project file doesn't hold the effort (rc=$rc rc2=$rc2 $out)"
 touch "$tmp/ce2.stamp"; out="$(CLAUDEX_ROOT="$cr" "$ce" audit "$tmp/ce2.stamp" high fix)"; rc=$?
 { [ "$rc" = 1 ] && jq -e '.calls==0 and (.ok|not)' >/dev/null <<<"$out"; } && ok "codex-effort: audit fails when no call is found" || bad "codex-effort: audit fails when no call is found (rc=$rc)"
 CLAUDEX_ROOT="$cr" "$ce" record F9 '{"label":"build","expected":"high","calls":2,"at_expected":2,"ok":true,"sessions":[]}' >/dev/null

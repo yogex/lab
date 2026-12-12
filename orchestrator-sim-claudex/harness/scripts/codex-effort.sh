@@ -10,8 +10,9 @@
 #       and touch stamp-file (the audit's start). Prints {"effort","file"}.
 #   codex-effort.sh audit <stamp-file> <expected> [label]
 #       Codex sessions written since stamp-file whose working folder is $CLAUDEX_ROOT, read from
-#       ${CODEX_HOME:-~/.codex}/sessions. Prints {"label","expected","calls","at_expected","ok","sessions":[...]}.
-#       ok: at least one call, and every call ran at the expected effort. Exit 0 if ok, else 1.
+#       ${CODEX_HOME:-~/.codex}/sessions. Prints {"label","expected","project_config","calls","at_expected","ok","sessions":[...]}.
+#       ok: the project's .codex/config.toml holds the expected effort, there is at least one call, and every
+#       call ran at it. Exit 0 if ok, else 1.
 #   codex-effort.sh record <feature> <audit-json>
 #       Append the audit to state/<feature>.json .codex_effort.runs; .codex_effort.ok is true only while
 #       every recorded run is ok. Prints the new .codex_effort.
@@ -36,9 +37,12 @@ case "${1:-}" in
         | select($t|length>0) | {session:($s|split("/")|last), cwd:$t[0].cwd, model:$t[0].model,
           effort:([$t[].effort // "default"]|unique|join(","))}' "$s" 2>/dev/null
     done | jq -c --arg r "$root" --arg p "$real" 'select(.cwd==$r or .cwd==$p)')"
-    out="$(jq -nc --arg l "$label" --arg x "$exp" --argjson s "$(jq -sc . <<<"$rows")" \
-      '{label:$l,expected:$x,calls:($s|length),at_expected:([$s[]|select(.effort==$x)]|length),sessions:$s}
-       | .ok = (.calls > 0 and .calls == .at_expected)')" || exit 1
+    # The calls alone can't show where an effort came from (a user default can match by chance),
+    # so the project's own file must hold the expected effort too.
+    pc="$(sed -n 's/^[[:space:]]*model_reasoning_effort[[:space:]]*=[[:space:]]*"\([a-z]*\)".*/\1/p' "$CLAUDEX_ROOT/.codex/config.toml" 2>/dev/null | head -1)"
+    out="$(jq -nc --arg l "$label" --arg x "$exp" --arg pc "$pc" --argjson s "$(jq -sc . <<<"$rows")" \
+      '{label:$l,expected:$x,project_config:$pc,calls:($s|length),at_expected:([$s[]|select(.effort==$x)]|length),sessions:$s}
+       | .ok = (.calls > 0 and .calls == .at_expected and .project_config == $x)')" || exit 1
     echo "$out"; jq -e .ok <<<"$out" >/dev/null ;;
   record)
     feat="${2:?feature}"; a="${3:?audit json}"; st="$CLAUDEX_ROOT/state/$feat.json"
