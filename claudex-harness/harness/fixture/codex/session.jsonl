@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-12T04:40:12Z","type":"session_meta","ordinal":0,"metadata":{"v":1},"payload":{"cwd":"@CWD@"}}
+{"timestamp":"2026-12-12T04:40:12Z","type":"turn_context","ordinal":1,"metadata":{"v":1},"payload":{"cwd":"@CWD@","model":"m1","effort":@EFFORT@,"summary":"none"}}

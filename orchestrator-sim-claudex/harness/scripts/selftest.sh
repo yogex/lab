@@ -592,9 +592,10 @@ CLAUDEX_ROOT="$cr" "$ce" set high "$tmp/ce.stamp" >/dev/null; rc=$?
   && [ "$(grep -c model_reasoning_effort "$cr/.codex/config.toml")" = 1 ] && grep -q 'trust_level = "trusted"' "$cr/.codex/config.toml"; } \
   && ok "codex-effort: set writes one top-level effort line and keeps the rest" || bad "codex-effort: set writes one top-level effort line and keeps the rest (rc=$rc)"
 CLAUDEX_ROOT="$cr" "$ce" set extreme >/dev/null 2>&1; [ $? = 2 ] && ok "codex-effort: set refuses an unknown effort" || bad "codex-effort: set refuses an unknown effort"
-ses() { # name, cwd, effort ("" for none): one fake Codex session written after the stamp
+ses() { # name, cwd, effort ("" for none): one fake Codex session (fixture/codex/session.jsonl, Codex's log format)
   mkdir -p "$CODEX_HOME/sessions/2026/12/12"; local f="$CODEX_HOME/sessions/2026/12/12/rollout-$1.jsonl"
-  jq -nc --arg c "$2" --arg e "$3" '{type:"session_meta",payload:{cwd:$c}}, {type:"turn_context",payload:{cwd:$c,model:"m1",effort:(if $e=="" then null else $e end)}}' > "$f"; }
+  local e=null; [ -n "$3" ] && e="\"$3\""
+  sed -e "s#@CWD@#$2#g" -e "s#@EFFORT@#$e#g" "$H/fixture/codex/session.jsonl" > "$f"; }
 sleep 1; ses a "$cr" high; ses b "$cr" high; ses other "$tmp/elsewhere" low
 out="$(CLAUDEX_ROOT="$cr" "$ce" audit "$tmp/ce.stamp" high build)"; rc=$?
 { [ "$rc" = 0 ] && jq -e '.ok and .calls==2 and .at_expected==2' >/dev/null <<<"$out"; } \

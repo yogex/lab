@@ -31,7 +31,8 @@ case "${1:-}" in
     [ -e "$stamp" ] || { jq -nc --arg l "$label" --arg x "$exp" '{label:$l,expected:$x,calls:0,at_expected:0,ok:false,error:"no stamp file"}'; exit 1; }
     root="$(cd "$CLAUDEX_ROOT" && pwd)"; real="$(cd "$CLAUDEX_ROOT" && pwd -P)"; dir="${CODEX_HOME:-$HOME/.codex}/sessions"
     rows="$( { [ -d "$dir" ] && find "$dir" -name '*.jsonl' -newer "$stamp" -print; } | sort | while IFS= read -r s; do
-      jq -c --arg s "$s" -s '[.[] | select(.type=="turn_context") | .payload] as $t
+      # A turn_context record's body is the object field that holds the session's cwd.
+      jq -c --arg s "$s" -s '[.[] | select(.type=="turn_context") | [.[] | objects | select(has("cwd"))][0] | select(. != null)] as $t
         | select($t|length>0) | {session:($s|split("/")|last), cwd:$t[0].cwd, model:$t[0].model,
           effort:([$t[].effort // "default"]|unique|join(","))}' "$s" 2>/dev/null
     done | jq -c --arg r "$root" --arg p "$real" 'select(.cwd==$r or .cwd==$p)')"
