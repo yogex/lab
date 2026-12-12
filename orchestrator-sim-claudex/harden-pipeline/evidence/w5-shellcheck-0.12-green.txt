@@ -1,0 +1,6 @@
+jq: parse error: Invalid numeric literal at line 1, column 5
+selftest: 185 passed, 0 failed
+install test: 24 passed, 0 failed
+== archon validate (fixture config)
+Results: 10 valid, 0 with errors, 2 with warnings
+run-all: pass

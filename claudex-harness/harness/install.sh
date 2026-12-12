@@ -24,7 +24,7 @@ fi
 old="none"; [ -f "$dst/harness/VERSION" ] && old="$(cat "$dst/harness/VERSION")"
 stage="$dst/harness.new"; check="$(mktemp -d)"
 trap 'rm -rf "$stage" "$check"' EXIT
-rm -rf "$stage"; cp -r "$src" "$stage"
+rm -rf "$stage"; cp -R "$src" "$stage"
 rm -rf "$stage/fixture/specs" "$stage/fixture/state" "$stage/fixture/node_modules"
 find "$stage" -name __pycache__ -type d -prune -exec rm -rf {} +
 

@@ -253,9 +253,9 @@ gset "$L1OK" "$B0" ""; out="$(gate ready skipped)"
 gset '{"ok":false,"contradicted":1,"unverified":0,"claims":[]}' "" ""; out="$(gate ready none)"
 [ "$(gh_ '.handoff + "/" + .draft_reason')" = draft/verifier ] && ok "gate: layer 1 contradiction drafts" || bad "gate: layer 1 contradiction drafts ($out)"
 gset "$L1OK" "" ""; out="$(gate ready none)"
-{ [ "$(gh_ .handoff)" = draft ] && gh_ '.reasons[0]' | grep -q "2a could not run"; } && ok "gate: missing 2a drafts" || bad "gate: missing 2a drafts ($out)"
+{ [ "$(gh_ .handoff)" = draft ] && grep -q "2a could not run" <<<"$(gh_ '.reasons[0]')"; } && ok "gate: missing 2a drafts" || bad "gate: missing 2a drafts ($out)"
 gset "$L1OK" "$B1" ""; out="$(gate ready failed)"
-{ [ "$(gh_ .handoff)" = draft ] && gh_ '.reasons[0]' | grep -q "2b could not run"; } && ok "gate: failed judge drafts" || bad "gate: failed judge drafts ($out)"
+{ [ "$(gh_ .handoff)" = draft ] && grep -q "2b could not run" <<<"$(gh_ '.reasons[0]')"; } && ok "gate: failed judge drafts" || bad "gate: failed judge drafts ($out)"
 gset "$L1OK" "$B1" "$JC"; out="$(gate ready completed)"
 { [ "$(gh_ '.handoff + "/" + (.contradicted|tostring)')" = draft/1 ] && grep -q "contradicted: \"test('doubles'" "$G/verify-report.md"; } && ok "gate: judge contradiction with real quote drafts" || bad "gate: judge contradiction with real quote drafts ($out)"
 gset "$L1OK" "$B1" "$JF"; out="$(gate ready completed)"
@@ -613,7 +613,7 @@ CLAUDEX_ROOT="$cr" "$ce" record F9 '{"label":"build","expected":"high","calls":1
   && ok "codex-effort: record keeps every run and a failed run stays failed" || bad "codex-effort: record keeps every run and a failed run stays failed"
 unset CODEX_HOME
 grep -q "codex-effort.sh set {{BUILD_EFFORT}}" "$H/archon/templates/build.yaml" && grep -q "codex-effort.sh set {{BUILD_EFFORT}}" "$H/archon/templates/ship.yaml" \
-  && ! awk '/^  - id:/{id=$3} /^    loop:/{l=1} /^  - id:/{l=0} l && /^    effort:/{print id}' "$H"/archon/templates/*.yaml | grep -q . \
+  && [ -z "$(awk '/^  - id:/{id=$3} /^    loop:/{l=1} /^  - id:/{l=0} l && /^    effort:/{print id}' "$H"/archon/templates/*.yaml)" ] \
   && ok "templates: loop nodes get effort from codex-effort.sh, not an ignored effort key" || bad "templates: loop nodes get effort from codex-effort.sh, not an ignored effort key"
 
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]
