@@ -1,0 +1,5 @@
+{
+  "feature": "F9",
+  "harden": true,
+  "spec_dir": "specs/005-archive-own-todos"
+}
