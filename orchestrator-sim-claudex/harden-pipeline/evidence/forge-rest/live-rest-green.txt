@@ -1,0 +1,14 @@
+$ forge.sh available
+exit=0
+$ forge.sh pr-merged 71
+{"merged":true,"merge_sha":"245b9b6ed670617c0228ccd31f5b573309327c68","merged_by":"yogex","base":"master","head_sha":"dac8a95070a6a5ca7404dd452ba5d24720cb5a52","ok":true}
+exit=0
+$ forge.sh pr-merged claudex-harden-ci
+{"merged":true,"merge_sha":"245b9b6ed670617c0228ccd31f5b573309327c68","merged_by":"yogex","base":"master","head_sha":"dac8a95070a6a5ca7404dd452ba5d24720cb5a52","ok":true}
+exit=0
+$ forge.sh pr-merged 74
+{"merged":false,"merge_sha":"","merged_by":"","base":"master","head_sha":"2d2d0f2a9dd8e8681ea9d6423524e4e51911e611","ok":false}
+exit=1
+$ forge.sh owner-decision 74
+refused: config has no owner
+exit=4
