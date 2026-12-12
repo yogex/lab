@@ -1,0 +1,1 @@
+{"label":"empush-F2-build-0.5.0","expected":"high","project_config":"","calls":1,"at_expected":0,"sessions":[{"session":"rollout-2026-12-12T05-00-16-01a2689f-8d2f-7932-b3a3-96d1f429b50f.jsonl","cwd":"/home/user/.claudex-wt/empush-47f8d9afe5/F2","model":"gpt-6.2-sol","effort":"medium"}],"ok":false}
