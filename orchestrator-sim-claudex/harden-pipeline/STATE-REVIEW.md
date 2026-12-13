@@ -92,3 +92,19 @@ Effect on #56: W7's deterministic verdict replaces the `draft` branch of `handof
 4. `expected.json` (W2, V5): "Approve" (2026-12-03). All four decisions accepted as recorded: locked session keeps access, public sign-up, public media read, preferences REST delete returns 500. Locked access and the 500 are candidate fixes for F5.
 5. (2026-12-03, during W4) Harness changes must be generic, not for the claudex simulation: the owner plans to extract `harness/` into its own repository. Applied: project specifics go in config (`harness/README.md` rule). W4's threat-model actors and entry points moved to `harden.threat_model`.
 6. (2026-12-04) #59 merged to master; #60 merged into `claudex-harden-w1` after that, so W2 missed master. Owner chose A: #65 retargeted to `master` and carries W2 + W3.
+7. (2026-12-12) Asked "What's open?", then about the risk of abandoning the F9 run, then: "Yes, abandon it and keep the files as evidence. Do hardening on empush orchestrator." Done: run 65f5aa1e abandoned; files in `evidence/f9-design-run-65f5aa1e/` (PR #73); V13 is open until empush.
+8. (2026-12-12) Scope: "Finish #56, prove on empush". W5 to W10 are built in `claudex-harness/harness/` (the source since PR #72) and re-pinned into `orchestrator-sim-claudex/harness/`; the V rows that need live runs are recorded on empush features. Base: wait for empush PR #1 (adoption, another session) to merge before branching there.
+
+## Findings from empush (peer session "Claudex to empush MVP", 2026-12-12)
+
+Peer data, not owner decisions. Split agreed: this session owns `claudex-harness/`; that session only re-pins empush with `install.sh` in owner PRs.
+
+- V15 caveat: an audit can pass because the user's Codex default happens to match. Fixed in #74 (W5-5): the audit also requires the project file.
+- Verifier: review claims citing test names without paths were all "unverified", yet the handoff was ready. Candidate for W7: require `path::test` evidence; all-unverified becomes a draft reason.
+- Forge: GraphQL is refused in cloud sessions, so `gh pr create` and `gh pr view` fail; the tests-first gate (V13) and the merge confirmation depend on `gh pr view`. Candidate: REST (`gh api repos/.../pulls`) throughout.
+- `metrics.py` counts Codex cost as 0 (unknown).
+- Labels `claudex` and `bengine` don't exist in a fresh repo; the guard keys on `bengine`. Candidate: install, doctor or feature start checks or creates them.
+- Starter `guard.protected` lacks `/.claude/**`, so an agent PR could widen its own permissions.
+- A plan put tests in a folder no configured check runs. Candidate: flag uncovered test folders at plan time.
+- `run.sh` execs archon, so a watcher keyed on `run.sh` loses the process.
+

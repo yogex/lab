@@ -1,0 +1,11 @@
+In /home/user/lab/claudex-harness/harness/install.sh line 27:
+                    ^-- SC2336 (warning): cp -r behavior is implementation-defined
+In /home/user/lab/claudex-harness/harness/scripts/selftest.sh line 256:
+                                                       ^------------------------^ SC2337 (warning): In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead.
+In /home/user/lab/claudex-harness/harness/scripts/selftest.sh line 258:
+                                                       ^------------------------^ SC2337 (warning): In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead.
+In /home/user/lab/claudex-harness/harness/scripts/selftest.sh line 616:
+                                                                                                                              ^-------^ SC2337 (warning): In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead.
+  https://www.shellcheck.net/wiki/SC2336 -- cp -r behavior is implementation-...
+  https://www.shellcheck.net/wiki/SC2337 -- In pipefail mode, the exit code o...
+run-all: FAIL

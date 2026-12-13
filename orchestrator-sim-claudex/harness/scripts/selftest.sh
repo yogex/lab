@@ -253,9 +253,9 @@ gset "$L1OK" "$B0" ""; out="$(gate ready skipped)"
 gset '{"ok":false,"contradicted":1,"unverified":0,"claims":[]}' "" ""; out="$(gate ready none)"
 [ "$(gh_ '.handoff + "/" + .draft_reason')" = draft/verifier ] && ok "gate: layer 1 contradiction drafts" || bad "gate: layer 1 contradiction drafts ($out)"
 gset "$L1OK" "" ""; out="$(gate ready none)"
-{ [ "$(gh_ .handoff)" = draft ] && gh_ '.reasons[0]' | grep -q "2a could not run"; } && ok "gate: missing 2a drafts" || bad "gate: missing 2a drafts ($out)"
+{ [ "$(gh_ .handoff)" = draft ] && grep -q "2a could not run" <<<"$(gh_ '.reasons[0]')"; } && ok "gate: missing 2a drafts" || bad "gate: missing 2a drafts ($out)"
 gset "$L1OK" "$B1" ""; out="$(gate ready failed)"
-{ [ "$(gh_ .handoff)" = draft ] && gh_ '.reasons[0]' | grep -q "2b could not run"; } && ok "gate: failed judge drafts" || bad "gate: failed judge drafts ($out)"
+{ [ "$(gh_ .handoff)" = draft ] && grep -q "2b could not run" <<<"$(gh_ '.reasons[0]')"; } && ok "gate: failed judge drafts" || bad "gate: failed judge drafts ($out)"
 gset "$L1OK" "$B1" "$JC"; out="$(gate ready completed)"
 { [ "$(gh_ '.handoff + "/" + (.contradicted|tostring)')" = draft/1 ] && grep -q "contradicted: \"test('doubles'" "$G/verify-report.md"; } && ok "gate: judge contradiction with real quote drafts" || bad "gate: judge contradiction with real quote drafts ($out)"
 gset "$L1OK" "$B1" "$JF"; out="$(gate ready completed)"
@@ -582,5 +582,45 @@ n0="$(ls "$tmp/rr/.archon/workflows"/claudex-*.yaml | wc -l)"
 CLAUDEX_ROOT="$tmp/rr" CLAUDEX_CONFIG="$tmp/rr/c.json" "$H/scripts/render.sh" >/dev/null 2>&1; rc=$?
 { [ "$rc" = 1 ] && [ "$(ls "$tmp/rr/.archon/workflows"/claudex-*.yaml | wc -l)" = "$n0" ] && [ "$n0" -gt 0 ] && ! ls -d "$tmp/rr/.archon/workflows"/.render.* >/dev/null 2>&1; } \
   && ok "render: a failed render keeps the previous workflows" || bad "render: a failed render keeps the previous workflows (rc=$rc n0=$n0)"
+
+# Codex effort for loop nodes (codex-effort.sh): Archon ignores `effort` on loops, so the build writes it
+# into the project's .codex/config.toml and audits Codex's own session logs. Fake sessions, no Codex.
+ce="$H/scripts/codex-effort.sh"; cr="$tmp/ce"; mkdir -p "$cr/.codex"; export CODEX_HOME="$tmp/codex-home"
+printf '[projects."x"]\ntrust_level = "trusted"\nmodel_reasoning_effort = "low"\n' > "$cr/.codex/config.toml"
+CLAUDEX_ROOT="$cr" "$ce" set high "$tmp/ce.stamp" >/dev/null; rc=$?
+{ [ "$rc" = 0 ] && [ "$(head -1 "$cr/.codex/config.toml")" = 'model_reasoning_effort = "high"  # set by harness/scripts/codex-effort.sh' ] \
+  && [ "$(grep -c model_reasoning_effort "$cr/.codex/config.toml")" = 1 ] && grep -q 'trust_level = "trusted"' "$cr/.codex/config.toml"; } \
+  && ok "codex-effort: set writes one top-level effort line and keeps the rest" || bad "codex-effort: set writes one top-level effort line and keeps the rest (rc=$rc)"
+CLAUDEX_ROOT="$cr" "$ce" set extreme >/dev/null 2>&1; [ $? = 2 ] && ok "codex-effort: set refuses an unknown effort" || bad "codex-effort: set refuses an unknown effort"
+ses() { # name, cwd, effort ("" for none): one fake Codex session (fixture/codex/session.jsonl, Codex's log format)
+  mkdir -p "$CODEX_HOME/sessions/2026/12/12"; local f="$CODEX_HOME/sessions/2026/12/12/rollout-$1.jsonl"
+  local e=null; [ -n "$3" ] && e="\"$3\""
+  sed -e "s#@CWD@#$2#g" -e "s#@EFFORT@#$e#g" "$H/fixture/codex/session.jsonl" > "$f"; }
+sleep 1; ses a "$cr" high; ses b "$cr" high; ses other "$tmp/elsewhere" low
+out="$(CLAUDEX_ROOT="$cr" "$ce" audit "$tmp/ce.stamp" high build)"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.ok and .calls==2 and .at_expected==2' >/dev/null <<<"$out"; } \
+  && ok "codex-effort: audit passes when every call in this folder ran at the effort" || bad "codex-effort: audit passes when every call in this folder ran at the effort (rc=$rc $out)"
+ses c "$cr" ""
+out="$(CLAUDEX_ROOT="$cr" "$ce" audit "$tmp/ce.stamp" high build)"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '(.ok|not) and .calls==3 and .at_expected==2 and ([.sessions[]|select(.effort=="default")]|length)==1' >/dev/null <<<"$out"; } \
+  && ok "codex-effort: audit fails on a call at Codex's default effort" || bad "codex-effort: audit fails on a call at Codex's default effort (rc=$rc $out)"
+sed -i.bak 's/^model_reasoning_effort = "high"/model_reasoning_effort = "medium"/' "$cr/.codex/config.toml"
+out="$(CLAUDEX_ROOT="$cr" "$ce" audit "$tmp/ce.stamp" high build)"; rc=$?
+sed -i.bak 's/^model_reasoning_effort = "medium"/model_reasoning_effort = "high"/' "$cr/.codex/config.toml"; ses c "$cr" high
+CLAUDEX_ROOT="$cr" "$ce" audit "$tmp/ce.stamp" high build >/dev/null; rc2=$?
+{ [ "$rc" = 1 ] && jq -e '.project_config=="medium" and (.ok|not)' >/dev/null <<<"$out" && [ "$rc2" = 0 ]; } \
+  && ok "codex-effort: audit fails when the project file doesn't hold the effort, even if every call matches" || bad "codex-effort: audit fails when the project file doesn't hold the effort (rc=$rc rc2=$rc2 $out)"
+touch "$tmp/ce2.stamp"; out="$(CLAUDEX_ROOT="$cr" "$ce" audit "$tmp/ce2.stamp" high fix)"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.calls==0 and (.ok|not)' >/dev/null <<<"$out"; } && ok "codex-effort: audit fails when no call is found" || bad "codex-effort: audit fails when no call is found (rc=$rc)"
+CLAUDEX_ROOT="$cr" "$ce" record F9 '{"label":"build","expected":"high","calls":2,"at_expected":2,"ok":true,"sessions":[]}' >/dev/null
+e1="$(jq -c .codex_effort "$cr/state/F9.json")"
+CLAUDEX_ROOT="$cr" "$ce" record F9 '{"label":"fix","expected":"high","calls":1,"at_expected":0,"ok":false,"sessions":[]}' >/dev/null
+CLAUDEX_ROOT="$cr" "$ce" record F9 '{"label":"build","expected":"high","calls":1,"at_expected":1,"ok":true,"sessions":[]}' >/dev/null
+{ jq -e '.ok and (.runs|length)==1' >/dev/null <<<"$e1" && jq -e '.codex_effort.ok==false and (.codex_effort.runs|length)==3 and (.codex_effort.runs[0]|has("sessions")|not)' "$cr/state/F9.json" >/dev/null; } \
+  && ok "codex-effort: record keeps every run and a failed run stays failed" || bad "codex-effort: record keeps every run and a failed run stays failed"
+unset CODEX_HOME
+grep -q "codex-effort.sh set {{BUILD_EFFORT}}" "$H/archon/templates/build.yaml" && grep -q "codex-effort.sh set {{BUILD_EFFORT}}" "$H/archon/templates/ship.yaml" \
+  && [ -z "$(awk '/^  - id:/{id=$3} /^    loop:/{l=1} /^  - id:/{l=0} l && /^    effort:/{print id}' "$H"/archon/templates/*.yaml)" ] \
+  && ok "templates: loop nodes get effort from codex-effort.sh, not an ignored effort key" || bad "templates: loop nodes get effort from codex-effort.sh, not an ignored effort key"
 
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

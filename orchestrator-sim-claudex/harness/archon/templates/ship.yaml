@@ -20,12 +20,18 @@ nodes:
       elif [ "$h" = true ]; then echo "HARDEN: no post-build commit in state, or it is not in this branch's history. Run claudex-build-{{TIER}} first." >&2; exit 1
       else fb=$(git rev-parse HEAD) || exit 1; fi
       printf '%s\n' "$fb" > "$ARTIFACTS_DIR/fixbase.sha" || exit 1
+      # HARDEN: every build call must have run at the build effort (codex-effort.sh audit, recorded by the build).
+      if [ "$h" = true ] && [ "$(jq -r '.codex_effort.ok // false' "state/$(jq -r .feature <<<"$out").json" 2>/dev/null)" != true ]; then
+        echo "HARDEN: the build's Codex effort audit is missing or failed (state .codex_effort). Re-run claudex-build-{{TIER}}." >&2; exit 1
+      fi
       printf '%s\n' "$out"
 
   - id: checks
     depends_on: [brief]
     bash: |
       out="$ARTIFACTS_DIR/checks/round-0"; mkdir -p "$out"
+      # Archon ignores `effort` on loop nodes: put the tier's effort in .codex/config.toml for fix.
+      harness/scripts/codex-effort.sh set {{BUILD_EFFORT}} "$ARTIFACTS_DIR/codex-effort.stamp" >/dev/null || exit 1
       CLAUDEX_AGENT=1 harness/scripts/checks.sh "$out" > "$out.txt" 2>&1
       rm -rf "$ARTIFACTS_DIR/checks/latest"; cp -r "$out" "$ARTIFACTS_DIR/checks/latest"
       cat "$out/checks.json"
@@ -77,6 +83,15 @@ nodes:
         $brief.output.harden_build
     model: {{BUILD_MODEL}}
 
+  - id: fix-effort
+    depends_on: [fix]
+    bash: |
+      # What every fix-round call ran at. HARDEN: a call at another effort stops the ship here.
+      f=$brief.output.feature; h=$brief.output.harden
+      a=$(harness/scripts/codex-effort.sh audit "$ARTIFACTS_DIR/codex-effort.stamp" {{BUILD_EFFORT}} fix); ok=$?
+      harness/scripts/codex-effort.sh record "$f" "$a" || exit 1
+      if [ "$h" = true ] && [ "$ok" != 0 ]; then echo "HARDEN: a fix-round Codex call did not run at {{BUILD_EFFORT}}" >&2; exit 1; fi
+
   - id: checks-final
     depends_on: [checks, fix]
     trigger_rule: none_failed_min_one_success
@@ -88,7 +103,8 @@ nodes:
     cancel: "BLOCKED: checks still failing after {{FIX_ROUNDS}} fix rounds."
 
   - id: review-pack
-    depends_on: [checks-final]
+    depends_on: [checks-final, fix-effort]
+    trigger_rule: none_failed_min_one_success
     when: "$checks-final.output.ok == true"
     bash: |
       git fetch -q origin "$(harness/scripts/cfg.sh .base_branch)" || true

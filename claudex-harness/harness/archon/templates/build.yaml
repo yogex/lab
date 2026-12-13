@@ -24,6 +24,8 @@ nodes:
       set -e
       f=$brief.output.feature; d=$(harness/scripts/spec.sh get "$f")
       mkdir -p "$d/gaps"
+      # Archon ignores `effort` on loop nodes: put the tier's effort in .codex/config.toml for implement.
+      harness/scripts/codex-effort.sh set {{BUILD_EFFORT}} "$ARTIFACTS_DIR/codex-effort.stamp" >/dev/null
       # Installs need the network, which Codex's sandbox doesn't have: do them here.
       CLAUDEX_AGENT=1 harness/scripts/checks.sh "$ARTIFACTS_DIR/setup-checks" > "$ARTIFACTS_DIR/setup-checks.txt" 2>&1 || true
       un=$(harness/scripts/gaps.sh unsettled "$d" | grep -c . || true)
@@ -62,6 +64,17 @@ nodes:
         answer closes it, "big" if scope or behaviour is unclear). Then stop and reply "GAP".
         Previous iteration: $LOOP_PREV_OUTPUT
     model: {{BUILD_MODEL}}
+
+  - id: effort-audit
+    depends_on: [implement, setup]
+    trigger_rule: all_done
+    when: "$setup.output.unsettled_gaps == 0"
+    bash: |
+      # What every implement call actually ran at, from Codex's session logs. Recorded in the state
+      # file; a HARDEN ship refuses a failed audit (claudex-ship's brief node).
+      f=$brief.output.feature
+      a=$(harness/scripts/codex-effort.sh audit "$ARTIFACTS_DIR/codex-effort.stamp" {{BUILD_EFFORT}} build)
+      harness/scripts/codex-effort.sh record "$f" "$a"
 
   - id: gap-detect
     depends_on: [implement, setup]
@@ -130,11 +143,13 @@ nodes:
       echo "$out"
 
   - id: checkpoint
-    depends_on: [gap-detect, gap-settle]
+    depends_on: [gap-detect, gap-settle, effort-audit]
     trigger_rule: all_done
     bash: |
       f=$brief.output.feature; open=$gap-detect.output.open_tasks; gap=$gap-detect.output.gap
-      if [ "$gap" = true ]; then st=gap; nx="settled: re-run claudex-build-{{TIER}} or wait for owner"
+      h=$brief.output.harden; eff=$(jq -r '.codex_effort.ok // "none"' "state/$f.json" 2>/dev/null)
+      if [ "$h" = true ] && [ "$eff" = false ]; then st=effort-failed; nx="re-run claudex-build-{{TIER}}: a Codex build call did not run at {{BUILD_EFFORT}} (state .codex_effort)"
+      elif [ "$gap" = true ]; then st=gap; nx="settled: re-run claudex-build-{{TIER}} or wait for owner"
       elif [ "$open" = 0 ]; then st=built; nx="run claudex-ship-{{TIER}}"
       else st=incomplete; nx="re-run claudex-build-{{TIER}} ($open tasks open)"; fi
       harness/scripts/checkpoint.sh "$f" "$st" "$nx"
