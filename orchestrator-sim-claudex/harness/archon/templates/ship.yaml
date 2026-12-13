@@ -407,7 +407,7 @@ nodes:
       # A draft waits for an owner label (owner:accept / owner:rework). A re-ship that is no
       # longer a draft clears the waiting label.
       if [ "$ho" = draft ]; then harness/scripts/forge.sh pr-label "$br" add needs-owner >/dev/null || true
-      elif gh auth status >/dev/null 2>&1; then harness/scripts/forge.sh pr-label "$br" remove needs-owner >/dev/null 2>&1 || true; fi
+      elif harness/scripts/forge.sh available; then harness/scripts/forge.sh pr-label "$br" remove needs-owner >/dev/null 2>&1 || true; fi
 
   - id: pr-gate
     depends_on: [pr]

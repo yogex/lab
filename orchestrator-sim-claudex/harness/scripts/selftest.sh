@@ -78,26 +78,50 @@ out="$(brief 'FEATURE F5 ISSUE #1 TIER high\nx\n')"; rc=$?
 ( cd "$CLAUDEX_ROOT" && "$H/scripts/checkpoint.sh" F5 built next ) >/dev/null 2>&1
 [ $? = 1 ] && grep -q 'not json' "$CLAUDEX_ROOT/state/F5.json" && ok "checkpoint refuses a corrupt state file" || bad "checkpoint refuses a corrupt state file"
 
-# Fake gh: logged in; "pr view" prints the labels in $FAKE_LABELS; records merges.
+# Fake gh: a small stand-in for GitHub's REST API through `gh api` (the scripts use REST only), plus
+# `gh pr ready` (the one GraphQL call). It applies --jq with real jq and logs writes to $FAKE_LOG.
+# FAKE_AUTH=1: the repo can't be read (offline mode). FAKE_PR: the branch's open PR. FAKE_LABELS: labels.
+# FAKE_EVENTS: label events, as JSON or as "<label>\t<actor>" lines. FAKE_MERGED: the PR as REST returns it.
 mkdir -p "$tmp/bin"; cat > "$tmp/bin/gh" <<'EOF'
 #!/usr/bin/env bash
-case "$1 $2" in
-  "auth status") exit "${FAKE_AUTH:-0}" ;;
-  "pr view") [ -n "${FAKE_VIEW_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }
-    case "$*" in *mergedAt*) [ -n "${FAKE_MERGED:-}" ] || exit 1; echo "$FAKE_MERGED" ;; *isDraft*) [ -n "${FAKE_PR:-}" ] || exit 1; echo "$FAKE_PR ${FAKE_ISDRAFT:-false}" ;;
-      *"json number"*) echo "${FAKE_PR:-12}" ;; *"json comments"*) printf '%b' "${FAKE_COMMENTS:-}" ;;
-      *"json url"*) echo "https://github.com/o/r/pull/12" ;; *) printf '%s\n' ${FAKE_LABELS:-} ;; esac ;;
-  "api user") echo "${FAKE_ME:-claudex-bot}" ;;
-  "api "*) [ -n "${FAKE_API_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }
-    # Guard tests set FAKE_ISSUE and read JSON; owner-decision tests read FAKE_EVENTS lines.
-    case "$2" in *'pulls?'*) echo "${FAKE_PULLS:-[]}" ;; */pulls/77) echo "${FAKE_TF:-{\}}" ;;
-      *) if [ -n "${FAKE_ISSUE:-}" ]; then case "$2" in *events*page=1) echo "${FAKE_EVENTS:-[]}" ;; *events*) echo '[]' ;; *) echo "${FAKE_ISSUE}" ;; esac; else printf '%b' "${FAKE_EVENTS:-}"; fi ;; esac ;;
-  "pr comment") echo "comment $*" >> "$FAKE_LOG" ;;
-  "pr edit") echo "edit $*" >> "$FAKE_LOG" ;;
-  "pr ready") echo "ready $*" >> "$FAKE_LOG" ;;
-  "pr merge") echo "merged $3" >> "$FAKE_LOG" ;;
-  "label create") echo "label $3" >> "$FAKE_LOG" ;;
-  "pr create") echo "${GH_TOKEN:+token=$GH_TOKEN }create $*" >> "$FAKE_LOG"; echo "https://github.com/o/r/pull/88" ;;
+log() { echo "$*" >> "$FAKE_LOG"; }
+if [ "$1 $2" = "pr ready" ]; then log "ready $*"; exit 0; fi
+[ "$1" = api ] || { echo "fake gh: only 'gh api' and 'gh pr ready', got: $*" >&2; exit 64; }
+shift; ep=""; m=""; q=""; fields=()
+while [ $# -gt 0 ]; do case "$1" in
+  -X|--method) m="$2"; shift 2 ;; -q|--jq) q="$2"; shift 2 ;; -f|-F|--field|--raw-field) fields+=("$2"); shift 2 ;;
+  -H|--header) shift 2 ;; --paginate|--silent) shift ;; *) ep="$1"; shift ;; esac; done
+[ -n "$m" ] || { [ "${#fields[@]}" -gt 0 ] && m=POST || m=GET; }
+field() { local f v; for f in "${fields[@]}"; do [ "${f%%=*}" = "$1" ] || continue; v="${f#*=}"
+  [ "${v:0:1}" = @ ] && v="$(cat "${v:1}")"; printf '%s\n' "$v"; done; }
+out() { if [ -n "$q" ]; then jq -r "$q" <<<"$1"; else printf '%s\n' "$1"; fi; }
+[ -n "${FAKE_API_FAIL:-}" ] && [ "$ep" != 'repos/{owner}/{repo}' ] && { echo "HTTP 502" >&2; exit 1; }
+n="$(cut -d/ -f5 <<<"${ep%%\?*}")"; page=1; [[ "$ep" == *page=* ]] && page="${ep##*page=}"; page="${page%%&*}"
+case "$m $ep" in
+  'GET repos/{owner}/{repo}') [ "${FAKE_AUTH:-0}" = 0 ] || { echo "HTTP 401" >&2; exit 1; }; out '{"full_name":"o/r"}' ;;
+  "GET user") out "{\"login\":\"${FAKE_ME:-claudex-bot}\"}" ;;
+  "GET repos/o/r/pulls?state=open&head="*) if [ -n "${FAKE_PR:-}" ]; then out "[{\"number\":$FAKE_PR,\"draft\":${FAKE_ISDRAFT:-false}}]"; else out '[]'; fi ;;
+  "GET repos/o/r/pulls?state=all&head="*) out "[{\"number\":${FAKE_PR:-12}}]" ;;
+  "GET repos/o/r/pulls?"*) out "${FAKE_PULLS:-[]}" ;;
+  "GET repos/o/r/pulls/77") out "${FAKE_TF:-{\}}" ;;
+  "GET repos/o/r/pulls/"*) if [ -n "${FAKE_MERGED:-}" ]; then out "$FAKE_MERGED"; elif [ -n "${FAKE_ISSUE:-}" ]; then out "$FAKE_ISSUE"
+    else out "{\"number\":$n,\"merged\":false,\"base\":{\"ref\":\"main\"},\"head\":{\"sha\":\"h0\"}}"; fi ;;
+  "GET repos/o/r/issues/"*/labels*) [ -n "${FAKE_VIEW_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }
+    out "$(printf '%s\n' ${FAKE_LABELS:-} | jq -R 'select(. != "") | {name:.}' | jq -sc .)" ;;
+  "GET repos/o/r/issues/"*/events*) [ "$page" = 1 ] || { out '[]'; exit 0; }; e="${FAKE_EVENTS:-[]}"
+    case "$e" in \[*) out "$e" ;; *) out "$(printf '%b' "$e" | jq -R 'select(. != "") | split("\t") | {event:"labeled",label:{name:.[0]},actor:{login:.[1]}}' | jq -sc .)" ;; esac ;;
+  "GET repos/o/r/issues/"*/comments*) [ "$page" = 1 ] || { out '[]'; exit 0; }
+    out "$(printf '%b' "${FAKE_COMMENTS:-}" | jq -R 'select(. != "") | {body:.}' | jq -sc .)" ;;
+  "POST repos/o/r/labels") log "label $(field name)"; out '{}' ;;
+  "POST repos/o/r/issues/"*/labels) log "label-add $n $(field 'labels[]' | tr '\n' ' ')"; out '[]' ;;
+  "DELETE repos/o/r/issues/"*/labels/*) log "label-remove $n ${ep##*/}" ;;
+  "POST repos/o/r/issues/"*/comments) log "comment $n"; field body >> "$FAKE_LOG"; out '{}' ;;
+  "POST repos/o/r/issues") log "issue $(field title) labels=$(field 'labels[]' | tr '\n' ' ')"; out '{"number":90,"html_url":"https://github.com/o/r/issues/90"}' ;;
+  "POST repos/o/r/pulls") log "${GH_TOKEN:+token=$GH_TOKEN }create head=$(field head) base=$(field base) title=$(field title) draft=$(field draft)"
+    out '{"number":88,"html_url":"https://github.com/o/r/pull/88"}' ;;
+  "PATCH repos/o/r/pulls/"*) log "edit $n"; out '{}' ;;
+  "PUT repos/o/r/pulls/"*/merge) log "merged $n $(field sha)"; out '{"merged":true,"message":"merged"}' ;;
+  *) echo "fake gh: unhandled $m $ep" >&2; exit 64 ;;
 esac
 EOF
 unset GH_TOKEN GITHUB_TOKEN CLAUDEX_BOT_TOKEN CLAUDEX_AGENT CLAUDEX_AGENT_LOGIN; export GITHUB_REPOSITORY=o/r
@@ -111,14 +135,14 @@ FAKE_VIEW_FAIL=1 "$H/scripts/forge.sh" merge 6 2>/dev/null; rc=$?
 FAKE_LABELS="other" "$H/scripts/forge.sh" merge 8 >/dev/null 2>&1; rc=$?
 { [ "$rc" = 0 ] && grep -q "merged 8" "$FAKE_LOG"; } && ok "merge allows other PRs" || bad "merge allows other PRs (rc=$rc)"
 "$H/scripts/forge.sh" pr-create b base "t" /dev/null harden >/dev/null 2>&1
-{ grep -q "label harden" "$FAKE_LOG" && grep -q "create.*--label harden" "$FAKE_LOG"; } && ok "pr-create adds the harden label" || bad "pr-create adds the harden label"
+{ grep -q "^label harden$" "$FAKE_LOG" && grep -q "^label-add 88 bengine harden" "$FAKE_LOG"; } && ok "pr-create adds the harden label" || bad "pr-create adds the harden label"
 : > "$FAKE_LOG"; "$H/scripts/forge.sh" pr-create b base "t" /dev/null harden draft >/dev/null 2>&1
-grep -q "create.*--draft" "$FAKE_LOG" && ok "pr-create opens a draft" || bad "pr-create opens a draft"
+grep -q "create .*draft=true" "$FAKE_LOG" && ok "pr-create opens a draft" || bad "pr-create opens a draft"
 : > "$FAKE_LOG"; FAKE_PR=12 "$H/scripts/forge.sh" pr-create b base "t" /dev/null harden draft >/dev/null 2>&1
-{ ! grep -q "^create" "$FAKE_LOG" && grep -q "edit pr edit 12" "$FAKE_LOG" && grep -q "ready pr ready 12 --undo" "$FAKE_LOG"; } \
+{ ! grep -q "^create" "$FAKE_LOG" && grep -q "^edit 12$" "$FAKE_LOG" && grep -q "^label-add 12 bengine harden" "$FAKE_LOG" && grep -q "ready pr ready 12 --undo" "$FAKE_LOG"; } \
   && ok "re-ship updates the open PR and makes it a draft" || bad "re-ship updates the open PR and makes it a draft ($(tr '\n' ';' < "$FAKE_LOG"))"
 : > "$FAKE_LOG"; FAKE_PR=12 FAKE_ISDRAFT=true "$H/scripts/forge.sh" pr-create b base "t" /dev/null harden >/dev/null 2>&1
-{ grep -q "edit pr edit 12" "$FAKE_LOG" && grep -q "ready pr ready 12$" "$FAKE_LOG"; } && ok "approved re-ship marks the draft ready" || bad "approved re-ship marks the draft ready ($(tr '\n' ';' < "$FAKE_LOG"))"
+{ grep -q "^edit 12$" "$FAKE_LOG" && grep -q "ready pr ready 12$" "$FAKE_LOG"; } && ok "approved re-ship marks the draft ready" || bad "approved re-ship marks the draft ready ($(tr '\n' ';' < "$FAKE_LOG"))"
 out="$(FAKE_AUTH=1 "$H/scripts/forge.sh" merge 9)"; rc=$?; f="$(jq -r .request <<<"$out" 2>/dev/null)"
 { [ "$rc" = 3 ] && jq -e '.note|test("harden")' "$f" >/dev/null 2>&1; } && ok "offline merge request carries the harden note" || bad "offline merge request carries the harden note (rc=$rc)"
 
@@ -154,7 +178,7 @@ jq -e '.decision=="none" and (.ignored[0]|test("some-bot"))' >/dev/null 2>&1 <<<
 [ "$(FAKE_LABELS="owner:accept owner:rework" FAKE_EVENTS='owner:accept\tfixture-owner\nowner:rework\tfixture-owner\n' d)" = rework ] && ok "decision: both means rework" || bad "decision: both means rework"
 FAKE_LABELS="owner:accept" FAKE_API_FAIL=1 "$H/scripts/forge.sh" owner-decision b >/dev/null 2>&1; [ $? = 4 ] && ok "decision: unreadable events fail closed" || bad "decision: unreadable events fail closed"
 : > "$FAKE_LOG"; "$H/scripts/forge.sh" pr-label b add needs-owner >/dev/null 2>&1
-grep -q "edit pr edit b --add-label needs-owner" "$FAKE_LOG" && ok "pr-label adds a label" || bad "pr-label adds a label ($(tr '\n' ';' < "$FAKE_LOG"))"
+grep -q "^label-add 12 needs-owner" "$FAKE_LOG" && ok "pr-label adds a label" || bad "pr-label adds a label ($(tr '\n' ';' < "$FAKE_LOG"))"
 
 # nudge.sh never fails the run. Fake curl prints the status in $FAKE_CURL and logs the call.
 cat > "$tmp/bin/curl" <<'EOF2'
@@ -163,7 +187,7 @@ echo "curl $*" >> "$FAKE_LOG"; [ "${FAKE_CURL:-200}" = down ] && exit 7; printf 
 EOF2
 chmod +x "$tmp/bin/curl"
 : > "$FAKE_LOG"; out="$("$H/scripts/nudge.sh" b "T1" m)"
-{ jq -e '.sent==true and .via=="github"' >/dev/null 2>&1 <<<"$out" && grep -q "comment pr comment b --body" "$FAKE_LOG" && grep -q "^@fixture-owner \*\*T1" "$FAKE_LOG"; } && ok "nudge: github comment mentions owner" || bad "nudge: github comment mentions owner ($out)"
+{ jq -e '.sent==true and .via=="github"' >/dev/null 2>&1 <<<"$out" && grep -q "^comment 12$" "$FAKE_LOG" && grep -q "^@fixture-owner \*\*T1" "$FAKE_LOG"; } && ok "nudge: github comment mentions owner" || bad "nudge: github comment mentions owner ($out)"
 : > "$FAKE_LOG"; out="$(FAKE_COMMENTS='x\n<!-- claudex-nudge: T1 -->\n' "$H/scripts/nudge.sh" b "T1" m)"
 { jq -e '.sent==false' >/dev/null 2>&1 <<<"$out" && ! grep -q "pr comment" "$FAKE_LOG"; } && ok "nudge: same title sent once" || bad "nudge: same title sent once ($out)"
 out="$(FAKE_ME=fixture-owner "$H/scripts/nudge.sh" b "T2" m)"; jq -e '.reason|test("won.t notify")' >/dev/null 2>&1 <<<"$out" && ok "nudge: warns when gh is the owner" || bad "nudge: warns when gh is the owner ($out)"
@@ -177,7 +201,7 @@ out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC=tp FAKE_CURL=down "$H/scripts/nudge
 git -C "$CLAUDEX_ROOT" branch -q simulation/claudex-f8 2>/dev/null
 jq -n '{feature:"F8",state:"pr-draft",branch:"simulation/claudex-f8"}' > "$CLAUDEX_ROOT/state/F8.json"
 : > "$FAKE_LOG"; ( cd "$CLAUDEX_ROOT" && FAKE_LABELS="needs-owner" "$H/scripts/feature.sh" start F10 simulation/claudex-f8 ) >/dev/null 2>&1; rc=$?
-{ [ "$rc" = 5 ] && grep -q "pr comment simulation/claudex-f8 .*F10 blocked by F8" "$FAKE_LOG" && ! ls -d "$tmp"/.claudex-wt/*/F10 >/dev/null 2>&1; } && ok "feature: draft dependency blocks and nudges" || bad "feature: draft dependency blocks and nudges (rc=$rc)"
+{ [ "$rc" = 5 ] && grep -q "^comment 12$" "$FAKE_LOG" && grep -q "F10 blocked by F8" "$FAKE_LOG" && ! ls -d "$tmp"/.claudex-wt/*/F10 >/dev/null 2>&1; } && ok "feature: draft dependency blocks and nudges" || bad "feature: draft dependency blocks and nudges (rc=$rc)"
 ( cd "$CLAUDEX_ROOT" && FAKE_LABELS="owner:accept" FAKE_EVENTS='owner:accept\tfixture-owner\n' "$H/scripts/feature.sh" start F10 simulation/claudex-f8 ) >/dev/null 2>&1; rc=$?
 { [ "$rc" = 0 ] && ls -d "$tmp"/.claudex-wt/*/F10 >/dev/null 2>&1; } && ok "feature: owner accept unblocks" || bad "feature: owner accept unblocks (rc=$rc)"
 jq -n '{feature:"F8",state:"merged",branch:"simulation/claudex-f8"}' > "$CLAUDEX_ROOT/state/F8.json"
@@ -361,22 +385,22 @@ out="$(tf check)"; rc=$?; { [ "$rc" = 1 ] && grep -q "proj/src/x" <<<"$out"; } &
 rm "$t/proj/src/x"; out="$(tf check)"; [ $? = 0 ] && ok "tests-first: check passes test files only" || bad "tests-first: check passes test files only ($out)"
 out="$(tf gate F7)"; rc=$?; { [ "$rc" = 1 ] && grep -q "no tests-first PR recorded" <<<"$out"; } && ok "tests-first: gate refuses before the PR exists" || bad "tests-first: gate refuses before the PR exists (rc=$rc $out)"
 : > "$FAKE_LOG"; out="$(tf open F7)"; rc=$?
-{ [ "$rc" = 0 ] && grep -q "create.*--base feat-f7.*--label tests-first" "$FAKE_LOG" && git -C "$o" rev-parse -q --verify feat-f7-tests >/dev/null \
+{ [ "$rc" = 0 ] && grep -q "create head=feat-f7-tests base=feat-f7 " "$FAKE_LOG" && grep -q "^label-add 88 bengine tests-first" "$FAKE_LOG" && git -C "$o" rev-parse -q --verify feat-f7-tests >/dev/null \
   && [ "$(git -C "$t" rev-parse --abbrev-ref HEAD)" = feat-f7 ] && [ ! -e "$t/proj/tests/acceptance/f7.spec" ] \
   && jq -e '.tests_first.pr=="88" and .tests_first.base=="feat-f7"' "$t/proj/state/F7.json" >/dev/null; } \
   && ok "tests-first: open pushes the tests branch and opens a PR into the feature branch" || bad "tests-first: open pushes the tests branch and opens a PR into the feature branch (rc=$rc $out; $(cat "$FAKE_LOG"))"
 out="$(tf gate F7)"; rc=$?; { [ "$rc" = 1 ] && grep -q "not merged" <<<"$out"; } && ok "tests-first: gate refuses an unmerged PR" || bad "tests-first: gate refuses an unmerged PR (rc=$rc $out)"
 tsha="$(git -C "$o" rev-parse feat-f7-tests)"
-out="$(FAKE_MERGED="{\"mergedAt\":\"x\",\"mergeCommit\":{\"oid\":\"$tsha\"},\"mergedBy\":{\"login\":\"fixture-owner\"},\"baseRefName\":\"feat-f7\"}" tf gate F7)"; rc=$?
+out="$(FAKE_MERGED="{\"merged\":true,\"merge_commit_sha\":\"$tsha\",\"merged_by\":{\"login\":\"fixture-owner\"},\"base\":{\"ref\":\"feat-f7\"},\"head\":{\"sha\":\"x\"}}" tf gate F7)"; rc=$?
 { [ "$rc" = 1 ] && grep -q "is not in feat-f7" <<<"$out"; } && ok "tests-first: gate refuses when the merge isn't in the branch" || bad "tests-first: gate refuses when the merge isn't in the branch (rc=$rc $out)"
 ( cd "$tmp" && git clone -q "$o" own && cd own && git config user.email o@o && git config user.name o && git checkout -q feat-f7 \
   && git merge -q --no-ff -m "Merge tests-first" origin/feat-f7-tests && git push -q origin feat-f7 ) >/dev/null 2>&1
-msha="$(git -C "$o" rev-parse feat-f7)"; M="{\"mergedAt\":\"x\",\"mergeCommit\":{\"oid\":\"$msha\"},\"mergedBy\":{\"login\":\"%s\"},\"baseRefName\":\"feat-f7\"}"
+msha="$(git -C "$o" rev-parse feat-f7)"; M="{\"merged\":true,\"merge_commit_sha\":\"$msha\",\"merged_by\":{\"login\":\"%s\"},\"base\":{\"ref\":\"feat-f7\"},\"head\":{\"sha\":\"x\"}}"
 out="$(CLAUDEX_AGENT_LOGIN=botty FAKE_MERGED="$(printf "$M" botty)" tf gate F7)"; rc=$?
 { [ "$rc" = 1 ] && grep -q "merged by 'botty'" <<<"$out"; } && ok "tests-first: gate refuses a PR the agent merged" || bad "tests-first: gate refuses a PR the agent merged (rc=$rc $out)"
 out="$(FAKE_MERGED="$(printf "$M" alice)" tf gate F7)"; rc=$?
 { [ "$rc" = 1 ] && grep -q "merged by 'alice', who is not the owner" <<<"$out"; } && ok "tests-first: gate refuses a merge by another collaborator" || bad "tests-first: gate refuses a merge by another collaborator (rc=$rc $out)"
-out="$(FAKE_MERGED="$(printf "$M" fixture-owner | sed 's/"baseRefName":"feat-f7"/"baseRefName":"main"/')" tf gate F7)"; rc=$?
+out="$(FAKE_MERGED="$(printf "$M" fixture-owner | sed 's/"base":{"ref":"feat-f7"}/"base":{"ref":"main"}/')" tf gate F7)"; rc=$?
 { [ "$rc" = 1 ] && grep -q "merged into 'main', not the feature branch 'feat-f7'" <<<"$out"; } && ok "tests-first: gate refuses a merge into another base" || bad "tests-first: gate refuses a merge into another base (rc=$rc $out)"
 out="$(FAKE_MERGED="$(printf "$M" fixture-owner)" tf gate F7)"; rc=$?
 { [ "$rc" = 0 ] && [ -e "$t/proj/tests/acceptance/f7.spec" ] && jq -e --arg s "$msha" '.tests_first.merge_sha==$s' "$t/proj/state/F7.json" >/dev/null; } \
@@ -386,7 +410,7 @@ echo '{"feature":"F8"}' > "$t/proj/state/F8.json"; out="$(tf gate F8)"; rc=$?
 
 # Forge identity (W1.4, V4): agent label on every PR; bot token used when configured.
 : > "$FAKE_LOG"; "$H/scripts/forge.sh" pr-create b base "t" /dev/null >/dev/null 2>&1
-grep -q "create.*--label bengine" "$FAKE_LOG" && ok "forge: pr-create adds the agent label" || bad "forge: pr-create adds the agent label ($(tr '\n' ';' < "$FAKE_LOG"))"
+grep -q "^label-add 88 bengine" "$FAKE_LOG" && ok "forge: pr-create adds the agent label" || bad "forge: pr-create adds the agent label ($(tr '\n' ';' < "$FAKE_LOG"))"
 : > "$FAKE_LOG"; CLAUDEX_BOT_TOKEN=bot-xyz "$H/scripts/forge.sh" pr-create b base "t" /dev/null >/dev/null 2>&1
 grep -q "token=bot-xyz create" "$FAKE_LOG" && ok "forge: bot token used when configured" || bad "forge: bot token used when configured ($(tr '\n' ';' < "$FAKE_LOG"))"
 : > "$FAKE_LOG"; FAKE_LABELS="harden" "$H/scripts/forge.sh" merge 7 2>/dev/null; rc=$?
@@ -545,11 +569,17 @@ out="$(cpk F3 reviewed push)"; rc=$?
 { [ "$rc" = 0 ] && [ "$(git -C "$tmp/cp" show HEAD:app/state/F3.json | jq -r .state)" = reviewed ]; } && ok "checkpoint: a new state is in HEAD" || bad "checkpoint: a new state is in HEAD (rc=$rc $out)"
 
 # forge.sh pr-merged: merged only for the expected head and base.
-MG='{"mergedAt":"x","mergeCommit":{"oid":"m1"},"mergedBy":{"login":"fixture-owner"},"baseRefName":"main","headRefOid":"h1"}'
+MG='{"merged":true,"merge_commit_sha":"m1","merged_by":{"login":"fixture-owner"},"base":{"ref":"main"},"head":{"sha":"h1"}}'
 FAKE_MERGED="$MG" "$H/scripts/forge.sh" pr-merged b h1 main >/dev/null && ok "forge: pr-merged confirms the expected head and base" || bad "forge: pr-merged confirms the expected head and base"
 out="$(FAKE_MERGED="$MG" "$H/scripts/forge.sh" pr-merged b h2 main)"; rc=$?
 { [ "$rc" = 1 ] && jq -e '.merged and (.ok|not)' >/dev/null <<<"$out"; } && ok "forge: pr-merged refuses a different merged head" || bad "forge: pr-merged refuses a different merged head (rc=$rc $out)"
 FAKE_MERGED="$MG" "$H/scripts/forge.sh" pr-merged b h1 dev >/dev/null; [ $? = 1 ] && ok "forge: pr-merged refuses another base" || bad "forge: pr-merged refuses another base"
+"$H/scripts/forge.sh" available && ok "forge: available when the repo can be read" || bad "forge: available when the repo can be read"
+FAKE_AUTH=1 "$H/scripts/forge.sh" available; [ $? = 1 ] && ok "forge: not available offline" || bad "forge: not available offline"
+# REST only: GraphQL is refused in some environments. `gh pr ready` (draft toggle, no REST endpoint) is the one exception.
+g="$(grep -nE '(^|[^-[:alnum:]_])gh (pr|issue|label|repo|auth|release|run)( |$)' "$H"/scripts/*.sh "$H"/archon/templates/*.yaml "$H"/templates/*.yml \
+  | grep -v '/selftest.sh:' | grep -vE 'gh pr ready "\$n"' | grep -vE ':[0-9]+:\s*#' || true)"
+[ -z "$g" ] && ok "forge: scripts and templates call GitHub through REST only" || bad "forge: scripts and templates call GitHub through REST only ($g)"
 grep -q 'forge.sh pr-merged "$br" "$sha" "$base"' "$H/archon/templates/ship.yaml" && ok "ship: merged is recorded only after pr-merged confirms it" || bad "ship: merged is recorded only after pr-merged confirms it"
 
 # gaps.sh show: the rating node gets a validated question.
