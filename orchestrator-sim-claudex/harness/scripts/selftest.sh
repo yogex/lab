@@ -570,6 +570,53 @@ rm "$ep/art/mutation.json" "$ep/art/probe-results.json" "$ep/root/specs/001-f9/t
   && ok "evidence pack: a missing source is said so, not dropped" || bad "evidence pack: a missing source is said so ($out)"
 grep -q "evidence-pack.sh" "$H/archon/templates/ship.yaml" && ok "templates: ship builds the HARDEN PR body with evidence-pack.sh" || bad "templates: ship builds the HARDEN PR body with evidence-pack.sh"
 
+# risk.sh (W9): OWASP arithmetic and the HARDEN decision rule. Models score factors; the script decides.
+rk="$tmp/rk"; mkdir -p "$rk"
+rater() { # file, 16 scores in factor order (8 likelihood, 4 technical, 4 business); DC=csv sets data_classes
+  local f="$1"; shift
+  jq -nc --arg v "$*" --arg dc "${DC:-}" '["skill","motive","opportunity","size","discovery","exploit","awareness","detection","confidentiality","integrity","availability","accountability","financial","reputation","noncompliance","privacy"] as $k
+    | ($v|split(" ")|map(tonumber)) as $s | {factors: ([range(0;16)|{key:$k[.],value:{score:$s[.],reason:"t"}}]|from_entries), data_classes: ($dc|split(",")|map(select(. != "")))}' > "$f"; }
+# shellcheck disable=SC2086
+uni() { local l="$1" i="$2" o=""; for _ in 1 2 3 4 5 6 7 8; do o="$o $l"; done; for _ in 1 2 3 4 5 6 7 8; do o="$o $i"; done; echo $o; }
+rk_rate() { CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/risk.sh" rate "$rk/a.json" "$rk/b.json" "$@"; }
+# shellcheck disable=SC2086
+rate2() { rater "$rk/a.json" $1; rater "$rk/b.json" ${2:-$1}; }
+rate2 "5 2 7 1 3 6 9 2  9 7 5 8  1 1 2 3"; out="$(rk_rate)"
+{ jq -e '.likelihood==4.375 and .likelihood_level=="MEDIUM" and .technical==7.25 and .business==1.75 and .impact==7.25 and .impact_level=="HIGH" and .severity=="High" and .harden and .tier=="high"' <<<"$out" >/dev/null; } \
+  && ok "risk: OWASP worked example (likelihood 4.375 MEDIUM; impact is the higher of technical 7.25 and business 1.75)" || bad "risk: OWASP worked example ($out)"
+exp='LOW LOW Note|LOW MEDIUM Low|LOW HIGH Medium|MEDIUM LOW Low|MEDIUM MEDIUM Medium|MEDIUM HIGH High|HIGH LOW Medium|HIGH MEDIUM High|HIGH HIGH Critical'; allok=1
+IFS='|' read -ra cells <<<"$exp"
+for c in "${cells[@]}"; do read -r il ll want <<<"$c"   # impact level, likelihood level, severity
+  v() { case "$1" in LOW) echo 1 ;; MEDIUM) echo 4 ;; HIGH) echo 8 ;; esac; }
+  rate2 "$(uni "$(v "$ll")" "$(v "$il")")"; got="$(rk_rate | jq -r .severity)"; [ "$got" = "$want" ] || { allok=0; echo "  severity: impact $il likelihood $ll gave $got, wanted $want"; }
+done
+[ "$allok" = 1 ] && ok "risk: all nine corners of the severity matrix" || bad "risk: all nine corners of the severity matrix"
+rater "$rk/a.json" "$(uni 2 2)"; rater "$rk/b.json" 2 2 8 2 2 2 2 2  2 2 2 2  2 2 2 2; out="$(rk_rate)"
+{ jq -e '[.factors[]|select(.factor=="opportunity")][0] | .a==2 and .b==8 and .used==8 and .differ' <<<"$out" >/dev/null && jq -e '.likelihood==2.75' <<<"$out" >/dev/null; } \
+  && ok "risk: the higher of the two raters' scores is used per factor" || bad "risk: the higher of the two raters' scores is used per factor ($out)"
+rate2 "$(uni 1 1)"; rater "$rk/a.json" 1 1 1 1 1 1 1 1  1 1 1 1  9 9 9 9; cp "$rk/a.json" "$rk/b.json"; out="$(rk_rate)"
+{ jq -e '.technical==1 and .business==9 and .impact==9 and .impact_level=="HIGH"' <<<"$out" >/dev/null; } && ok "risk: impact is the higher of technical and business" || bad "risk: impact is the higher of technical and business ($out)"
+rate2 "$(uni 1 8)"; out="$(rk_rate)"
+{ jq -e '.likelihood_level=="LOW" and .impact_level=="HIGH" and .severity=="Medium" and .harden and (.rule_fired|map(test("impact HIGH"))|any)' <<<"$out" >/dev/null; } && ok "risk: the impact floor fires on low likelihood" || bad "risk: the impact floor fires on low likelihood ($out)"
+rate2 "$(uni 8 4)"; out="$(rk_rate)"; { jq -e '.severity=="High" and .harden and (.rule_fired|map(test("severity High"))|any)' <<<"$out" >/dev/null; } && ok "risk: severity High turns HARDEN on" || bad "risk: severity High turns HARDEN on ($out)"
+rate2 "1 1 1 1 1 1 1 1  7 1 1 1  1 1 1 1"; out="$(rk_rate)"; { jq -e '.severity=="Note" and .harden and (.rule_fired|map(test("confidentiality 7 >= 7"))|any)' <<<"$out" >/dev/null; } && ok "risk: confidentiality 7 turns HARDEN on by itself" || bad "risk: confidentiality 7 turns HARDEN on by itself ($out)"
+rate2 "1 1 1 1 1 1 1 1  1 1 1 1  1 1 1 1"; out="$(rk_rate)"; { jq -e '.harden==false and .tier=="normal"' <<<"$out" >/dev/null; } && ok "risk: all low scores are normal" || bad "risk: all low scores are normal ($out)"
+rate2 "$(uni 1 1)"; DC=credential rater "$rk/a.json" "$(uni 1 1)"; cp "$rk/a.json" "$rk/b.json"; out="$(rk_rate)"; { jq -e '.harden and (.rule_fired|map(test("data class credential"))|any)' <<<"$out" >/dev/null; } && ok "risk: data class credential turns HARDEN on" || bad "risk: data class credential turns HARDEN on ($out)"
+DC=personal rater "$rk/a.json" "$(uni 1 1)"; cp "$rk/a.json" "$rk/b.json"; out="$(rk_rate)"; { jq -e '.harden==false and .data_classes==["personal"]' <<<"$out" >/dev/null; } && ok "risk: data class personal alone does not turn HARDEN on" || bad "risk: data class personal alone does not turn HARDEN on ($out)"
+rate2 "$(uni 8 2)"; out="$(rk_rate)"; { jq -e '.severity=="Medium" and .tier=="high" and .harden==false' <<<"$out" >/dev/null; } && ok "risk: severity Medium is TIER high without HARDEN" || bad "risk: severity Medium is TIER high without HARDEN ($out)"
+rate2 "$(uni 1 1)"; echo '{"harden":true,"tier":"high"}' > "$rk/prior.json"; out="$(rk_rate --prior "$rk/prior.json")"
+{ jq -e '.harden and .tier=="high" and .held_by_prior and (.raised|not)' <<<"$out" >/dev/null; } && ok "risk: a lower re-rating cannot turn HARDEN off" || bad "risk: a lower re-rating cannot turn HARDEN off ($out)"
+echo '{"harden":false,"tier":"normal"}' > "$rk/prior.json"; rate2 "$(uni 8 4)"; out="$(rk_rate --prior "$rk/prior.json")"; { jq -e '.harden and .raised' <<<"$out" >/dev/null; } && ok "risk: a higher re-rating raises the outcome" || bad "risk: a higher re-rating raises the outcome ($out)"
+echo '{"harden":false,"tier":"high"}' > "$rk/prior.json"; rate2 "$(uni 1 1)"; out="$(rk_rate --prior "$rk/prior.json")"; { jq -e '.tier=="high" and .harden==false and .held_by_prior' <<<"$out" >/dev/null; } && ok "risk: a lower re-rating cannot lower TIER high" || bad "risk: a lower re-rating cannot lower TIER high ($out)"
+rate2 "$(uni 1 1)"; out="$(rk_rate --keywords password,login)"; { jq -e '.harden==false and (.disagreement|test("password, login"))' <<<"$out" >/dev/null; } && ok "risk: keywords with a non-HARDEN rating record a disagreement" || bad "risk: keywords with a non-HARDEN rating record a disagreement ($out)"
+rate2 "$(uni 8 4)"; out="$(rk_rate --keywords password)"; { jq -e '.harden and (has("disagreement")|not)' <<<"$out" >/dev/null; } && ok "risk: keywords with a HARDEN rating record no disagreement" || bad "risk: keywords with a HARDEN rating record no disagreement ($out)"
+rate2 "$(uni 1 1)"; out="$(rk_rate --out "$rk/risk.json")"; cmp -s <(echo "$out") "$rk/risk.json" && ok "risk: --out writes the result" || bad "risk: --out writes the result"
+jq 'del(.factors.privacy)' "$rk/a.json" > "$rk/a2.json"; out="$(CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/risk.sh" rate "$rk/a2.json" "$rk/b.json")"; rc=$?; { [ "$rc" = 1 ] && jq -e '.error|test("invalid")' <<<"$out" >/dev/null; } && ok "risk: a rater file missing a factor is refused" || bad "risk: a rater file missing a factor is refused (rc=$rc $out)"
+jq '.factors.skill.score=10' "$rk/a.json" > "$rk/a3.json"; out="$(CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/risk.sh" rate "$rk/a3.json" "$rk/b.json")"; rc=$?; [ "$rc" = 1 ] && ok "risk: a score above 9 is refused" || bad "risk: a score above 9 is refused (rc=$rc)"
+{ jq -e 'length==8 and (to_entries|all(.value=="HARDEN" or .value=="normal"))' "$H/risk/fixtures/expected.json" >/dev/null && [ "$(jq -r '[.[]|select(.=="HARDEN")]|length' "$H/risk/fixtures/expected.json")" = 6 ] \
+  && for k in $(jq -r 'keys[]' "$H/risk/fixtures/expected.json"); do [ -s "$H/risk/fixtures/$k.md" ] || exit 1; done; } \
+  && ok "risk fixtures: eight briefs with owner-approved outcomes (6 HARDEN, 2 normal)" || bad "risk fixtures: eight briefs with owner-approved outcomes"
+
 # Workflow templates: Archon shell-quotes $node.output substitutions in bash nodes, so one inside
 # double quotes becomes a literal quoted string. when: conditions and cancel: messages are not shell.
 q="$(grep -nE '"[^"]*\$[a-z][a-z0-9-]*\.output' "$H"/archon/templates/*.yaml | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(when|cancel):' || true)"

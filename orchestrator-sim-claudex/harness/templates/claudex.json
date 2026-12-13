@@ -97,7 +97,8 @@
       "paths": [
         "tests/acceptance/**"
       ],
-      "branch_suffix": "-tests", "approvers": []
+      "branch_suffix": "-tests",
+      "approvers": []
     }
   },
   "test_config": [],
@@ -160,5 +161,34 @@
     "dast": {
       "url": "http://localhost:3000"
     }
+  },
+  "risk": {
+    "combine": "max_per_factor",
+    "impact": "max(technical, business)",
+    "harden_if_any": {
+      "severity": [
+        "High",
+        "Critical"
+      ],
+      "impact_level": "HIGH",
+      "factor_at_least": {
+        "confidentiality": 7,
+        "integrity": 7,
+        "privacy": 7,
+        "financial": 7
+      },
+      "data_classes": [
+        "credential",
+        "otp",
+        "encryption",
+        "secret"
+      ]
+    },
+    "tier_high_if": {
+      "severity": [
+        "Medium"
+      ]
+    },
+    "sensitive_paths": []
   }
 }
