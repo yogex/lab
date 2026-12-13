@@ -114,6 +114,107 @@ nodes:
         [ -f "$f" ] && { echo "===== $f ====="; cat "$f"; echo; }
       done
 
+  # HARDEN adversarial review (CONTRACTS.md, "Adversarial review"). The models write findings and
+  # probe scripts; redteam.sh decides what counts: findings without file, line and a real reference
+  # are dropped, and probe results are exit codes the harness collects itself.
+  - id: sec-pack
+    depends_on: [review-pack]
+    when: "$brief.output.harden == true"
+    bash: |
+      f=$brief.output.feature; sd=$(harness/scripts/spec.sh get "$f") || exit 1
+      harness/scripts/redteam.sh pack "$sd/threat-model.md" "$ARTIFACTS_DIR/sec-pack.md" >/dev/null || exit 1
+      cat "$ARTIFACTS_DIR/sec-pack.md"
+
+  - id: sec-review
+    depends_on: [sec-pack]
+    context: fresh
+    provider: claude
+    model: {{REVIEW_MODEL}}
+    allowed_tools: []
+    output_format:
+      type: object
+      properties:
+        findings:
+          type: array
+          items:
+            type: object
+            properties:
+              severity: { type: string, enum: [critical, important, minor] }
+              file: { type: string }
+              line: { type: integer }
+              ref: { type: string }
+              issue: { type: string }
+            required: [severity, file, line, ref, issue]
+      required: [findings]
+    prompt: |
+      You are the SECURITY REVIEWER for a HARDEN feature. You have no tools and no other context.
+      Below: the change under review, then the threat model, the hardening checklist and the
+      scanner output. Look for ways an attacker gets what the threat model says they want.
+      Every finding must name a file, a line number in that file, and a reference: an abuse case
+      id from the threat model (A1, ...) or a checklist id (H1, ...). A finding without all three
+      is dropped by the harness and counted against this review. An applicable checklist item
+      that is not done with a real test is an important finding. Do not report style or
+      correctness problems that are not security.
+
+      $review-pack.output
+
+      $sec-pack.output
+
+  - id: sec-filter
+    depends_on: [sec-review]
+    bash: |
+      f=$brief.output.feature; sd=$(harness/scripts/spec.sh get "$f") || exit 1
+      sr=$sec-review.output; printf '%s\n' "$sr" > "$ARTIFACTS_DIR/sec-review.json"
+      harness/scripts/redteam.sh filter "$ARTIFACTS_DIR/sec-review.json" "$sd/threat-model.md" "$ARTIFACTS_DIR/sec" > "$ARTIFACTS_DIR/sec-filter.json" || { cat "$ARTIFACTS_DIR/sec-filter.json"; exit 1; }
+      jq -c --slurpfile k "$ARTIFACTS_DIR/sec/kept.json" '. + {blocking: ([$k[0][] | select(.severity == "critical" or .severity == "important")] | length)}' "$ARTIFACTS_DIR/sec-filter.json" | tee "$ARTIFACTS_DIR/sec-filter.json.tmp"
+      mv "$ARTIFACTS_DIR/sec-filter.json.tmp" "$ARTIFACTS_DIR/sec-filter.json"
+
+  - id: redteam
+    depends_on: [sec-pack]
+    when: "$brief.output.harden == true"
+    context: fresh
+    model: {{BUILD_MODEL}}
+    effort: {{BUILD_EFFORT}}
+    output_format:
+      type: object
+      properties:
+        claimed_succeeded: { type: array, items: { type: string } }
+        notes: { type: string }
+      required: [claimed_succeeded, notes]
+    prompt: |
+      You are the RED TEAM for a HARDEN feature. Read the threat model in $brief.output.spec_dir's
+      newest feature folder (`threat-model.md`). For every abuse case A<n>, write one executable
+      probe `<spec folder>/probes/A<n>-<short-name>.sh` (bash). A probe exits 0 if the attack
+      SUCCEEDED and 1 if it did not; any other exit code means the probe is broken. Probes get a clean
+      environment: BASE_URL (the production build, localhost only) and the variables the project's
+      accounts hook prints for two seeded accounts; no secrets, no network beyond localhost. Use curl
+      or the project's own tools. To try your probes, run
+      `harness/scripts/redteam.sh run <spec folder>/probes <spec folder>/threat-model.md /tmp/probe-try.json`:
+      it starts the app, runs every probe and writes the results. Do not change product code, tests or
+      the threat model. In your answer list, in claimed_succeeded, the probe file names that exited 0
+      for you. The harness runs the probes again itself and its exit codes decide, not your list.
+
+  - id: probes
+    depends_on: [redteam]
+    bash: |
+      f=$brief.output.feature; sd=$(harness/scripts/spec.sh get "$f") || exit 1
+      rs=$redteam.output
+      A="$ARTIFACTS_DIR"; printf '%s\n' "$rs" > "$A/redteam-summary.json"
+      harness/scripts/redteam.sh run "$sd/probes" "$sd/threat-model.md" "$A/probe-results.json" > "$A/probe-run.json" || { cat "$A/probe-run.json"; exit 1; }
+      harness/scripts/redteam.sh verdict "$A/probe-results.json" "$A/redteam-summary.json" > "$A/probe-verdict.json" || true
+      cat "$A/probe-verdict.json"
+
+  # Regression rule: every succeeded probe becomes a protected acceptance test before any fix round.
+  # The tests go through the tests-first PR; the owner merges it into the feature branch.
+  - id: probe-regress
+    depends_on: [probes]
+    when: "$probes.output.succeeded != 0"
+    bash: |
+      f=$brief.output.feature; sd=$(harness/scripts/spec.sh get "$f") || exit 1
+      A="$ARTIFACTS_DIR"; git add -A "$sd/probes" >/dev/null 2>&1; git diff --cached --quiet || git commit -q -m "red team: probes ($f)"
+      harness/scripts/redteam.sh regress "$A/probe-results.json" "$f" "$sd/probes" || exit 1
+      harness/scripts/tests-first.sh open "$f"
+
   - id: review
     depends_on: [review-pack]
     context: fresh
@@ -217,7 +318,7 @@ nodes:
       $review-pack-2.output
 
   - id: verdict
-    depends_on: [review, review-2]
+    depends_on: [review, review-2, sec-filter, probes, probe-regress]
     trigger_rule: all_done
     bash: |
       # handoff: ready (approved), draft (HARDEN not approved: a draft PR shows the owner the
@@ -237,9 +338,13 @@ nodes:
         const edits = read("fix-test-edits.txt"), head = (read("head.txt") || "").match(/^Reviewed head: ([0-9a-f]{40})/m);
         const harden = process.env.HARDEN === "true";
         const rejectedEdit = (v.test_edit_rulings || []).some(r => r.ruling === "reject");
-        const pass = v.verdict === "approve" && !rejectedEdit;
+        const rj = f => { try { return JSON.parse(fs.readFileSync(A + "/" + f, "utf8")) } catch { return null } };
+        const sec = harden ? rj("sec-filter.json") : null, pv = harden ? rj("probe-verdict.json") : null;
+        const secBlocking = harden && (!sec || sec.blocking > 0), probeBlocked = harden && (!pv || pv.blocked);
+        const pass = v.verdict === "approve" && !rejectedEdit && !secBlocking && !probeBlocked;
         let error = null;
-        if (!pick || pick.state !== "completed" || !v.verdict) error = "no completed review";
+        if (harden && (!sec || !pv)) error = "HARDEN security review or probe results missing";
+        else if (!pick || pick.state !== "completed" || !v.verdict) error = "no completed review";
         else if (edits === null || !head) error = "review pack incomplete (fix-test-edits.txt or head.txt missing)";
         const handoff = error ? "stop" : pass ? "ready" : harden ? "draft" : "stop";
         const hardenEdits = harden && edits ? edits.split("\n").filter(Boolean) : [];
@@ -247,7 +352,8 @@ nodes:
         fs.writeFileSync(A + "/handoff-edits.txt", hardenEdits.join("\n") + (hardenEdits.length ? "\n" : ""));
         fs.writeFileSync(A + "/handoff-dir.txt", dir + "\n");
         console.log(JSON.stringify({ from: pick ? pick.node_id : "none", pass, handoff,
-          reviewed_head: head ? head[1] : "", harden_test_edits: hardenEdits, ...(error ? { error } : {}) }));
+          reviewed_head: head ? head[1] : "", harden_test_edits: hardenEdits,
+          ...(harden ? { security_findings_blocking: sec ? sec.blocking : null, probes_blocked: pv ? pv.blocked : null } : {}), ...(error ? { error } : {}) }));
       '
 
   - id: review-failed
@@ -398,6 +504,18 @@ nodes:
             (.findings // [] | map("- **\(.severity)**\(if .file then " `\(.file)`" else "" end): \(.issue)")[]),
             (.test_edit_rulings // [] | map(select(.ruling == "reject") | "- **rejected test edit** `\(.file)`: \(.why)")[])' \
             "$ARTIFACTS_DIR/handoff-review.json"
+        fi
+        if [ "$harden" = true ]; then
+          echo; echo "## HARDEN adversarial review"; echo
+          if [ -f "$ARTIFACTS_DIR/sec-filter.json" ]; then
+            jq -r '"Security review: \(.kept) finding(s) kept, \(.dropped) dropped for no file, line or reference (\(.blocking) critical or important)."' "$ARTIFACTS_DIR/sec-filter.json"
+            jq -r '.[] | "- **\(.severity)** `\(.file):\(.line)` (\(.ref)): \(.issue)"' "$ARTIFACTS_DIR/sec/kept.json" 2>/dev/null || true
+          fi
+          if [ -f "$ARTIFACTS_DIR/probe-verdict.json" ]; then
+            jq -r '"Red team probes (exit codes collected by the harness): \(.probes) run, \(.succeeded) succeeded, \(.failed) failed, \(.errors) errored, \(.missing) missing."' "$ARTIFACTS_DIR/probe-verdict.json"
+            jq -r '.succeeded_names[]? | "- attack succeeded: `" + . + "`"' "$ARTIFACTS_DIR/probe-verdict.json"
+            jq -r '.disagree[]? | "- the red team'"'"'s summary disagreed with the exit code for `\(.probe)`; the exit code decides"' "$ARTIFACTS_DIR/probe-verdict.json"
+          fi
         fi
       } > "$ARTIFACTS_DIR/pr-body.md"
       lab=""; [ "$harden" = true ] && lab=harden

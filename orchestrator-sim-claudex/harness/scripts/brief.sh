@@ -56,7 +56,7 @@ if [ "$harden" = true ]; then
   plan="HARDEN: this feature needs security hardening. Read $list. Add a Hardening section to the plan with one task per checklist item, each citing its ID (H1, ...) and with its own test; mark an item that does not apply as '- [x] (n/a: <reason>)'."
   threat="HARDEN: the newest folder under specs/ has threat-model.md. Every abuse case in it (A1, ...) gets a task whose test shows the outcome in its Test column; the task cites the abuse case ID and its H items."
   build="HARDEN: this feature needs security hardening. The Hardening tasks in plan.md come from $list; do them with their tests like any other task. Tests and test config written for those tasks are final once committed: if a later round must change one, say which and why in your final message."
-  review="HARDEN: check every item in $list against the diff and the plan's Hardening section. An item that applies and is not done with a real test is an important finding. Every file in fix-test-edits.txt is listed on the PR for the owner, whatever you rule."
+  review="HARDEN: a separate security review (fresh Opus, no tools) checks $list against the diff and the threat model; its findings are filtered and recorded by the harness. Your job here is the acceptance criteria. Every file in fix-test-edits.txt is listed on the PR for the owner, whatever you rule."
 fi
 jq -nc --arg f "$feat" --argjson i "$issue" --arg t "$tier" --argjson h "$harden" --arg why "$why" \
   --arg hp "$plan" --arg ht "$threat" --arg hb "$build" --arg hr "$review" \

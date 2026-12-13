@@ -454,6 +454,54 @@ jq '.harden.threat_model={actors:[],entry_points:["CLI"]}' "$CLAUDEX_CONFIG" > "
 out="$(CLAUDEX_CONFIG="$tmp/tm2.json" "$H/scripts/threat-model.sh" check "$tm")"; rc=$?
 [ "$rc" = 1 ] && grep -q 'does not name: CLI' <<<"$out" && ok "threat model: entry points come from config" || bad "threat model: entry points come from config (rc=$rc $out)"
 
+# redteam.sh (W6): the harness, not the model, decides what a review finding or a probe result counts as.
+rt() { PATH="${PATH#"$tmp/bin:"}" CLAUDEX_CONFIG="$tmp/rt.json" "$H/scripts/redteam.sh" "$@"; }   # real curl, not the fake one
+rp="$tmp/rt"; mkdir -p "$rp/probes" "$rp/logs"
+port="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')"
+jq --arg u "http://127.0.0.1:$port" '.harden.redteam={url:$u,start:("python3 -m http.server " + ($u|split(":")[2]) + " --bind 127.0.0.1"),wait_s:15,timeout_s:2,accounts:"printf \"USER_A=alice\\nUSER_B=bob\\n\"",scanner_logs:["logs/*.log"]}
+  | .harden.tests_first.paths=["tests/abuse/**"]' "$tmp/tm.json" > "$tmp/rt.json"
+printf 'semgrep: 1 finding\n' > "$tmp/root/logs-scan.log"; mkdir -p "$tmp/root/logs"; printf 'semgrep: 1 finding\n' > "$tmp/root/logs/semgrep.log"
+out="$(rt pack "$tm" "$rp/pack.md")"; rc=$?
+{ [ "$rc" = 0 ] && grep -q "A1 | read by id" "$rp/pack.md" && grep -q "H10" "$rp/pack.md" && grep -q "semgrep: 1 finding" "$rp/pack.md"; } \
+  && ok "redteam: pack holds the threat model, the checklist and scanner logs" || bad "redteam: pack holds the threat model, the checklist and scanner logs (rc=$rc $out)"
+cat > "$rp/review.json" <<'JSON'
+{"findings":[
+ {"severity":"critical","file":"src/a.ts","line":12,"ref":"A1","issue":"read by id works across users"},
+ {"severity":"important","file":"src/b.ts","line":7,"ref":"H10","issue":"export skips the owner check"},
+ {"severity":"important","file":"","line":3,"ref":"A1","issue":"no file"},
+ {"severity":"important","file":"src/c.ts","line":0,"ref":"A1","issue":"no line"},
+ {"severity":"minor","file":"src/d.ts","line":4,"issue":"no reference"},
+ {"severity":"minor","file":"src/e.ts","line":5,"ref":"A9","issue":"unknown abuse case"}]}
+JSON
+out="$(rt filter "$rp/review.json" "$tm" "$rp/f")"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.kept==2 and .dropped==4 and (.reasons|length)==4' <<<"$out" >/dev/null \
+  && jq -e 'map(.ref)==["A1","H10"]' "$rp/f/kept.json" >/dev/null && jq -e 'map(.finding.issue)|index("no file") and index("unknown abuse case")' "$rp/f/dropped.json" >/dev/null; } \
+  && ok "redteam: findings without file, line or a real reference are dropped and counted" || bad "redteam: findings without file, line or a real reference are dropped and counted (rc=$rc $out)"
+printf '%s\n' '#!/usr/bin/env bash' 'curl -fsS -o /dev/null "$BASE_URL/" && [ "$USER_A" = alice ] && [ "$USER_B" = bob ]' > "$rp/probes/A1-read.sh"
+printf '%s\n' '#!/usr/bin/env bash' '[ -n "${SECRET_LEAK:-}" ] && exit 0; exit 1' > "$rp/probes/A2-gql.sh"
+printf '%s\n' '#!/usr/bin/env bash' 'sleep 6' > "$rp/probes/A3-slow.sh"
+{ cat "$tm"; echo '| A3 | slow | H6 |'; echo '| A4 | no probe written | H6 |'; } > "$rp/tm4.md"
+out="$(SECRET_LEAK=1 rt run "$rp/probes" "$rp/tm4.md" "$rp/results.json")"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.probes==4 and .succeeded==1 and .failed==1 and .errors==1 and .missing==1' <<<"$out" >/dev/null \
+  && jq -e '(map({(.case):.outcome})|add)=={"A1":"succeeded","A2":"failed","A3":"error","A4":"missing"} and (.[0].sha256|length)==64' "$rp/results.json" >/dev/null; } \
+  && ok "redteam: harness runs every probe from exit codes (0 succeeded, 1 failed, other error, none missing), app served, secrets not passed" \
+  || bad "redteam: harness runs every probe from exit codes (rc=$rc $out $(cat "$rp/results.json" 2>/dev/null))"
+printf '{"claimed_succeeded":["A2-gql.sh"]}\n' > "$rp/summary.json"
+out="$(rt verdict "$rp/results.json" "$rp/summary.json")"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.blocked and .succeeded_names==["A1-read.sh"] and (.disagree|length)==2' <<<"$out" >/dev/null; } \
+  && ok "redteam: verdict follows exit codes when the model's summary disagrees" || bad "redteam: verdict follows exit codes when the model's summary disagrees (rc=$rc $out)"
+jq '[.[]|select(.outcome=="failed")]' "$rp/results.json" > "$rp/clean.json"
+out="$(rt verdict "$rp/clean.json")"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.blocked==false and .succeeded==0' <<<"$out" >/dev/null; } && ok "redteam: only failed probes means not blocked" || bad "redteam: only failed probes means not blocked (rc=$rc $out)"
+out="$(rt regress "$rp/results.json" F9 "$rp/probes")"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.tests==1 and .dir=="tests/abuse"' <<<"$out" >/dev/null && [ -f "$tmp/root/tests/abuse/A1-read.sh" ] && [ -f "$tmp/root/tests/abuse/A1-read.regress.sh" ]; } \
+  && ok "redteam: a succeeded probe becomes a regression test in the tests-first paths" || bad "redteam: a succeeded probe becomes a regression test in the tests-first paths (rc=$rc $out)"
+printf '%s\n' '#!/usr/bin/env bash' 'exit 0' > "$tmp/root/tests/abuse/A1-read.sh"   # the attack works (the real probe needs the app)
+bash "$tmp/root/tests/abuse/A1-read.regress.sh" >/dev/null 2>&1; r1=$?
+printf '%s\n' '#!/usr/bin/env bash' 'exit 1' > "$tmp/root/tests/abuse/A1-read.sh"; bash "$tmp/root/tests/abuse/A1-read.regress.sh" >/dev/null 2>&1; r2=$?
+{ [ "$r1" = 1 ] && [ "$r2" = 0 ]; } && ok "redteam: the regression test fails while the attack works and passes once it is fixed" || bad "redteam: the regression test fails while the attack works and passes once it is fixed (r1=$r1 r2=$r2)"
+rm -rf "$tmp/root/tests" "$tmp/root/logs" "$tmp/root/logs-scan.log"
+
 # Workflow templates: Archon shell-quotes $node.output substitutions in bash nodes, so one inside
 # double quotes becomes a literal quoted string. when: conditions and cancel: messages are not shell.
 q="$(grep -nE '"[^"]*\$[a-z][a-z0-9-]*\.output' "$H"/archon/templates/*.yaml | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(when|cancel):' || true)"
