@@ -502,6 +502,47 @@ printf '%s\n' '#!/usr/bin/env bash' 'exit 1' > "$tmp/root/tests/abuse/A1-read.sh
 { [ "$r1" = 1 ] && [ "$r2" = 0 ]; } && ok "redteam: the regression test fails while the attack works and passes once it is fixed" || bad "redteam: the regression test fails while the attack works and passes once it is fixed (r1=$r1 r2=$r2)"
 rm -rf "$tmp/root/tests" "$tmp/root/logs" "$tmp/root/logs-scan.log"
 
+# verdict.sh and mutation.sh (W7): the HARDEN verdict is deterministic; a model's approval alone passes nothing.
+vd="$tmp/vd"; mkdir -p "$vd"
+echo '{"verdict":"approve","ac":[],"findings":[],"test_edit_rulings":[],"cannot_verify":[]}' > "$vd/review.json"
+echo '{"ok":true,"checks":[]}' > "$vd/checks.json"; echo '{"kept":0,"dropped":0,"blocking":0}' > "$vd/sec.json"
+echo '{"probes":2,"succeeded":0,"failed":2,"errors":0,"missing":0,"blocked":false}' > "$vd/probes.json"
+echo '{"ok":true}' > "$vd/guard.json"; echo '{"enforced":true,"ok":true,"score":82,"floor":75}' > "$vd/mut.json"
+vdc() { "$H/scripts/verdict.sh" "$vd/review.json" "$vd/checks.json" "$vd/sec.json" "$vd/probes.json" "$vd/guard.json" "$vd/mut.json"; }
+out="$(vdc)"; rc=$?; { [ "$rc" = 0 ] && jq -e '.pass and (.gates|all(.[];.)) and (.reasons|length)==0' <<<"$out" >/dev/null; } && ok "verdict: every gate green passes" || bad "verdict: every gate green passes (rc=$rc $out)"
+echo '{"probes":2,"succeeded":1,"failed":1,"errors":0,"missing":0,"blocked":true,"succeeded_names":["A1-x.sh"]}' > "$vd/probes.json"
+out="$(vdc)"; rc=$?; { [ "$rc" = 1 ] && jq -e '.pass==false and .gates.review==true and .gates.probes==false' <<<"$out" >/dev/null; } \
+  && ok "verdict: the review approves but one probe succeeded, the verdict fails" || bad "verdict: the review approves but one probe succeeded, the verdict fails (rc=$rc $out)"
+echo '{"probes":2,"succeeded":0,"failed":2,"errors":0,"missing":0,"blocked":false}' > "$vd/probes.json"
+echo '{"kept":1,"dropped":0,"blocking":1}' > "$vd/sec.json"; out="$(vdc)"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.gates.security==false and (.reasons|map(test("security"))|any)' <<<"$out" >/dev/null; } && ok "verdict: a critical or important security finding fails" || bad "verdict: a critical or important security finding fails (rc=$rc $out)"
+echo '{"kept":0,"dropped":0,"blocking":0}' > "$vd/sec.json"
+echo '{"ok":false}' > "$vd/checks.json"; out="$(vdc)"; rc=$?; { [ "$rc" = 1 ] && jq -e '.gates.checks==false' <<<"$out" >/dev/null; } && ok "verdict: a red check fails" || bad "verdict: a red check fails (rc=$rc $out)"
+echo '{"ok":true}' > "$vd/checks.json"; echo '{"ok":false}' > "$vd/guard.json"; out="$(vdc)"; rc=$?; { [ "$rc" = 1 ] && jq -e '.gates.guard==false' <<<"$out" >/dev/null; } && ok "verdict: a protected-path change fails" || bad "verdict: a protected-path change fails (rc=$rc $out)"
+echo '{"ok":true}' > "$vd/guard.json"; echo '{"enforced":true,"ok":false,"score":60,"floor":75}' > "$vd/mut.json"; out="$(vdc)"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.gates.mutation==false and (.reasons|map(test("60 < 75"))|any)' <<<"$out" >/dev/null; } && ok "verdict: a mutation score below the floor fails" || bad "verdict: a mutation score below the floor fails (rc=$rc $out)"
+echo '{"enforced":true,"ok":true,"score":82,"floor":75}' > "$vd/mut.json"
+jq '.test_edit_rulings=[{"file":"t.ts","ruling":"reject","why":"x"}]' "$vd/review.json" > "$vd/review2.json"
+out="$("$H/scripts/verdict.sh" "$vd/review2.json" "$vd/checks.json" "$vd/sec.json" "$vd/probes.json" "$vd/guard.json" "$vd/mut.json")"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.gates.review==false' <<<"$out" >/dev/null; } && ok "verdict: a rejected test edit fails the review gate" || bad "verdict: a rejected test edit fails the review gate (rc=$rc $out)"
+out="$("$H/scripts/verdict.sh" "$vd/review.json" "$vd/checks.json" "$vd/sec.json" "$vd/probes.json" "$vd/none.json" "$vd/mut.json")"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.gates.guard==false' <<<"$out" >/dev/null; } && ok "verdict: a missing input fails its gate (fail closed)" || bad "verdict: a missing input fails its gate (rc=$rc $out)"
+mu="$tmp/mu"; mkdir -p "$mu/reports/mutation"
+python3 - "$tmp/mu/rep.json" <<'PY'
+import json,sys
+m=lambda s,n:[{"status":s}]*n
+json.dump({"files":{"src/access/a.ts":{"mutants":m("Killed",7)+m("Timeout",1)+m("Survived",1)+m("NoCoverage",1)+m("Ignored",5)},"src/other/b.ts":{"mutants":m("Survived",10)}}},open(sys.argv[1],"w"))
+PY
+out="$("$H/scripts/mutation.sh" score "$mu/rep.json" 'src/access/*')"; { jq -e '.score==80 and .mutants==10' <<<"$out" >/dev/null; } && ok "mutation: score counts killed and timeout over killed, timeout, survived and no coverage" || bad "mutation: score (got $out)"
+out="$("$H/scripts/mutation.sh" score "$mu/rep.json")"; jq -e '.score==40' <<<"$out" >/dev/null && ok "mutation: no globs scores every file" || bad "mutation: no globs scores every file ($out)"
+mur() { jq --argjson fl "$1" --arg c "cp $mu/rep.json reports/mutation/mutation.json" '.harden.mutation={run:$c,paths:["src/access/*"],floor:$fl}' "$CLAUDEX_CONFIG" > "$mu/c.json"; CLAUDEX_ROOT="$mu" CLAUDEX_CONFIG="$mu/c.json" "$H/scripts/mutation.sh" run "$mu/out.json"; }
+out="$(mur 75)"; rc=$?; { [ "$rc" = 0 ] && jq -e '.enforced and .ok and .score==80 and .floor==75' <<<"$out" >/dev/null; } && ok "mutation: a score at or above the floor passes" || bad "mutation: a score at or above the floor passes (rc=$rc $out)"
+out="$(mur 85)"; rc=$?; { [ "$rc" = 1 ] && jq -e '.ok==false and .score==80' <<<"$out" >/dev/null; } && ok "mutation: a score below the floor fails" || bad "mutation: a score below the floor fails (rc=$rc $out)"
+out="$(mur null)"; rc=$?; { [ "$rc" = 0 ] && jq -e '.record_only and .ok and .score==80' <<<"$out" >/dev/null; } && ok "mutation: a null floor records the score and passes" || bad "mutation: a null floor records the score and passes (rc=$rc $out)"
+out="$(CLAUDEX_ROOT="$mu" CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/mutation.sh" run "$mu/out2.json")"; rc=$?; { [ "$rc" = 0 ] && jq -e '.enforced==false and .ok' <<<"$out" >/dev/null; } && ok "mutation: not configured means not enforced" || bad "mutation: not configured means not enforced (rc=$rc $out)"
+jq '.harden.mutation={run:"exit 3",floor:50}' "$CLAUDEX_CONFIG" > "$mu/c2.json"; out="$(CLAUDEX_ROOT="$mu" CLAUDEX_CONFIG="$mu/c2.json" "$H/scripts/mutation.sh" run "$mu/out3.json")"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.ok==false and (.error|test("failed"))' <<<"$out" >/dev/null; } && ok "mutation: a failing run fails the gate" || bad "mutation: a failing run fails the gate (rc=$rc $out)"
+
 # Workflow templates: Archon shell-quotes $node.output substitutions in bash nodes, so one inside
 # double quotes becomes a literal quoted string. when: conditions and cancel: messages are not shell.
 q="$(grep -nE '"[^"]*\$[a-z][a-z0-9-]*\.output' "$H"/archon/templates/*.yaml | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(when|cancel):' || true)"

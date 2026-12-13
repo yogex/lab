@@ -97,10 +97,19 @@ nodes:
     trigger_rule: none_failed_min_one_success
     bash: cat "$ARTIFACTS_DIR/checks/latest/checks.json"
 
-  - id: blocked
+  # After {{FIX_ROUNDS}} fix rounds with checks still red the feature is `stuck`: recorded, then cancelled.
+  - id: stuck
     depends_on: [checks-final]
     when: "$checks-final.output.ok == false"
-    cancel: "BLOCKED: checks still failing after {{FIX_ROUNDS}} fix rounds."
+    bash: |
+      f=$brief.output.feature
+      harness/scripts/checkpoint.sh "$f" stuck "checks still failing after {{FIX_ROUNDS}} fix rounds; the owner decides" >/dev/null || exit 1
+
+  - id: blocked
+    depends_on: [checks-final, stuck]
+    trigger_rule: all_done
+    when: "$checks-final.output.ok == false"
+    cancel: "BLOCKED (state stuck): checks still failing after {{FIX_ROUNDS}} fix rounds."
 
   - id: review-pack
     depends_on: [checks-final, fix-effort]
@@ -317,8 +326,24 @@ nodes:
 
       $review-pack-2.output
 
+  # Final HARDEN gates, run on the head the reviews saw (CONTRACTS.md, "Deterministic verdict").
+  - id: guard-final
+    depends_on: [review, review-2]
+    trigger_rule: all_done
+    when: "$brief.output.harden == true"
+    bash: |
+      if CLAUDEX_AGENT=1 harness/scripts/guard.sh local > "$ARTIFACTS_DIR/guard-final.log" 2>&1; then echo '{"ok":true}'; else echo '{"ok":false}'; fi | tee "$ARTIFACTS_DIR/guard-final.json"
+
+  - id: mutation
+    depends_on: [review, review-2]
+    trigger_rule: all_done
+    when: "$brief.output.harden == true"
+    bash: |
+      harness/scripts/mutation.sh run "$ARTIFACTS_DIR/mutation.json" > /dev/null || true
+      cat "$ARTIFACTS_DIR/mutation.json"
+
   - id: verdict
-    depends_on: [review, review-2, sec-filter, probes, probe-regress]
+    depends_on: [review, review-2, sec-filter, probes, probe-regress, guard-final, mutation]
     trigger_rule: all_done
     bash: |
       # handoff: ready (approved), draft (HARDEN not approved: a draft PR shows the owner the
@@ -338,12 +363,17 @@ nodes:
         const edits = read("fix-test-edits.txt"), head = (read("head.txt") || "").match(/^Reviewed head: ([0-9a-f]{40})/m);
         const harden = process.env.HARDEN === "true";
         const rejectedEdit = (v.test_edit_rulings || []).some(r => r.ruling === "reject");
-        const rj = f => { try { return JSON.parse(fs.readFileSync(A + "/" + f, "utf8")) } catch { return null } };
-        const sec = harden ? rj("sec-filter.json") : null, pv = harden ? rj("probe-verdict.json") : null;
-        const secBlocking = harden && (!sec || sec.blocking > 0), probeBlocked = harden && (!pv || pv.blocked);
-        const pass = v.verdict === "approve" && !rejectedEdit && !secBlocking && !probeBlocked;
+        // HARDEN: verdict.sh combines review, checks, security findings, probes, guard and mutation; a
+        // model's approval alone passes nothing. A missing input fails its gate.
+        let gates = null;
+        if (harden) {
+          fs.writeFileSync(A + "/handoff-review.json", JSON.stringify(v));
+          const r = require("child_process").spawnSync("harness/scripts/verdict.sh", ["handoff-review.json", "checks/latest/checks.json", "sec-filter.json", "probe-verdict.json", "guard-final.json", "mutation.json"].map(f => A + "/" + f), { encoding: "utf8" });
+          try { gates = JSON.parse(r.stdout) } catch {}
+        }
+        const pass = harden ? !!(gates && gates.pass) : v.verdict === "approve" && !rejectedEdit;
         let error = null;
-        if (harden && (!sec || !pv)) error = "HARDEN security review or probe results missing";
+        if (harden && !gates) error = "HARDEN verdict could not run (harness/scripts/verdict.sh)";
         else if (!pick || pick.state !== "completed" || !v.verdict) error = "no completed review";
         else if (edits === null || !head) error = "review pack incomplete (fix-test-edits.txt or head.txt missing)";
         const handoff = error ? "stop" : pass ? "ready" : harden ? "draft" : "stop";
@@ -351,9 +381,10 @@ nodes:
         fs.writeFileSync(A + "/handoff-review.json", JSON.stringify(v));
         fs.writeFileSync(A + "/handoff-edits.txt", hardenEdits.join("\n") + (hardenEdits.length ? "\n" : ""));
         fs.writeFileSync(A + "/handoff-dir.txt", dir + "\n");
+        fs.writeFileSync(A + "/handoff-gates.json", JSON.stringify(gates || {}));
         console.log(JSON.stringify({ from: pick ? pick.node_id : "none", pass, handoff,
           reviewed_head: head ? head[1] : "", harden_test_edits: hardenEdits,
-          ...(harden ? { security_findings_blocking: sec ? sec.blocking : null, probes_blocked: pv ? pv.blocked : null } : {}), ...(error ? { error } : {}) }));
+          ...(harden && gates ? { gates: gates.gates, reasons: gates.reasons } : {}), ...(error ? { error } : {}) }));
       '
 
   - id: review-failed
@@ -506,6 +537,11 @@ nodes:
             "$ARTIFACTS_DIR/handoff-review.json"
         fi
         if [ "$harden" = true ]; then
+          echo; echo "## HARDEN gates (harness/scripts/verdict.sh)"; echo
+          jq -r 'if .gates then (.gates | to_entries | map("- \(.key): \(if .value then "pass" else "FAIL" end)")[]), (.reasons[]? | "- reason: " + .) else "- verdict.sh did not run" end' "$ARTIFACTS_DIR/handoff-gates.json" 2>/dev/null || true
+          if [ -f "$ARTIFACTS_DIR/mutation.json" ]; then
+            jq -r 'if .enforced then "- mutation score: \(.score) (floor \(.floor // "none, recorded only"))" else "- mutation: not configured" end' "$ARTIFACTS_DIR/mutation.json" 2>/dev/null || true
+          fi
           echo; echo "## HARDEN adversarial review"; echo
           if [ -f "$ARTIFACTS_DIR/sec-filter.json" ]; then
             jq -r '"Security review: \(.kept) finding(s) kept, \(.dropped) dropped for no file, line or reference (\(.blocking) critical or important)."' "$ARTIFACTS_DIR/sec-filter.json"
