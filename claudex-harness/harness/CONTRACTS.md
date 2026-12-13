@@ -22,6 +22,7 @@ These file formats are the harness's interface. A project hook or replacement sc
 | `harden.tests_first.label`, `.paths[]`, `.branch_suffix`, `.approvers[]` | HARDEN tests first: the PR label (default `tests-first`), where abuse-case tests live (guard pattern rules), the tests branch suffix (default `-tests`), and GitHub logins besides `owner` whose merge of a tests-first PR counts (default none). Put the paths in `guard.protected` too, so agent changes to them need the owner |
 | `harden.redteam.url`, `.start`, `.wait_s`, `.accounts`, `.timeout_s`, `.scanner_logs[]` | HARDEN red team: where the production build answers (default `http://127.0.0.1:3000`), the command that serves it, how long to wait for it (default 60 s), a command printing `KEY=VALUE` lines for two seeded accounts, the per-probe timeout (default 60 s), and globs (from the folder holding `harness/`) of scanner logs for the security review. See Adversarial review |
 | `harden.mutation.run`, `.report`, `.paths[]`, `.floor` | HARDEN mutation gate: the command that runs the mutation tool, where its JSON report lands, the globs of the access and validation modules to score, and the floor (a number, or `null` to record only). Absent `run` means not enforced. See Deterministic verdict |
+| `harden.scanner_checks[]` | Names of the checks the HARDEN evidence pack lists as scanners (default: names containing semgrep, gitleaks, audit, secret, scan or guard) |
 | `harden.checklist_extra` | Path to project-specific hardening items, read with `harness/hardening/CHECKLIST.md`, or `null` |
 | `guard.agent_label` | Label the forge puts on every PR it opens (default `bengine`). A PR that has it, or ever had it, is agent work for `guard.sh ci` |
 | `guard.agent_logins[]` | GitHub logins whose PRs are agent work (the bot). CI also reads the repo variable `CLAUDEX_AGENT_LOGIN` |
@@ -137,6 +138,10 @@ A HARDEN ship's PR is a normal (non-draft) PR only when `verdict.sh` passes ever
 `mutation.sh run` runs `harden.mutation.run`, reads the Stryker JSON report at `harden.mutation.report` (default `reports/mutation/mutation.json`) and scores the files matching `harden.mutation.paths[]`: (Killed + Timeout) / (Killed + Timeout + Survived + NoCoverage), in percent. `harden.mutation.floor` is a number, or `null` to record the score only (set it to the first measured score afterwards). Without `harden.mutation.run` the gate is not enforced, and the PR says so.
 
 Fix rounds: `fix_rounds` (default 2). When checks are still red after them the feature's state is `stuck` (node `stuck`, then the run is cancelled).
+
+## Evidence pack: `evidence-pack.sh`
+
+A HARDEN PR body ends with the evidence pack, built by `evidence-pack.sh <artifacts-dir> <feature> [blob-base-url]` only from files the run wrote. Sections: threat model (link and sha256, abuse case count), checks (count and failed names), probe table (case, probe, result), scanners (the checks matching `harden.scanner_checks[]`, default names containing semgrep, gitleaks, audit, secret, scan or guard; plus the security review's kept and dropped counts), mutation score and floor, test edits since the post-build commit, open items (the verdict's reasons, kept security findings, probe disagreements) and the review's cannot-verify list. A source that is missing is stated as "not available", never left out.
 
 ## Checkpoint: `state/<feature>.json`
 

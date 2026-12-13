@@ -543,6 +543,33 @@ out="$(CLAUDEX_ROOT="$mu" CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/mutation.
 jq '.harden.mutation={run:"exit 3",floor:50}' "$CLAUDEX_CONFIG" > "$mu/c2.json"; out="$(CLAUDEX_ROOT="$mu" CLAUDEX_CONFIG="$mu/c2.json" "$H/scripts/mutation.sh" run "$mu/out3.json")"; rc=$?
 { [ "$rc" = 1 ] && jq -e '.ok==false and (.error|test("failed"))' <<<"$out" >/dev/null; } && ok "mutation: a failing run fails the gate" || bad "mutation: a failing run fails the gate (rc=$rc $out)"
 
+# evidence-pack.sh (W8): the HARDEN PR body lists the threat model, checks, probes, scanners, mutation, test edits, open items.
+ep="$tmp/ep"; mkdir -p "$ep/art/checks/latest" "$ep/art/sec" "$ep/root/state" "$ep/root/specs/001-f9"
+echo '{"spec_dir":"specs/001-f9"}' > "$ep/root/state/F9.json"
+cp "$tm" "$ep/root/specs/001-f9/threat-model.md"
+echo '{"ok":false,"checks":[{"check":"unit","status":"pass","seconds":3},{"check":"semgrep","status":"pass","seconds":9},{"check":"audit","status":"fail","seconds":2},{"check":"e2e","status":"fail","seconds":50}]}' > "$ep/art/checks/latest/checks.json"
+echo '[{"case":"A1","probe":"A1-read.sh","exit":0,"outcome":"succeeded"},{"case":"A2","probe":"A2-gql.sh","exit":1,"outcome":"failed"},{"case":"A3","probe":null,"outcome":"missing"}]' > "$ep/art/probe-results.json"
+echo '{"probes":3,"succeeded":1,"failed":1,"errors":0,"missing":1,"blocked":true,"succeeded_names":["A1-read.sh"],"disagree":[{"probe":"A2-gql.sh","model":"succeeded","exit_code":"did not"}]}' > "$ep/art/probe-verdict.json"
+echo '{"kept":1,"dropped":3,"blocking":1}' > "$ep/art/sec-filter.json"
+echo '[{"severity":"critical","file":"src/a.ts","line":12,"ref":"A1","issue":"read by id works across users"}]' > "$ep/art/sec/kept.json"
+echo '{"enforced":true,"ok":false,"score":60,"floor":75,"mutants":20}' > "$ep/art/mutation.json"
+printf 'tests/abuse/a.test.ts\n' > "$ep/art/handoff-edits.txt"
+echo '{"verdict":"approve","cannot_verify":["rate limit under load"]}' > "$ep/art/handoff-review.json"
+echo '{"gates":{"review":true,"probes":false},"reasons":["probes blocked: 2","mutation score below the floor (60 < 75)"]}' > "$ep/art/handoff-gates.json"
+epk() { CLAUDEX_ROOT="$ep/root" CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/evidence-pack.sh" "$ep/art" F9 "$@"; }
+out="$(epk https://example.test/o/r/blob/abc123)"; rc=$?; echo "$out" > "$ep/body.md"
+{ [ "$rc" = 0 ] && grep -q '\](https://example.test/o/r/blob/abc123/specs/001-f9/threat-model.md): 2 abuse case(s)' <<<"$out" \
+  && grep -q '4 check(s) run, 2 failed: audit, e2e' <<<"$out" && grep -q '| A1 | A1-read.sh | \*\*ATTACK SUCCEEDED\*\* |' <<<"$out" && grep -q '| A3 | none written | missing |' <<<"$out" \
+  && grep -q -- '- semgrep: pass' <<<"$out" && grep -q -- '- audit: fail' <<<"$out" && ! grep -q -- '- unit:' <<<"$out" \
+  && grep -q '60% over 20 mutants; floor 75 (BELOW THE FLOOR)' <<<"$out" && grep -q '`tests/abuse/a.test.ts`' <<<"$out" \
+  && grep -q -- '- critical `src/a.ts:12` (A1)' <<<"$out" && grep -q -- '- mutation score below the floor (60 < 75)' <<<"$out" \
+  && grep -q -- '- rate limit under load' <<<"$out" && grep -q 'disagreed with the exit code for `A2-gql.sh`' <<<"$out"; } \
+  && ok "evidence pack: lists threat model link, checks, probe table, scanners, mutation, test edits, open items, cannot-verify" || bad "evidence pack: lists every part ($out)"
+rm "$ep/art/mutation.json" "$ep/art/probe-results.json" "$ep/root/specs/001-f9/threat-model.md"; out="$(epk)"
+{ grep -q 'not available: no threat model' <<<"$out" && grep -q 'not available: mutation result missing' <<<"$out" && grep -q 'not available: probe results missing' <<<"$out"; } \
+  && ok "evidence pack: a missing source is said so, not dropped" || bad "evidence pack: a missing source is said so ($out)"
+grep -q "evidence-pack.sh" "$H/archon/templates/ship.yaml" && ok "templates: ship builds the HARDEN PR body with evidence-pack.sh" || bad "templates: ship builds the HARDEN PR body with evidence-pack.sh"
+
 # Workflow templates: Archon shell-quotes $node.output substitutions in bash nodes, so one inside
 # double quotes becomes a literal quoted string. when: conditions and cancel: messages are not shell.
 q="$(grep -nE '"[^"]*\$[a-z][a-z0-9-]*\.output' "$H"/archon/templates/*.yaml | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(when|cancel):' || true)"

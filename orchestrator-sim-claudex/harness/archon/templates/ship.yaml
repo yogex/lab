@@ -542,16 +542,11 @@ nodes:
           if [ -f "$ARTIFACTS_DIR/mutation.json" ]; then
             jq -r 'if .enforced then "- mutation score: \(.score) (floor \(.floor // "none, recorded only"))" else "- mutation: not configured" end' "$ARTIFACTS_DIR/mutation.json" 2>/dev/null || true
           fi
-          echo; echo "## HARDEN adversarial review"; echo
-          if [ -f "$ARTIFACTS_DIR/sec-filter.json" ]; then
-            jq -r '"Security review: \(.kept) finding(s) kept, \(.dropped) dropped for no file, line or reference (\(.blocking) critical or important)."' "$ARTIFACTS_DIR/sec-filter.json"
-            jq -r '.[] | "- **\(.severity)** `\(.file):\(.line)` (\(.ref)): \(.issue)"' "$ARTIFACTS_DIR/sec/kept.json" 2>/dev/null || true
-          fi
-          if [ -f "$ARTIFACTS_DIR/probe-verdict.json" ]; then
-            jq -r '"Red team probes (exit codes collected by the harness): \(.probes) run, \(.succeeded) succeeded, \(.failed) failed, \(.errors) errored, \(.missing) missing."' "$ARTIFACTS_DIR/probe-verdict.json"
-            jq -r '.succeeded_names[]? | "- attack succeeded: `" + . + "`"' "$ARTIFACTS_DIR/probe-verdict.json"
-            jq -r '.disagree[]? | "- the red team'"'"'s summary disagreed with the exit code for `\(.probe)`; the exit code decides"' "$ARTIFACTS_DIR/probe-verdict.json"
-          fi
+          echo
+          # Evidence pack (CONTRACTS.md): threat model link, checks, probe table, scanners, mutation, test edits, open items.
+          ru=$(git remote get-url origin 2>/dev/null | sed -E 's#^(git@github.com:|https://github.com/)#https://github.com/#; s#\.git$##'); blob=""
+          case "$ru" in https://github.com/*) blob="$ru/blob/$sha" ;; esac
+          harness/scripts/evidence-pack.sh "$ARTIFACTS_DIR" "$f" "$blob" || echo "(evidence pack failed to build)"
         fi
       } > "$ARTIFACTS_DIR/pr-body.md"
       lab=""; [ "$harden" = true ] && lab=harden
