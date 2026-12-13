@@ -23,6 +23,9 @@ These file formats are the harness's interface. A project hook or replacement sc
 | `harden.redteam.url`, `.start`, `.wait_s`, `.accounts`, `.timeout_s`, `.scanner_logs[]` | HARDEN red team: where the production build answers (default `http://127.0.0.1:3000`), the command that serves it, how long to wait for it (default 60 s), a command printing `KEY=VALUE` lines for two seeded accounts, the per-probe timeout (default 60 s), and globs (from the folder holding `harness/`) of scanner logs for the security review. See Adversarial review |
 | `harden.mutation.run`, `.report`, `.paths[]`, `.floor` | HARDEN mutation gate: the command that runs the mutation tool, where its JSON report lands, the globs of the access and validation modules to score, and the floor (a number, or `null` to record only). Absent `run` means not enforced. See Deterministic verdict |
 | `harden.scanner_checks[]` | Names of the checks the HARDEN evidence pack lists as scanners (default: names containing semgrep, gitleaks, audit, secret, scan or guard) |
+| `harden.class_checklists{}` | Maps a data class from the risk rating to a checklist file the plan, threat model and review must read. Unset: credential, otp, encryption and secret load `harness/hardening/crypto.md` |
+| `harden.crypto_deps.libs`, `.package_files[]`, `.patterns[]` | The owner-approved crypto library list (default `project/crypto-libs.json`, `{"allowed":[names]}`), the package files `crypto-deps.sh` reads (default `package.json` and `<app_dir>/package.json`) and extra dependency-name patterns |
+| `harden.crypto_review.classes[]` | Data classes that need an outside-review label before merge (default encryption, otp) |
 | `risk.harden_if_any`, `risk.tier_high_if`, `risk.sensitive_paths[]` | The decision rule `risk.sh` applies, and the paths whose change triggers a re-rating. See Risk rating |
 | `harden.checklist_extra` | Path to project-specific hardening items, read with `harness/hardening/CHECKLIST.md`, or `null` |
 | `guard.agent_label` | Label the forge puts on every PR it opens (default `bengine`). A PR that has it, or ever had it, is agent work for `guard.sh ci` |
@@ -149,6 +152,14 @@ The `claudex-risk` workflow (message: the brief's first line, an optional `STAGE
 ## Evidence pack: `evidence-pack.sh`
 
 A HARDEN PR body ends with the evidence pack, built by `evidence-pack.sh <artifacts-dir> <feature> [blob-base-url]` only from files the run wrote. Sections: threat model (link and sha256, abuse case count), risk rating (`risk.json`: severity, outcome, rules, any keyword disagreement), checks (count and failed names), probe table (case, probe, result), scanners (the checks matching `harden.scanner_checks[]`, default names containing semgrep, gitleaks, audit, secret, scan or guard; plus the security review's kept and dropped counts), mutation score and floor, test edits since the post-build commit, open items (the verdict's reasons, kept security findings, probe disagreements) and the review's cannot-verify list. A source that is missing is stated as "not available", never left out.
+
+## Crypto, one-time codes and secrets
+
+`hardening/crypto.md` is a second checklist, C1 to C8: no custom crypto, known-answer tests (RFC 4226 and RFC 6238 vectors for one-time codes), constant-time comparison, one-time-code rules (attempt limits, single use, replay), authenticated encryption with a unique nonce and a key outside the database, password hashing, secrets at rest and recovery codes. It loads when the risk rating's `data_classes` (stored in state as `.risk.data_classes`) include a class mapped by `harden.class_checklists`. Then `brief.sh` adds the C items to the plan, threat-model and red-team text (`harden_redteam`), `threat-model.sh` accepts C1 to C8 as well as H1 to H10, and the security review and red team read the file.
+
+Two CI jobs in the guard workflow enforce the rest, both run from the base commit:
+- `crypto-deps.sh check <base> [head]` fails when a change adds a dependency whose name looks like crypto, a one-time-code library or a hash (built-in patterns plus `harden.crypto_deps.patterns[]`) and is not in the owner's list. The list is a file the owner edits, so a PR that adds a library also needs the owner to approve the list.
+- `crypto-review.sh ci <pr> <base> <head>` fails a PR that changes a feature state listing a class from `harden.crypto_review.classes[]` until the owner adds the label `crypto-reviewed` (an outside review was done) or `crypto-review-deferred` (a recorded decision to defer). GitHub's event log must show the owner added it. It fails closed when GitHub can't be read. The engine never adds either label.
 
 ## Checkpoint: `state/<feature>.json`
 

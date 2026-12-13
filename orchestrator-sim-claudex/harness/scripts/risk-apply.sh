@@ -3,7 +3,7 @@
 # Usage: risk-apply.sh <feature> <risk.json> <stage> [base-ref]   stage: initial | specify | plan | gap | paths
 #   base-ref is passed to risk-trigger.sh for stage paths (default origin/<base_branch>).
 #   - Writes risk.json and a short risk.md into the feature's spec folder (state/<feature>.risk.json if it has none yet).
-#   - Records {stage, tier, harden, severity, rule_fired, at, disagreement?, rated_paths} as .risk in state/<feature>.json.
+#   - Records {stage, tier, harden, severity, rule_fired, data_classes, at, disagreement?, rated_paths} as .risk in state/<feature>.json.
 #   - HARDEN is only ever turned on (.harden=true), never off; only the owner lowers it, as a decision row.
 #   - Mid-build: if the feature's state is a build state and this rating turns HARDEN on for the first time, the
 #     checkpoint state becomes `escalated` (code on the branch stays; re-run design as TIER high HARDEN, then tests
@@ -28,7 +28,7 @@ cp "$rj" "$dest" || die "can't write $dest"
          (if .disagreement then "- **Disagreement:** " + .disagreement else empty end)' "$rj"; } > "$md"
 paths="[]"; [ "$stage" = paths ] && paths="$("$(dirname "$0")/risk-trigger.sh" paths "$feat" ${base:+"$base"} | jq -c '.paths')"
 new="$(jq --slurpfile r "$rj" --arg st "$stage" --argjson paths "$paths" '
-  . + {risk: ({stage:$st, tier:$r[0].tier, harden:$r[0].harden, severity:$r[0].severity, rule_fired:$r[0].rule_fired, at:(now|todate)}
+  . + {risk: ({stage:$st, tier:$r[0].tier, harden:$r[0].harden, severity:$r[0].severity, rule_fired:$r[0].rule_fired, data_classes:($r[0].data_classes // []), at:(now|todate)}
         + (if $r[0].disagreement then {disagreement:$r[0].disagreement} else {} end)
         + {rated_paths: (((.risk.rated_paths // []) + $paths) | unique)})}
   + (if $r[0].harden then {harden:true} else {} end)' <<<"$old")" || die "could not update the state"

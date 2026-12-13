@@ -849,4 +849,40 @@ grep -q "codex-effort.sh set {{BUILD_EFFORT}}" "$H/archon/templates/build.yaml" 
   && [ -z "$(awk '/^  - id:/{id=$3} /^    loop:/{l=1} /^  - id:/{l=0} l && /^    effort:/{print id}' "$H"/archon/templates/*.yaml)" ] \
   && ok "templates: loop nodes get effort from codex-effort.sh, not an ignored effort key" || bad "templates: loop nodes get effort from codex-effort.sh, not an ignored effort key"
 
+# crypto (W10): dependency list, outside-review gate, class checklists, C items in the threat model.
+cy="$tmp/cy"; mkdir -p "$cy/app" "$cy/state" "$cy/project"; ( cd "$cy" && git init -q -b main && git config user.email t@t && git config user.name t \
+  && echo '{"dependencies":{"express":"1"}}' > app/package.json && git add -A && git commit -qm base && git tag cbase )
+jq '.app_dir="app"' "$CLAUDEX_CONFIG" > "$cy/c.json"
+cyd() { CLAUDEX_ROOT="$cy" CLAUDEX_CONFIG="$cy/c.json" "$H/scripts/crypto-deps.sh" "$@"; }
+cyr() { CLAUDEX_ROOT="$cy" CLAUDEX_CONFIG="$cy/c.json" "$H/scripts/crypto-review.sh" "$@"; }
+( cd "$cy" && echo '{"dependencies":{"express":"1","lodash":"4"}}' > app/package.json && git commit -qam plain )
+out="$(cyd check cbase)"; rc=$?; [ "$rc" = 0 ] && ok "crypto-deps: a plain dependency passes" || bad "crypto-deps: a plain dependency passes (rc=$rc $out)"
+( cd "$cy" && echo '{"dependencies":{"express":"1","lodash":"4","otplib":"12","bcryptjs":"2"}}' > app/package.json && git commit -qam otp )
+out="$(cyd check cbase)"; rc=$?; { [ "$rc" = 1 ] && grep -q '"otplib"' <<<"$out" && grep -q '"bcryptjs"' <<<"$out"; } && ok "crypto-deps: unapproved otp and hashing packages fail and are named" || bad "crypto-deps: unapproved crypto packages fail (rc=$rc $out)"
+echo '{"allowed":["otplib","bcryptjs"]}' > "$cy/project/crypto-libs.json"
+out="$(cyd check cbase)"; rc=$?; [ "$rc" = 0 ] && ok "crypto-deps: owner-approved packages pass" || bad "crypto-deps: owner-approved packages pass (rc=$rc $out)"
+rm -f "$cy/project/crypto-libs.json"
+cyh="$(git -C "$cy" rev-parse HEAD)"; cyb="$(git -C "$cy" rev-parse cbase)"
+out="$(cyr ci 5 "$cyb" "$cyh")"; rc=$?; { [ "$rc" = 0 ] && grep -q "not needed" <<<"$out"; } && ok "crypto-review: not needed when no changed state lists encryption or otp" || bad "crypto-review: not needed (rc=$rc $out)"
+( cd "$cy" && echo '{"feature":"F20","risk":{"data_classes":["otp"]}}' > state/F20.json && git add -A && git commit -qm state )
+cyh="$(git -C "$cy" rev-parse HEAD)"
+out="$(FAKE_LABELS="" cyr ci 5 "$cyb" "$cyh" 2>&1)"; rc=$?; [ "$rc" = 1 ] && ok "crypto-review: an otp feature without the label fails" || bad "crypto-review: no label fails (rc=$rc $out)"
+out="$(FAKE_LABELS="crypto-reviewed" FAKE_EVENTS='crypto-reviewed\tsome-bot\n' cyr ci 5 "$cyb" "$cyh" 2>&1)"; rc=$?; [ "$rc" = 1 ] && ok "crypto-review: a label added by someone other than the owner is ignored" || bad "crypto-review: non-owner label (rc=$rc $out)"
+out="$(FAKE_LABELS="crypto-reviewed" FAKE_EVENTS='crypto-reviewed\tfixture-owner\n' cyr ci 5 "$cyb" "$cyh" 2>&1)"; rc=$?; [ "$rc" = 0 ] && ok "crypto-review: the owner's crypto-reviewed label passes" || bad "crypto-review: owner label (rc=$rc $out)"
+out="$(FAKE_LABELS="crypto-review-deferred" FAKE_EVENTS='crypto-review-deferred\tfixture-owner\n' cyr ci 5 "$cyb" "$cyh" 2>&1)"; rc=$?; [ "$rc" = 0 ] && ok "crypto-review: the owner's crypto-review-deferred label passes" || bad "crypto-review: deferred label (rc=$rc $out)"
+out="$(FAKE_API_FAIL=1 FAKE_LABELS="crypto-reviewed" FAKE_EVENTS='crypto-reviewed\tfixture-owner\n' cyr ci 5 "$cyb" "$cyh" 2>&1)"; rc=$?; [ "$rc" = 1 ] && ok "crypto-review: an unreadable PR fails closed" || bad "crypto-review: fail closed (rc=$rc $out)"
+# risk-apply stores the data classes; brief maps them to the crypto checklist
+jq -n --slurpfile h "$rz/hard.json" '$h[0] + {data_classes:["otp","credential"]}' > "$rz/hard-dc.json"
+rrr risk-apply.sh F21 "$rz/hard-dc.json" initial >/dev/null 2>&1
+jq -e '.risk.data_classes==["otp","credential"]' "$rz/state/F21.json" >/dev/null && ok "risk-apply: data classes are kept in the state file" || bad "risk-apply: data classes are kept in the state file"
+out="$(CLAUDEX_ROOT="$rz" CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/brief.sh" <<<"FEATURE F21 ISSUE #9 TIER high" 2>&1)"
+{ jq -e '.harden==true and (.harden_plan|test("hardening/crypto.md")) and (.harden_plan|test("C1 to C8")) and (.harden_redteam|test("one-time code")) and (.harden_threat|test("crypto"))' <<<"$out" >/dev/null; } && ok "brief: otp and credential classes load the crypto checklist and red-team text" || bad "brief: crypto checklist ($out)"
+out="$(CLAUDEX_ROOT="$rz" CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/brief.sh" <<<"FEATURE F22 ISSUE #9 TIER high HARDEN" 2>&1)"
+jq -e '.harden==true and (.harden_plan|test("crypto.md")|not) and .harden_redteam==""' <<<"$out" >/dev/null && ok "brief: a HARDEN feature without those classes does not load the crypto checklist" || bad "brief: no crypto without classes ($out)"
+cm="$tmp/cm.md"; printf '# TM\n\n## Abuse cases\n\n| ID | Case | Test |\n|---|---|---|\n| A1 | replay a code | probe |\n\n' > "$cm"
+out="$("$H/scripts/threat-model.sh" check "$cm" 2>&1)"; rc=$?; [ "$rc" = 1 ] && ok "threat-model: an abuse case with no H or C item fails" || bad "threat-model: unmapped (rc=$rc $out)"
+sed -i 's/| replay a code | probe |/| replay a code | C4 | probe |/' "$cm"
+out="$("$H/scripts/threat-model.sh" check "$cm" 2>&1)"; grep -q "not mapped" <<<"$out" && bad "threat-model: a C item maps an abuse case ($out)" || ok "threat-model: a C item maps an abuse case"
+grep -q "^  crypto-review:" "$H/templates/guard.yml" && grep -q "^  crypto-libs:" "$H/templates/guard.yml" && ok "guard template: has the crypto-review and crypto-libs jobs" || bad "guard template: crypto jobs"
+
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

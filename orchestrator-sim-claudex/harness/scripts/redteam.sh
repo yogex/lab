@@ -34,7 +34,7 @@ die() { jq -nc --arg e "$1" '{error:$e}'; exit 1; }
 section() { awk -v h="$2" 'BEGIN{h=tolower(h)} /^## /{ on = (tolower(substr($0,4)) ~ "^"h); next } on' "$1"; }
 case_ids() { section "$1" 'abuse cases' | grep -oE '^\|[[:space:]]*A[0-9]+[[:space:]]*\|' | grep -oE 'A[0-9]+' | sort -u -V; }
 h_ids() { # checklist ids: H1.. plus the first column of the project's extra file
-  local f x; for f in "$HARNESS_DIR/hardening/CHECKLIST.md" "$(cfg '.harden.checklist_extra // empty' | sed "s#^#$CLAUDEX_ROOT/#;s#^$CLAUDEX_ROOT/\$##")"; do
+  local f x; for f in "$HARNESS_DIR/hardening/CHECKLIST.md" "$HARNESS_DIR/hardening/crypto.md" "$(cfg '.harden.checklist_extra // empty' | sed "s#^#$CLAUDEX_ROOT/#;s#^$CLAUDEX_ROOT/\$##")"; do
     [ -f "$f" ] || continue; x="$(grep -oE '^\|[[:space:]]*[A-Za-z][A-Za-z0-9_-]*[[:space:]]*\|' "$f" | tr -d '| ' | grep -vxiE 'ID|-+')"
     printf '%s\n' "$x"; done | sort -u; }
 case "$cmd" in
@@ -42,6 +42,7 @@ case "$cmd" in
     tm="${2:?threat model}"; out="${3:?out file}"; [ -s "$tm" ] || die "threat model missing: $tm"
     { echo "===== threat-model.md ====="; cat "$tm"; echo
       echo "===== harness/hardening/CHECKLIST.md ====="; cat "$HARNESS_DIR/hardening/CHECKLIST.md"; echo
+      [ -f "$HARNESS_DIR/hardening/crypto.md" ] && { echo "===== harness/hardening/crypto.md ====="; cat "$HARNESS_DIR/hardening/crypto.md"; echo; }
       extra="$(cfg '.harden.checklist_extra // empty')"
       [ -n "$extra" ] && [ -f "$CLAUDEX_ROOT/$extra" ] && { echo "===== $extra ====="; cat "$CLAUDEX_ROOT/$extra"; echo; }
       while IFS= read -r g; do [ -n "$g" ] || continue

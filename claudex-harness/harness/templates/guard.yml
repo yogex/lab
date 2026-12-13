@@ -11,6 +11,11 @@ name: {{NAME}}
 # guard.sh or the config to pass itself. A PR can still edit this file; that is a .github/ change, which
 # should need Code Owner review. No path filter: the check must exist on every PR into these branches so
 # branch protection can require it.
+#
+# crypto-libs: fails when a PR adds a crypto, one-time-code or hashing dependency the owner has not approved
+# (project/crypto-libs.json, read from the base commit). crypto-review: fails until the owner adds crypto-reviewed
+# (or crypto-review-deferred) on a PR that changes the state of a feature that encrypts data or stores one-time-code
+# seeds; it passes at once for any other PR. Require both checks in branch protection.
 on:
   pull_request:
     branches: {{BRANCHES}}
@@ -54,3 +59,53 @@ jobs:
             cd '{{DIR}}'
           fi
           harness/scripts/guard.sh ci "$PR" "$BASE_SHA" "$HEAD_SHA"
+
+  crypto-libs:
+    name: crypto-libs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check crypto dependencies (script and config from the base commit)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base="$RUNNER_TEMP/base"
+          git worktree add -q --detach "$base" "$BASE_SHA"
+          if [ -x "$base/{{DIR}}/harness/scripts/crypto-deps.sh" ]; then
+            cd "$base/{{DIR}}"
+          else
+            echo "::warning::crypto-deps.sh is not on the base branch yet; running the PR's copy (bootstrap only)"
+            cd '{{DIR}}'
+          fi
+          harness/scripts/crypto-deps.sh check "$BASE_SHA" "$HEAD_SHA"
+
+  crypto-review:
+    name: crypto-review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Outside-review gate (script and config from the base commit)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base="$RUNNER_TEMP/base"
+          git worktree add -q --detach "$base" "$BASE_SHA"
+          if [ -x "$base/{{DIR}}/harness/scripts/crypto-review.sh" ]; then
+            cd "$base/{{DIR}}"
+          else
+            echo "::warning::crypto-review.sh is not on the base branch yet; running the PR's copy (bootstrap only)"
+            cd '{{DIR}}'
+          fi
+          harness/scripts/crypto-review.sh ci "$PR" "$BASE_SHA" "$HEAD_SHA"

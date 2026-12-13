@@ -200,6 +200,7 @@ nodes:
       or the project's own tools. To try your probes, run
       `harness/scripts/redteam.sh run <spec folder>/probes <spec folder>/threat-model.md /tmp/probe-try.json`:
       it starts the app, runs every probe and writes the results. Do not change product code, tests or
+      $brief.output.harden_redteam
       the threat model. In your answer list, in claimed_succeeded, the probe file names that exited 0
       for you. The harness runs the probes again itself and its exit codes decide, not your list.
 

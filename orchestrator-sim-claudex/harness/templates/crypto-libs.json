@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "Owner-approved crypto, one-time-code and hashing libraries. Node's built-in crypto module and WebCrypto need no entry. Start empty; the owner adds entries, never the engine.",
+  "allowed": []
+}

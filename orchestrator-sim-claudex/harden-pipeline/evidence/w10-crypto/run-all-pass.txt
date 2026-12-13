@@ -1,0 +1,37 @@
+
+== doctor (informational)
+ok       bash 5.2.21(1)-release
+ok       git
+ok       jq
+ok       python3
+ok       curl
+ok       sha256 (sha256sum or shasum)
+ok       timeout
+ok       gitleaks
+ok       archon
+ok       specify
+ok       gh
+ok       codex
+ok       claude
+ok       node
+ok       npx
+ok       shellcheck
+
+== selftest
+/home/user/lab/claudex-harness/harness/scripts/brief.sh: line 50: /tmp/tmp.Yyx5Ftnxgx/root/state/F6.json.tmp: Is a directory
+jq: parse error: Invalid numeric literal at line 1, column 5
+selftest: 258 passed, 0 failed
+
+== install test
+install test: 24 passed, 0 failed
+
+== extract test
+extract test: 7 passed, 0 failed
+
+== shellcheck
+shellcheck: clean
+
+== archon validate (fixture config)
+Results: 12 valid, 0 with errors, 2 with warnings
+
+run-all: pass
