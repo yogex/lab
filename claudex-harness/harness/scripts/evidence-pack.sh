@@ -18,6 +18,12 @@ if [ -n "$sd" ] && [ -s "$CLAUDEX_ROOT/$sd/threat-model.md" ]; then
   if [ -n "$base" ]; then echo "- [\`$sd/threat-model.md\`]($base/$sd/threat-model.md): $n abuse case(s), sha256 \`$(sha256 "$tm")\`"
   else echo "- \`$sd/threat-model.md\`: $n abuse case(s), sha256 \`$(sha256 "$tm")\`"; fi
 else echo "- not available: no threat model file for $feat"; fi
+echo; echo "### Risk rating"
+rj=""; [ -n "$sd" ] && [ -s "$CLAUDEX_ROOT/$sd/risk.json" ] && rj="$CLAUDEX_ROOT/$sd/risk.json"; [ -n "$rj" ] || { [ -s "$CLAUDEX_ROOT/state/$feat.risk.json" ] && rj="$CLAUDEX_ROOT/state/$feat.risk.json"; }
+if [ -n "$rj" ] && jq -e . "$rj" >/dev/null 2>&1; then
+  jq -r '"- Severity \(.severity) (likelihood \(.likelihood_level), impact \(.impact_level)); outcome TIER \(.tier)\(if .harden then ", HARDEN" else "" end)",
+         (.rule_fired[]? | "- rule: " + .), (if .disagreement then "- **Disagreement:** " + .disagreement else empty end)' "$rj"
+else echo "- not available: no risk.json for $feat"; fi
 echo; echo "### Checks (matrix results)"
 if have checks/latest/checks.json; then
   jq -r '"- \(.checks|length) check(s) run, \([.checks[]|select(.status!="pass")]|length) failed" + (if (.checks|map(select(.status!="pass"))|length)>0 then ": " + ([.checks[]|select(.status!="pass")|.check]|join(", ")) else "" end)' "$A/checks/latest/checks.json"

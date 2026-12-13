@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Parse a brief (stdin). First line: FEATURE <id> ISSUE #<n> TIER <normal|high> [HARDEN].
-# Prints {"feature","issue","tier","harden","harden_why","harden_plan","harden_threat","threat_actors","threat_entry_points","tests_first_paths","harden_build","harden_review",
+# Prints {"feature","issue","tier","harden","harden_why","harden_plan","harden_threat","threat_actors","threat_entry_points","tests_first_paths","harden_build","harden_review","keyword_hits",
 #         "app_dir","spec_dir","base"} with paths from the config.
-# HARDEN is on when any of these holds:
+# HARDEN is on when either of these holds:
 #   - the first line ends in HARDEN;
-#   - a configured harden keyword matches the brief (whole words; HTML comments and the
-#     "Out of scope" section's first paragraph and list items are not matched);
 #   - state/<feature>.json already says harden: true (an earlier run turned it on).
+# A configured harden keyword that matches the brief (whole words; HTML comments and the "Out of scope"
+# section's first paragraph and list items are not matched) no longer turns HARDEN on. The matches are
+# printed as "keyword_hits"; the risk rating decides, and a disagreement is recorded (risk.sh --keywords).
 # A state file that isn't valid JSON, or a failed write of the flag, stops with an error.
 # When on, it is recorded in state/<feature>.json, so later workflows keep it even if their
 # brief is shorter. Nothing turns it off. A HARDEN brief must be TIER high.
@@ -16,7 +17,7 @@ brief="$(cat)"; first="$(head -1 <<<"$brief")"
   || { echo '{"error":"bad brief first line"}'; exit 1; }
 feat="${BASH_REMATCH[1]}"; issue="${BASH_REMATCH[2]}"; tier="${BASH_REMATCH[3]}"
 state="$CLAUDEX_ROOT/state/$feat.json"
-harden=false; why=""
+harden=false; why=""; hits=()
 [ -n "${BASH_REMATCH[4]}" ] && { harden=true; why="brief"; }
 if [ -e "$state" ]; then
   st_json="$(jq -c . "$state")" || { echo '{"error":"state file is not valid JSON"}'; exit 1; }
@@ -36,8 +37,9 @@ if [ "$harden" = false ]; then
     oos && /^[ \t]*([-*+]|[0-9]+\.)[ \t]/ { seen = 1; blank = 0; next }
     oos && !done { if (blank) done = 1; else { seen = 1; next } }
     { print }')"
+  # Keywords no longer turn HARDEN on: the risk rating does (claudex-risk). A match is only an alarm.
   while IFS= read -r k; do
-    [ -n "$k" ] && grep -qiwF -- "$k" <<<"$text" && { harden=true; why="keyword: $k"; break; }
+    [ -n "$k" ] && grep -qiwF -- "$k" <<<"$text" && hits+=("$k")
   done < <(cfg '.harden.keywords[]? // empty')
 fi
 if [ "$harden" = true ] && [ "$tier" != high ]; then
@@ -62,5 +64,5 @@ jq -nc --arg f "$feat" --argjson i "$issue" --arg t "$tier" --argjson h "$harden
   --arg hp "$plan" --arg ht "$threat" --arg hb "$build" --arg hr "$review" \
   --arg ta "$(cfg '[.harden.threat_model.actors[]?] | join(", ")')" --arg te "$(cfg '[.harden.threat_model.entry_points[]?] | join(", ")')" \
   --arg tp "$(cfg '[.harden.tests_first.paths[]?] | join(", ")')" \
-  --arg pb "$postbuild" --arg app "$(cfg .app_dir)" --arg spec "$(cfg .spec_dir)" --arg base "$BASE_BRANCH" \
-  '{feature:$f,issue:$i,tier:$t,harden:$h,harden_why:$why,harden_plan:$hp,harden_threat:$ht,threat_actors:$ta,threat_entry_points:$te,tests_first_paths:$tp,harden_build:$hb,harden_review:$hr,postbuild:$pb,app_dir:$app,spec_dir:$spec,base:$base}'
+  --argjson kh "$(printf '%s\n' "${hits[@]+"${hits[@]}"}" | jq -R . | jq -sc 'map(select(. != ""))')" --arg pb "$postbuild" --arg app "$(cfg .app_dir)" --arg spec "$(cfg .spec_dir)" --arg base "$BASE_BRANCH" \
+  '{feature:$f,issue:$i,tier:$t,harden:$h,harden_why:$why,harden_plan:$hp,harden_threat:$ht,threat_actors:$ta,threat_entry_points:$te,tests_first_paths:$tp,harden_build:$hb,harden_review:$hr,keyword_hits:$kh,postbuild:$pb,app_dir:$app,spec_dir:$spec,base:$base}'

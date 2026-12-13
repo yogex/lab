@@ -31,6 +31,8 @@ for tier in normal high; do
         -e "s/{{VERIFY_MODEL}}/$(cfg .models.verify.model)/g" \
         -e "s/{{VERIFY_EFFORT}}/$(cfg .models.verify.effort)/g" \
         -e "s/{{FIX_ROUNDS}}/$(cfg .fix_rounds)/g" \
+        -e "s/{{RISK_MODEL_A}}/$(cfg '.models.risk.a // .models.review.high')/g" \
+        -e "s/{{RISK_MODEL_B}}/$(cfg '.models.risk.b // .models.build.model')/g" \
         -e "s/{{THREAT_MODEL}}/$(cfg '.models.threat_model.model // .models.spec.high')/g" \
         -e "s/{{THREAT_EFFORT}}/$(cfg '.models.threat_model.effort // "high"')/g" \
         "$t" > "$dst/claudex-$(basename "$t" .yaml)-$tier.yaml"

@@ -16,20 +16,20 @@ expect() { # name, brief text, jq test on output, expected exit code. F9 starts 
 }
 expect "plain normal brief"            'FEATURE F9 ISSUE #1 TIER normal\nShow a greeting\n'                 '.harden==false and .harden_plan==""' 0
 expect "HARDEN on the first line"      'FEATURE F9 ISSUE #1 TIER high HARDEN\nShow a greeting\n'            '.harden==true and .harden_why=="brief" and (.harden_plan|test("CHECKLIST.md"))' 0
-expect "keyword turns HARDEN on"       'FEATURE F9 ISSUE #1 TIER high\nAdd Sign-In for users\n'            '.harden==true and (.harden_why|test("sign-in"))' 0
+expect "keyword is only an alarm"       'FEATURE F9 ISSUE #1 TIER high\nAdd Sign-In for users\n'            '.harden==false and (.keyword_hits|index("sign-in"))' 0
 expect "HARDEN refuses normal tier"    'FEATURE F9 ISSUE #1 TIER normal HARDEN\nShow a greeting\n'          '.error|test("TIER high")' 1
-expect "keyword refuses normal tier"   'FEATURE F9 ISSUE #1 TIER normal\nReset a forgotten password\n'      '.error|test("TIER high")' 1
+expect "keyword at normal tier is allowed" 'FEATURE F9 ISSUE #1 TIER normal\nReset a forgotten password\n'  '.harden==false and (.keyword_hits|index("password"))' 0
 expect "whole words only"              'FEATURE F9 ISSUE #1 TIER normal\nPasswordless tokenizer, accessible\n' '.harden==false' 0
 expect "out-of-scope mention ignored"  'FEATURE F9 ISSUE #1 TIER normal\n## Summary\nList items\n## Out of scope\nSign-in (later)\n' '.harden==false' 0
-expect "keyword after out of scope"    'FEATURE F9 ISSUE #1 TIER high\n## Out of scope\nx\n## Notes\nStore the session\n' '.harden==true' 0
+expect "keyword after out of scope"    'FEATURE F9 ISSUE #1 TIER high\n## Out of scope\nx\n## Notes\nStore the session\n' '.harden==false and (.keyword_hits|length)>0' 0
 expect "hint in an HTML comment ignored" 'FEATURE F9 ISSUE #1 TIER normal\n## Risk tier\nnormal\n<!-- high: sign-in, sessions -->\n' '.harden==false' 0
 expect "out-of-scope list items ignored" 'FEATURE F9 ISSUE #1 TIER normal\n## Out of scope\n\n- Sign-in (later)\n- Sessions\n' '.harden==false' 0
-expect "text after out-of-scope checked" 'FEATURE F9 ISSUE #1 TIER high\n## Out of scope\nNothing.\n\nAlso: add password reset by email.\n' '.harden==true' 0
-expect "plural and access words"         'FEATURE F9 ISSUE #1 TIER high\nRate-limit failed logins\n'                 '.harden==true' 0
-expect "sharing and owners"              'FEATURE F9 ISSUE #1 TIER high\nShare a list; owners can revoke it\n'       '.harden==true' 0
-expect "uploads and accounts"            'FEATURE F9 ISSUE #1 TIER high\nUsers upload avatars to their account\n'    '.harden==true' 0
-expect "shared with is a keyword"        'FEATURE F9 ISSUE #1 TIER high\nLists can be shared with other users\n'   '.harden==true' 0
-expect "shared header stays normal"      'FEATURE F9 ISSUE #1 TIER normal\nA shared header on every page\n'          '.harden==false' 0
+expect "text after out-of-scope checked" 'FEATURE F9 ISSUE #1 TIER high\n## Out of scope\nNothing.\n\nAlso: add password reset by email.\n' '(.keyword_hits|length)>0' 0
+expect "plural and access words"         'FEATURE F9 ISSUE #1 TIER high\nRate-limit failed logins\n'                 '(.keyword_hits|length)>0' 0
+expect "sharing and owners"              'FEATURE F9 ISSUE #1 TIER high\nShare a list; owners can revoke it\n'       '(.keyword_hits|length)>0' 0
+expect "uploads and accounts"            'FEATURE F9 ISSUE #1 TIER high\nUsers upload avatars to their account\n'    '(.keyword_hits|length)>0' 0
+expect "shared with is a keyword"        'FEATURE F9 ISSUE #1 TIER high\nLists can be shared with other users\n'   '(.keyword_hits|length)>0' 0
+expect "shared header stays normal"      'FEATURE F9 ISSUE #1 TIER normal\nA shared header on every page\n'          '.harden==false and (.keyword_hits|length)==0' 0
 expect "HARDEN recorded in state"        'FEATURE F7 ISSUE #1 TIER high HARDEN\nx\n'                                  '.harden==true' 0
 jq -e '.harden==true' "$CLAUDEX_ROOT/state/F7.json" >/dev/null 2>&1 && ok "state file says harden" || bad "state file says harden"
 expect "state keeps HARDEN on"           'FEATURE F7 ISSUE #1 TIER high\nshorter brief\n'                             '.harden==true and .harden_why=="state"' 0
@@ -556,6 +556,7 @@ echo '{"enforced":true,"ok":false,"score":60,"floor":75,"mutants":20}' > "$ep/ar
 printf 'tests/abuse/a.test.ts\n' > "$ep/art/handoff-edits.txt"
 echo '{"verdict":"approve","cannot_verify":["rate limit under load"]}' > "$ep/art/handoff-review.json"
 echo '{"gates":{"review":true,"probes":false},"reasons":["probes blocked: 2","mutation score below the floor (60 < 75)"]}' > "$ep/art/handoff-gates.json"
+echo '{"severity":"High","likelihood_level":"MEDIUM","impact_level":"HIGH","tier":"high","harden":true,"rule_fired":["severity High"],"disagreement":"keyword(s) password found but the rating is not HARDEN"}' > "$ep/root/specs/001-f9/risk.json"
 epk() { CLAUDEX_ROOT="$ep/root" CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/evidence-pack.sh" "$ep/art" F9 "$@"; }
 out="$(epk https://example.test/o/r/blob/abc123)"; rc=$?; echo "$out" > "$ep/body.md"
 { [ "$rc" = 0 ] && grep -q '\](https://example.test/o/r/blob/abc123/specs/001-f9/threat-model.md): 2 abuse case(s)' <<<"$out" \
@@ -563,7 +564,7 @@ out="$(epk https://example.test/o/r/blob/abc123)"; rc=$?; echo "$out" > "$ep/bod
   && grep -q -- '- semgrep: pass' <<<"$out" && grep -q -- '- audit: fail' <<<"$out" && ! grep -q -- '- unit:' <<<"$out" \
   && grep -q '60% over 20 mutants; floor 75 (BELOW THE FLOOR)' <<<"$out" && grep -q '`tests/abuse/a.test.ts`' <<<"$out" \
   && grep -q -- '- critical `src/a.ts:12` (A1)' <<<"$out" && grep -q -- '- mutation score below the floor (60 < 75)' <<<"$out" \
-  && grep -q -- '- rate limit under load' <<<"$out" && grep -q 'disagreed with the exit code for `A2-gql.sh`' <<<"$out"; } \
+  && grep -q 'Severity High (likelihood MEDIUM, impact HIGH); outcome TIER high, HARDEN' <<<"$out" && grep -q 'Disagreement:\*\* keyword(s) password' <<<"$out" && grep -q -- '- rate limit under load' <<<"$out" && grep -q 'disagreed with the exit code for `A2-gql.sh`' <<<"$out"; } \
   && ok "evidence pack: lists threat model link, checks, probe table, scanners, mutation, test edits, open items, cannot-verify" || bad "evidence pack: lists every part ($out)"
 rm "$ep/art/mutation.json" "$ep/art/probe-results.json" "$ep/root/specs/001-f9/threat-model.md"; out="$(epk)"
 { grep -q 'not available: no threat model' <<<"$out" && grep -q 'not available: mutation result missing' <<<"$out" && grep -q 'not available: probe results missing' <<<"$out"; } \
@@ -616,6 +617,38 @@ jq '.factors.skill.score=10' "$rk/a.json" > "$rk/a3.json"; out="$(CLAUDEX_CONFIG
 { jq -e 'length==8 and (to_entries|all(.value=="HARDEN" or .value=="normal"))' "$H/risk/fixtures/expected.json" >/dev/null && [ "$(jq -r '[.[]|select(.=="HARDEN")]|length' "$H/risk/fixtures/expected.json")" = 6 ] \
   && for k in $(jq -r 'keys[]' "$H/risk/fixtures/expected.json"); do [ -s "$H/risk/fixtures/$k.md" ] || exit 1; done; } \
   && ok "risk fixtures: eight briefs with owner-approved outcomes (6 HARDEN, 2 normal)" || bad "risk fixtures: eight briefs with owner-approved outcomes"
+
+# risk-trigger.sh and risk-apply.sh (W9): re-rating triggers, state updates, escalation, HARDEN never lowered.
+rz="$tmp/rz"; mkdir -p "$rz/src/access" "$rz/specs/001-f6" "$rz/state"; ( cd "$rz" && git init -q -b main && git config user.email t@t && git config user.name t && echo x > README && git add -A && git commit -qm base && git tag base )
+jq '.risk.sensitive_paths=["src/access/**","app.config.ts"]' "$CLAUDEX_CONFIG" > "$rz/c.json"
+rrr() { CLAUDEX_ROOT="$rz" CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/$1" "${@:2}"; }
+rate2 "$(uni 1 1)"; echo "{}" > /dev/null; CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/risk.sh" rate "$rk/a.json" "$rk/b.json" --out "$rz/low.json" >/dev/null
+rate2 "$(uni 8 8)"; CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/risk.sh" rate "$rk/a.json" "$rk/b.json" --keywords password --out "$rz/hard.json" >/dev/null
+( cd "$rz" && echo y > README2 && git add -A && git commit -qm doc )
+out="$(rrr risk-trigger.sh paths F6 base)"; jq -e '.triggered==false and .paths==[]' <<<"$out" >/dev/null && ok "risk-trigger: a change outside the sensitive paths does not trigger" || bad "risk-trigger: outside paths ($out)"
+( cd "$rz" && echo z > src/access/a.ts && git add -A && git commit -qm access )
+out="$(rrr risk-trigger.sh paths F6 base)"; jq -e '.triggered==true and .paths==["src/access/a.ts"] and .unrated==["src/access/a.ts"]' <<<"$out" >/dev/null && ok "risk-trigger: a change to a sensitive path triggers a re-rating" || bad "risk-trigger: sensitive path ($out)"
+# initial rating, no build yet
+out="$(rrr risk-apply.sh F6 "$rz/hard.json" initial)"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.action=="raised" and .harden' <<<"$out" >/dev/null && jq -e '.harden==true and .risk.stage=="initial" and (.risk.disagreement|not)' "$rz/state/F6.json" >/dev/null && [ -s "$rz/state/F6.risk.json" ]; } \
+  && ok "risk-apply: an initial HARDEN rating is recorded in the state file and risk.json" || bad "risk-apply: initial rating (rc=$rc $out)"
+# mid-build escalation
+echo '{"feature":"F8","spec_dir":"specs/001-f6"}' > "$rz/state/F8.json"; ( cd "$rz" && git add -A && git commit -qm state )
+rrr checkpoint.sh F8 built "run ship" >/dev/null
+out="$(rrr risk-apply.sh F8 "$rz/hard.json" gap)"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.action=="escalated"' <<<"$out" >/dev/null && jq -e '.state=="escalated" and .harden==true and .risk.stage=="gap"' "$rz/state/F8.json" >/dev/null \
+  && grep -q 'checkpoint: F8 escalated' <<<"$(git -C "$rz" log --format=%s)" && [ -s "$rz/specs/001-f6/risk.json" ] && grep -q 'HARDEN' "$rz/specs/001-f6/risk.md"; } \
+  && ok "risk-apply: a re-rating that turns HARDEN on mid-build escalates (state escalated, committed, risk.json in the spec folder)" || bad "risk-apply: escalation (rc=$rc $out $(cat "$rz/state/F8.json" 2>/dev/null))"
+out="$(rrr risk-apply.sh F8 "$rz/low.json" plan)"; { jq -e '.action=="none" and .harden' <<<"$out" >/dev/null && jq -e '.harden==true and .state=="escalated"' "$rz/state/F8.json" >/dev/null; } \
+  && ok "risk-apply: a lower rating never turns HARDEN off" || bad "risk-apply: HARDEN never lowered ($out)"
+# sensitive-path trigger: rerate-needed returns to built when the rating does not raise HARDEN
+echo '{"feature":"F7"}' > "$rz/state/F7.json"; rrr checkpoint.sh F7 rerate-needed "re-rate" >/dev/null
+out="$(rrr risk-apply.sh F7 "$rz/low.json" paths base)"; { jq -e '.action=="none"' <<<"$out" >/dev/null && jq -e '.state=="built"' "$rz/state/F7.json" >/dev/null; } \
+  && ok "risk-apply: a paths re-rating that does not raise HARDEN returns rerate-needed to built" || bad "risk-apply: rerate-needed to built ($out)"
+out="$(rrr risk-trigger.sh paths F7 base)"; jq -e '.triggered==false and .paths==["src/access/a.ts"] and .unrated==[]' <<<"$out" >/dev/null && ok "risk-trigger: paths already rated do not trigger again" || bad "risk-trigger: rated paths ($out)"
+echo '{"harden":"yes"}' > "$rz/bad.json"; rrr risk-apply.sh F7 "$rz/bad.json" plan >/dev/null 2>&1; [ $? = 1 ] && ok "risk-apply: a file that is not a risk.sh result is refused" || bad "risk-apply: refuses bad file"
+echo '{"feature":"F5"}' > "$rz/state/F5.json"; rate2 "$(uni 1 1)"; CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/risk.sh" rate "$rk/a.json" "$rk/b.json" --keywords password --out "$rz/alarm.json" >/dev/null
+rrr risk-apply.sh F5 "$rz/alarm.json" initial >/dev/null; jq -e '.risk.disagreement|test("password")' "$rz/state/F5.json" >/dev/null && grep -q 'Disagreement' "$rz/state/F5.risk.md" && ok "risk-apply: a keyword disagreement is kept in the state and risk.md" || bad "risk-apply: keyword disagreement"
 
 # Workflow templates: Archon shell-quotes $node.output substitutions in bash nodes, so one inside
 # double quotes becomes a literal quoted string. when: conditions and cancel: messages are not shell.

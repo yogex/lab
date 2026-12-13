@@ -150,6 +150,8 @@ nodes:
       h=$brief.output.harden; eff=$(jq -r '.codex_effort.ok // "none"' "state/$f.json" 2>/dev/null)
       if [ "$h" = true ] && [ "$eff" = false ]; then st=effort-failed; nx="re-run claudex-build-{{TIER}}: a Codex build call did not run at {{BUILD_EFFORT}} (state .codex_effort)"
       elif [ "$gap" = true ]; then st=gap; nx="settled: re-run claudex-build-{{TIER}} or wait for owner"
+      elif [ "$open" = 0 ] && [ "$(harness/scripts/risk-trigger.sh paths "$f" | jq -r .triggered)" = true ]; then
+        st=rerate-needed; nx="the branch touches risk.sensitive_paths: run claudex-risk-{{TIER}} (STAGE paths) for $f, then harness/scripts/risk-apply.sh $f <risk.json> paths"
       elif [ "$open" = 0 ]; then st=built; nx="run claudex-ship-{{TIER}}"
       else st=incomplete; nx="re-run claudex-build-{{TIER}} ($open tasks open)"; fi
       harness/scripts/checkpoint.sh "$f" "$st" "$nx"
