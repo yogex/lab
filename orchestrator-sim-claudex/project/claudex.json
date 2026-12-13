@@ -237,5 +237,39 @@
       "url": "http://localhost:3000",
       "branch_prefix": "claudex-harden-"
     }
+  },
+  "risk": {
+    "combine": "max_per_factor",
+    "impact": "max(technical, business)",
+    "harden_if_any": {
+      "severity": [
+        "High",
+        "Critical"
+      ],
+      "impact_level": "HIGH",
+      "factor_at_least": {
+        "confidentiality": 7,
+        "integrity": 7,
+        "privacy": 7,
+        "financial": 7
+      },
+      "data_classes": [
+        "credential",
+        "otp",
+        "encryption",
+        "secret"
+      ]
+    },
+    "tier_high_if": {
+      "severity": [
+        "Medium"
+      ]
+    },
+    "sensitive_paths": [
+      "todo-cal/src/collections/**",
+      "todo-cal/src/payload.config.ts",
+      "todo-cal/src/middleware.ts",
+      "todo-cal/src/app/api/**"
+    ]
   }
 }

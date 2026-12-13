@@ -1,0 +1,45 @@
+FAIL merge refuses a harden PR (rc=3)
+FAIL merge refuses a tests-first PR (rc=3)
+FAIL merge refuses when labels can't be read (rc=3)
+FAIL merge allows other PRs (rc=3)
+FAIL pr-create adds the harden label
+FAIL pr-create opens a draft
+FAIL re-ship updates the open PR and makes it a draft ()
+FAIL approved re-ship marks the draft ready ()
+FAIL decision: none without owner labels
+FAIL decision: owner accept ({"request":"/tmp/tmp.gj4452TIYM/root/state/forge/20261212T050704-owner-decision.json"})
+FAIL decision: label by someone else ignored ({"request":"/tmp/tmp.gj4452TIYM/root/state/forge/20261212T050704-owner-decision.json"})
+FAIL decision: last adder counts
+FAIL decision: both means rework
+FAIL decision: unreadable events fail closed
+FAIL pr-label adds a label ()
+FAIL nudge: github comment mentions owner ({"sent":false,"via":"github","reason":"gh not logged in"})
+FAIL nudge: warns when gh is the owner ({"sent":false,"via":"github","reason":"gh not logged in"})
+FAIL feature: draft dependency blocks and nudges (rc=5)
+FAIL feature: owner accept unblocks (rc=5)
+FAIL metrics: verifier counts, weekly, owner decisions ({
+FAIL tests-first: open pushes the tests branch and opens a PR into the feature branch (rc=0 tests-first: 1 test file(s), all inside the tests-first paths
+FAIL tests-first: gate refuses an unmerged PR (rc=1 refused: HARDEN feature F7: no tests-first PR recorded (state tests_first.pr = 'request:/tmp/tmp.gj4452TIYM/tf/proj/state/forge/20261212T050710-pr-c
+FAIL tests-first: gate refuses when the merge isn't in the branch (rc=1 refused: HARDEN feature F7: no tests-first PR recorded (state tests_first.pr = 'request:/tmp/tmp.gj4452TIYM/tf/proj/state/forge/
+FAIL tests-first: gate refuses a PR the agent merged (rc=1 refused: HARDEN feature F7: no tests-first PR recorded (state tests_first.pr = 'request:/tmp/tmp.gj4452TIYM/tf/proj/state/forge/20261212T0507
+FAIL tests-first: gate refuses a merge by another collaborator (rc=1 refused: HARDEN feature F7: no tests-first PR recorded (state tests_first.pr = 'request:/tmp/tmp.gj4452TIYM/tf/proj/state/forge/202
+FAIL tests-first: gate refuses a merge into another base (rc=1 refused: HARDEN feature F7: no tests-first PR recorded (state tests_first.pr = 'request:/tmp/tmp.gj4452TIYM/tf/proj/state/forge/20261212T
+FAIL tests-first: gate passes after the owner's merge and pulls it in (rc=1 refused: HARDEN feature F7: no tests-first PR recorded (state tests_first.pr = 'request:/tmp/tmp.gj4452TIYM/tf/proj/state/fo
+FAIL forge: pr-create adds the agent label ()
+FAIL forge: bot token used when configured ()
+FAIL forge: no bot, harden PR: merge refused (rc=3)
+FAIL forge: pr-merged confirms the expected head and base
+FAIL forge: pr-merged refuses a different merged head (rc=3 {"request":"/tmp/tmp.gj4452TIYM/root/state/forge/20261212T050717-pr-merged.json"})
+FAIL forge: pr-merged refuses another base
+FAIL forge: available when the repo can be read
+FAIL forge: not available offline
+FAIL forge: scripts and templates call GitHub through REST only (/tmp/claude-0/-home-user-lab/faa70b32-9f5a-5a1f-a267-42c32f55a691/scratchpad/forge-master/claudex-harness/harness/scripts/forge.sh:21:i
+FAIL codex-effort: set writes one top-level effort line and keeps the rest (rc=127)
+FAIL codex-effort: set refuses an unknown effort
+FAIL codex-effort: audit passes when every call in this folder ran at the effort (rc=127 )
+FAIL codex-effort: audit fails on a call at Codex's default effort (rc=127 )
+FAIL codex-effort: audit fails when the project file doesn't hold the effort (rc=127 rc2=127 )
+FAIL codex-effort: audit fails when no call is found (rc=127)
+FAIL codex-effort: record keeps every run and a failed run stays failed
+FAIL templates: loop nodes get effort from codex-effort.sh, not an ignored effort key
+selftest: 145 passed, 44 failed

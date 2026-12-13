@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "Owner-approved crypto, one-time-code and hashing libraries. Node's built-in crypto module, WebCrypto and the framework's own password hashing need no entry. No npm package is approved yet; the owner adds entries, never the engine.",
+  "allowed": []
+}

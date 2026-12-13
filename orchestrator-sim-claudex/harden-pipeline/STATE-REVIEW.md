@@ -94,6 +94,7 @@ Effect on #56: W7's deterministic verdict replaces the `draft` branch of `handof
 6. (2026-12-04) #59 merged to master; #60 merged into `claudex-harden-w1` after that, so W2 missed master. Owner chose A: #65 retargeted to `master` and carries W2 + W3.
 7. (2026-12-12) Asked "What's open?", then about the risk of abandoning the F9 run, then: "Yes, abandon it and keep the files as evidence. Do hardening on empush orchestrator." Done: run 65f5aa1e abandoned; files in `evidence/f9-design-run-65f5aa1e/` (PR #73); V13 is open until empush.
 8. (2026-12-12) Scope: "Finish #56, prove on empush". W5 to W10 are built in `claudex-harness/harness/` (the source since PR #72) and re-pinned into `orchestrator-sim-claudex/harness/`; the V rows that need live runs are recorded on empush features. Base: wait for empush PR #1 (adoption, another session) to merge before branching there.
+9. (2026-12-13) Asked "before we start i want to ensure that the harden is for empush not lab's claudex". Offered a scope plan; answer: "yes, go with that scope plan". Plan: (a) W6 to W10 are built generic in `claudex-harness/`; (b) Part B's seeded bugs run on an unmerged empush scratch branch, not lab's `claudex-harden-seeded`; (c) Part C is one real empush feature, not lab's F5; (d) V3 (branch protection on yogex/lab) and V9 (lab's dependency audit) are marked out of scope for lab, not passed; (e) V28 calibration briefs are written generic with empush examples. Part C still needs the owner's separate go-ahead.
 
 ## Findings from empush (peer session "Claudex to empush MVP", 2026-12-12)
 

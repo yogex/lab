@@ -16,20 +16,20 @@ expect() { # name, brief text, jq test on output, expected exit code. F9 starts 
 }
 expect "plain normal brief"            'FEATURE F9 ISSUE #1 TIER normal\nShow a greeting\n'                 '.harden==false and .harden_plan==""' 0
 expect "HARDEN on the first line"      'FEATURE F9 ISSUE #1 TIER high HARDEN\nShow a greeting\n'            '.harden==true and .harden_why=="brief" and (.harden_plan|test("CHECKLIST.md"))' 0
-expect "keyword turns HARDEN on"       'FEATURE F9 ISSUE #1 TIER high\nAdd Sign-In for users\n'            '.harden==true and (.harden_why|test("sign-in"))' 0
+expect "keyword is only an alarm"       'FEATURE F9 ISSUE #1 TIER high\nAdd Sign-In for users\n'            '.harden==false and (.keyword_hits|index("sign-in"))' 0
 expect "HARDEN refuses normal tier"    'FEATURE F9 ISSUE #1 TIER normal HARDEN\nShow a greeting\n'          '.error|test("TIER high")' 1
-expect "keyword refuses normal tier"   'FEATURE F9 ISSUE #1 TIER normal\nReset a forgotten password\n'      '.error|test("TIER high")' 1
+expect "keyword at normal tier is allowed" 'FEATURE F9 ISSUE #1 TIER normal\nReset a forgotten password\n'  '.harden==false and (.keyword_hits|index("password"))' 0
 expect "whole words only"              'FEATURE F9 ISSUE #1 TIER normal\nPasswordless tokenizer, accessible\n' '.harden==false' 0
 expect "out-of-scope mention ignored"  'FEATURE F9 ISSUE #1 TIER normal\n## Summary\nList items\n## Out of scope\nSign-in (later)\n' '.harden==false' 0
-expect "keyword after out of scope"    'FEATURE F9 ISSUE #1 TIER high\n## Out of scope\nx\n## Notes\nStore the session\n' '.harden==true' 0
+expect "keyword after out of scope"    'FEATURE F9 ISSUE #1 TIER high\n## Out of scope\nx\n## Notes\nStore the session\n' '.harden==false and (.keyword_hits|length)>0' 0
 expect "hint in an HTML comment ignored" 'FEATURE F9 ISSUE #1 TIER normal\n## Risk tier\nnormal\n<!-- high: sign-in, sessions -->\n' '.harden==false' 0
 expect "out-of-scope list items ignored" 'FEATURE F9 ISSUE #1 TIER normal\n## Out of scope\n\n- Sign-in (later)\n- Sessions\n' '.harden==false' 0
-expect "text after out-of-scope checked" 'FEATURE F9 ISSUE #1 TIER high\n## Out of scope\nNothing.\n\nAlso: add password reset by email.\n' '.harden==true' 0
-expect "plural and access words"         'FEATURE F9 ISSUE #1 TIER high\nRate-limit failed logins\n'                 '.harden==true' 0
-expect "sharing and owners"              'FEATURE F9 ISSUE #1 TIER high\nShare a list; owners can revoke it\n'       '.harden==true' 0
-expect "uploads and accounts"            'FEATURE F9 ISSUE #1 TIER high\nUsers upload avatars to their account\n'    '.harden==true' 0
-expect "shared with is a keyword"        'FEATURE F9 ISSUE #1 TIER high\nLists can be shared with other users\n'   '.harden==true' 0
-expect "shared header stays normal"      'FEATURE F9 ISSUE #1 TIER normal\nA shared header on every page\n'          '.harden==false' 0
+expect "text after out-of-scope checked" 'FEATURE F9 ISSUE #1 TIER high\n## Out of scope\nNothing.\n\nAlso: add password reset by email.\n' '(.keyword_hits|length)>0' 0
+expect "plural and access words"         'FEATURE F9 ISSUE #1 TIER high\nRate-limit failed logins\n'                 '(.keyword_hits|length)>0' 0
+expect "sharing and owners"              'FEATURE F9 ISSUE #1 TIER high\nShare a list; owners can revoke it\n'       '(.keyword_hits|length)>0' 0
+expect "uploads and accounts"            'FEATURE F9 ISSUE #1 TIER high\nUsers upload avatars to their account\n'    '(.keyword_hits|length)>0' 0
+expect "shared with is a keyword"        'FEATURE F9 ISSUE #1 TIER high\nLists can be shared with other users\n'   '(.keyword_hits|length)>0' 0
+expect "shared header stays normal"      'FEATURE F9 ISSUE #1 TIER normal\nA shared header on every page\n'          '.harden==false and (.keyword_hits|length)==0' 0
 expect "HARDEN recorded in state"        'FEATURE F7 ISSUE #1 TIER high HARDEN\nx\n'                                  '.harden==true' 0
 jq -e '.harden==true' "$CLAUDEX_ROOT/state/F7.json" >/dev/null 2>&1 && ok "state file says harden" || bad "state file says harden"
 expect "state keeps HARDEN on"           'FEATURE F7 ISSUE #1 TIER high\nshorter brief\n'                             '.harden==true and .harden_why=="state"' 0
@@ -78,26 +78,50 @@ out="$(brief 'FEATURE F5 ISSUE #1 TIER high\nx\n')"; rc=$?
 ( cd "$CLAUDEX_ROOT" && "$H/scripts/checkpoint.sh" F5 built next ) >/dev/null 2>&1
 [ $? = 1 ] && grep -q 'not json' "$CLAUDEX_ROOT/state/F5.json" && ok "checkpoint refuses a corrupt state file" || bad "checkpoint refuses a corrupt state file"
 
-# Fake gh: logged in; "pr view" prints the labels in $FAKE_LABELS; records merges.
+# Fake gh: a small stand-in for GitHub's REST API through `gh api` (the scripts use REST only), plus
+# `gh pr ready` (the one GraphQL call). It applies --jq with real jq and logs writes to $FAKE_LOG.
+# FAKE_AUTH=1: the repo can't be read (offline mode). FAKE_PR: the branch's open PR. FAKE_LABELS: labels.
+# FAKE_EVENTS: label events, as JSON or as "<label>\t<actor>" lines. FAKE_MERGED: the PR as REST returns it.
 mkdir -p "$tmp/bin"; cat > "$tmp/bin/gh" <<'EOF'
 #!/usr/bin/env bash
-case "$1 $2" in
-  "auth status") exit "${FAKE_AUTH:-0}" ;;
-  "pr view") [ -n "${FAKE_VIEW_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }
-    case "$*" in *mergedAt*) [ -n "${FAKE_MERGED:-}" ] || exit 1; echo "$FAKE_MERGED" ;; *isDraft*) [ -n "${FAKE_PR:-}" ] || exit 1; echo "$FAKE_PR ${FAKE_ISDRAFT:-false}" ;;
-      *"json number"*) echo "${FAKE_PR:-12}" ;; *"json comments"*) printf '%b' "${FAKE_COMMENTS:-}" ;;
-      *"json url"*) echo "https://github.com/o/r/pull/12" ;; *) printf '%s\n' ${FAKE_LABELS:-} ;; esac ;;
-  "api user") echo "${FAKE_ME:-claudex-bot}" ;;
-  "api "*) [ -n "${FAKE_API_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }
-    # Guard tests set FAKE_ISSUE and read JSON; owner-decision tests read FAKE_EVENTS lines.
-    case "$2" in *'pulls?'*) echo "${FAKE_PULLS:-[]}" ;; */pulls/77) echo "${FAKE_TF:-{\}}" ;;
-      *) if [ -n "${FAKE_ISSUE:-}" ]; then case "$2" in *events*page=1) echo "${FAKE_EVENTS:-[]}" ;; *events*) echo '[]' ;; *) echo "${FAKE_ISSUE}" ;; esac; else printf '%b' "${FAKE_EVENTS:-}"; fi ;; esac ;;
-  "pr comment") echo "comment $*" >> "$FAKE_LOG" ;;
-  "pr edit") echo "edit $*" >> "$FAKE_LOG" ;;
-  "pr ready") echo "ready $*" >> "$FAKE_LOG" ;;
-  "pr merge") echo "merged $3" >> "$FAKE_LOG" ;;
-  "label create") echo "label $3" >> "$FAKE_LOG" ;;
-  "pr create") echo "${GH_TOKEN:+token=$GH_TOKEN }create $*" >> "$FAKE_LOG"; echo "https://github.com/o/r/pull/88" ;;
+log() { echo "$*" >> "$FAKE_LOG"; }
+if [ "$1 $2" = "pr ready" ]; then log "ready $*"; exit 0; fi
+[ "$1" = api ] || { echo "fake gh: only 'gh api' and 'gh pr ready', got: $*" >&2; exit 64; }
+shift; ep=""; m=""; q=""; fields=()
+while [ $# -gt 0 ]; do case "$1" in
+  -X|--method) m="$2"; shift 2 ;; -q|--jq) q="$2"; shift 2 ;; -f|-F|--field|--raw-field) fields+=("$2"); shift 2 ;;
+  -H|--header) shift 2 ;; --paginate|--silent) shift ;; *) ep="$1"; shift ;; esac; done
+[ -n "$m" ] || { [ "${#fields[@]}" -gt 0 ] && m=POST || m=GET; }
+field() { local f v; for f in "${fields[@]}"; do [ "${f%%=*}" = "$1" ] || continue; v="${f#*=}"
+  [ "${v:0:1}" = @ ] && v="$(cat "${v:1}")"; printf '%s\n' "$v"; done; }
+out() { if [ -n "$q" ]; then jq -r "$q" <<<"$1"; else printf '%s\n' "$1"; fi; }
+[ -n "${FAKE_API_FAIL:-}" ] && [ "$ep" != 'repos/{owner}/{repo}' ] && { echo "HTTP 502" >&2; exit 1; }
+n="$(cut -d/ -f5 <<<"${ep%%\?*}")"; page=1; [[ "$ep" == *page=* ]] && page="${ep##*page=}"; page="${page%%&*}"
+case "$m $ep" in
+  'GET repos/{owner}/{repo}') [ "${FAKE_AUTH:-0}" = 0 ] || { echo "HTTP 401" >&2; exit 1; }; out '{"full_name":"o/r"}' ;;
+  "GET user") out "{\"login\":\"${FAKE_ME:-claudex-bot}\"}" ;;
+  "GET repos/o/r/pulls?state=open&head="*) if [ -n "${FAKE_PR:-}" ]; then out "[{\"number\":$FAKE_PR,\"draft\":${FAKE_ISDRAFT:-false}}]"; else out '[]'; fi ;;
+  "GET repos/o/r/pulls?state=all&head="*) out "[{\"number\":${FAKE_PR:-12}}]" ;;
+  "GET repos/o/r/pulls?"*) out "${FAKE_PULLS:-[]}" ;;
+  "GET repos/o/r/pulls/77") out "${FAKE_TF:-{\}}" ;;
+  "GET repos/o/r/pulls/"*) if [ -n "${FAKE_MERGED:-}" ]; then out "$FAKE_MERGED"; elif [ -n "${FAKE_ISSUE:-}" ]; then out "$FAKE_ISSUE"
+    else out "{\"number\":$n,\"merged\":false,\"base\":{\"ref\":\"main\"},\"head\":{\"sha\":\"h0\"}}"; fi ;;
+  "GET repos/o/r/issues/"*/labels*) [ -n "${FAKE_VIEW_FAIL:-}" ] && { echo "HTTP 502" >&2; exit 1; }
+    out "$(printf '%s\n' ${FAKE_LABELS:-} | jq -R 'select(. != "") | {name:.}' | jq -sc .)" ;;
+  "GET repos/o/r/issues/"*/events*) [ "$page" = 1 ] || { out '[]'; exit 0; }; e="${FAKE_EVENTS:-[]}"
+    case "$e" in \[*) out "$e" ;; *) out "$(printf '%b' "$e" | jq -R 'select(. != "") | split("\t") | {event:"labeled",label:{name:.[0]},actor:{login:.[1]}}' | jq -sc .)" ;; esac ;;
+  "GET repos/o/r/issues/"*/comments*) [ "$page" = 1 ] || { out '[]'; exit 0; }
+    out "$(printf '%b' "${FAKE_COMMENTS:-}" | jq -R 'select(. != "") | {body:.}' | jq -sc .)" ;;
+  "POST repos/o/r/labels") log "label $(field name)"; out '{}' ;;
+  "POST repos/o/r/issues/"*/labels) log "label-add $n $(field 'labels[]' | tr '\n' ' ')"; out '[]' ;;
+  "DELETE repos/o/r/issues/"*/labels/*) log "label-remove $n ${ep##*/}" ;;
+  "POST repos/o/r/issues/"*/comments) log "comment $n"; field body >> "$FAKE_LOG"; out '{}' ;;
+  "POST repos/o/r/issues") log "issue $(field title) labels=$(field 'labels[]' | tr '\n' ' ')"; out '{"number":90,"html_url":"https://github.com/o/r/issues/90"}' ;;
+  "POST repos/o/r/pulls") log "${GH_TOKEN:+token=$GH_TOKEN }create head=$(field head) base=$(field base) title=$(field title) draft=$(field draft)"
+    out '{"number":88,"html_url":"https://github.com/o/r/pull/88"}' ;;
+  "PATCH repos/o/r/pulls/"*) log "edit $n"; out '{}' ;;
+  "PUT repos/o/r/pulls/"*/merge) log "merged $n $(field sha)"; out '{"merged":true,"message":"merged"}' ;;
+  *) echo "fake gh: unhandled $m $ep" >&2; exit 64 ;;
 esac
 EOF
 unset GH_TOKEN GITHUB_TOKEN CLAUDEX_BOT_TOKEN CLAUDEX_AGENT CLAUDEX_AGENT_LOGIN; export GITHUB_REPOSITORY=o/r
@@ -111,14 +135,14 @@ FAKE_VIEW_FAIL=1 "$H/scripts/forge.sh" merge 6 2>/dev/null; rc=$?
 FAKE_LABELS="other" "$H/scripts/forge.sh" merge 8 >/dev/null 2>&1; rc=$?
 { [ "$rc" = 0 ] && grep -q "merged 8" "$FAKE_LOG"; } && ok "merge allows other PRs" || bad "merge allows other PRs (rc=$rc)"
 "$H/scripts/forge.sh" pr-create b base "t" /dev/null harden >/dev/null 2>&1
-{ grep -q "label harden" "$FAKE_LOG" && grep -q "create.*--label harden" "$FAKE_LOG"; } && ok "pr-create adds the harden label" || bad "pr-create adds the harden label"
+{ grep -q "^label harden$" "$FAKE_LOG" && grep -q "^label-add 88 bengine harden" "$FAKE_LOG"; } && ok "pr-create adds the harden label" || bad "pr-create adds the harden label"
 : > "$FAKE_LOG"; "$H/scripts/forge.sh" pr-create b base "t" /dev/null harden draft >/dev/null 2>&1
-grep -q "create.*--draft" "$FAKE_LOG" && ok "pr-create opens a draft" || bad "pr-create opens a draft"
+grep -q "create .*draft=true" "$FAKE_LOG" && ok "pr-create opens a draft" || bad "pr-create opens a draft"
 : > "$FAKE_LOG"; FAKE_PR=12 "$H/scripts/forge.sh" pr-create b base "t" /dev/null harden draft >/dev/null 2>&1
-{ ! grep -q "^create" "$FAKE_LOG" && grep -q "edit pr edit 12" "$FAKE_LOG" && grep -q "ready pr ready 12 --undo" "$FAKE_LOG"; } \
+{ ! grep -q "^create" "$FAKE_LOG" && grep -q "^edit 12$" "$FAKE_LOG" && grep -q "^label-add 12 bengine harden" "$FAKE_LOG" && grep -q "ready pr ready 12 --undo" "$FAKE_LOG"; } \
   && ok "re-ship updates the open PR and makes it a draft" || bad "re-ship updates the open PR and makes it a draft ($(tr '\n' ';' < "$FAKE_LOG"))"
 : > "$FAKE_LOG"; FAKE_PR=12 FAKE_ISDRAFT=true "$H/scripts/forge.sh" pr-create b base "t" /dev/null harden >/dev/null 2>&1
-{ grep -q "edit pr edit 12" "$FAKE_LOG" && grep -q "ready pr ready 12$" "$FAKE_LOG"; } && ok "approved re-ship marks the draft ready" || bad "approved re-ship marks the draft ready ($(tr '\n' ';' < "$FAKE_LOG"))"
+{ grep -q "^edit 12$" "$FAKE_LOG" && grep -q "ready pr ready 12$" "$FAKE_LOG"; } && ok "approved re-ship marks the draft ready" || bad "approved re-ship marks the draft ready ($(tr '\n' ';' < "$FAKE_LOG"))"
 out="$(FAKE_AUTH=1 "$H/scripts/forge.sh" merge 9)"; rc=$?; f="$(jq -r .request <<<"$out" 2>/dev/null)"
 { [ "$rc" = 3 ] && jq -e '.note|test("harden")' "$f" >/dev/null 2>&1; } && ok "offline merge request carries the harden note" || bad "offline merge request carries the harden note (rc=$rc)"
 
@@ -154,7 +178,7 @@ jq -e '.decision=="none" and (.ignored[0]|test("some-bot"))' >/dev/null 2>&1 <<<
 [ "$(FAKE_LABELS="owner:accept owner:rework" FAKE_EVENTS='owner:accept\tfixture-owner\nowner:rework\tfixture-owner\n' d)" = rework ] && ok "decision: both means rework" || bad "decision: both means rework"
 FAKE_LABELS="owner:accept" FAKE_API_FAIL=1 "$H/scripts/forge.sh" owner-decision b >/dev/null 2>&1; [ $? = 4 ] && ok "decision: unreadable events fail closed" || bad "decision: unreadable events fail closed"
 : > "$FAKE_LOG"; "$H/scripts/forge.sh" pr-label b add needs-owner >/dev/null 2>&1
-grep -q "edit pr edit b --add-label needs-owner" "$FAKE_LOG" && ok "pr-label adds a label" || bad "pr-label adds a label ($(tr '\n' ';' < "$FAKE_LOG"))"
+grep -q "^label-add 12 needs-owner" "$FAKE_LOG" && ok "pr-label adds a label" || bad "pr-label adds a label ($(tr '\n' ';' < "$FAKE_LOG"))"
 
 # nudge.sh never fails the run. Fake curl prints the status in $FAKE_CURL and logs the call.
 cat > "$tmp/bin/curl" <<'EOF2'
@@ -163,7 +187,7 @@ echo "curl $*" >> "$FAKE_LOG"; [ "${FAKE_CURL:-200}" = down ] && exit 7; printf 
 EOF2
 chmod +x "$tmp/bin/curl"
 : > "$FAKE_LOG"; out="$("$H/scripts/nudge.sh" b "T1" m)"
-{ jq -e '.sent==true and .via=="github"' >/dev/null 2>&1 <<<"$out" && grep -q "comment pr comment b --body" "$FAKE_LOG" && grep -q "^@fixture-owner \*\*T1" "$FAKE_LOG"; } && ok "nudge: github comment mentions owner" || bad "nudge: github comment mentions owner ($out)"
+{ jq -e '.sent==true and .via=="github"' >/dev/null 2>&1 <<<"$out" && grep -q "^comment 12$" "$FAKE_LOG" && grep -q "^@fixture-owner \*\*T1" "$FAKE_LOG"; } && ok "nudge: github comment mentions owner" || bad "nudge: github comment mentions owner ($out)"
 : > "$FAKE_LOG"; out="$(FAKE_COMMENTS='x\n<!-- claudex-nudge: T1 -->\n' "$H/scripts/nudge.sh" b "T1" m)"
 { jq -e '.sent==false' >/dev/null 2>&1 <<<"$out" && ! grep -q "pr comment" "$FAKE_LOG"; } && ok "nudge: same title sent once" || bad "nudge: same title sent once ($out)"
 out="$(FAKE_ME=fixture-owner "$H/scripts/nudge.sh" b "T2" m)"; jq -e '.reason|test("won.t notify")' >/dev/null 2>&1 <<<"$out" && ok "nudge: warns when gh is the owner" || bad "nudge: warns when gh is the owner ($out)"
@@ -177,7 +201,7 @@ out="$(CLAUDEX_NUDGE=ntfy CLAUDEX_NTFY_TOPIC=tp FAKE_CURL=down "$H/scripts/nudge
 git -C "$CLAUDEX_ROOT" branch -q simulation/claudex-f8 2>/dev/null
 jq -n '{feature:"F8",state:"pr-draft",branch:"simulation/claudex-f8"}' > "$CLAUDEX_ROOT/state/F8.json"
 : > "$FAKE_LOG"; ( cd "$CLAUDEX_ROOT" && FAKE_LABELS="needs-owner" "$H/scripts/feature.sh" start F10 simulation/claudex-f8 ) >/dev/null 2>&1; rc=$?
-{ [ "$rc" = 5 ] && grep -q "pr comment simulation/claudex-f8 .*F10 blocked by F8" "$FAKE_LOG" && ! ls -d "$tmp"/.claudex-wt/*/F10 >/dev/null 2>&1; } && ok "feature: draft dependency blocks and nudges" || bad "feature: draft dependency blocks and nudges (rc=$rc)"
+{ [ "$rc" = 5 ] && grep -q "^comment 12$" "$FAKE_LOG" && grep -q "F10 blocked by F8" "$FAKE_LOG" && ! ls -d "$tmp"/.claudex-wt/*/F10 >/dev/null 2>&1; } && ok "feature: draft dependency blocks and nudges" || bad "feature: draft dependency blocks and nudges (rc=$rc)"
 ( cd "$CLAUDEX_ROOT" && FAKE_LABELS="owner:accept" FAKE_EVENTS='owner:accept\tfixture-owner\n' "$H/scripts/feature.sh" start F10 simulation/claudex-f8 ) >/dev/null 2>&1; rc=$?
 { [ "$rc" = 0 ] && ls -d "$tmp"/.claudex-wt/*/F10 >/dev/null 2>&1; } && ok "feature: owner accept unblocks" || bad "feature: owner accept unblocks (rc=$rc)"
 jq -n '{feature:"F8",state:"merged",branch:"simulation/claudex-f8"}' > "$CLAUDEX_ROOT/state/F8.json"
@@ -361,22 +385,22 @@ out="$(tf check)"; rc=$?; { [ "$rc" = 1 ] && grep -q "proj/src/x" <<<"$out"; } &
 rm "$t/proj/src/x"; out="$(tf check)"; [ $? = 0 ] && ok "tests-first: check passes test files only" || bad "tests-first: check passes test files only ($out)"
 out="$(tf gate F7)"; rc=$?; { [ "$rc" = 1 ] && grep -q "no tests-first PR recorded" <<<"$out"; } && ok "tests-first: gate refuses before the PR exists" || bad "tests-first: gate refuses before the PR exists (rc=$rc $out)"
 : > "$FAKE_LOG"; out="$(tf open F7)"; rc=$?
-{ [ "$rc" = 0 ] && grep -q "create.*--base feat-f7.*--label tests-first" "$FAKE_LOG" && git -C "$o" rev-parse -q --verify feat-f7-tests >/dev/null \
+{ [ "$rc" = 0 ] && grep -q "create head=feat-f7-tests base=feat-f7 " "$FAKE_LOG" && grep -q "^label-add 88 bengine tests-first" "$FAKE_LOG" && git -C "$o" rev-parse -q --verify feat-f7-tests >/dev/null \
   && [ "$(git -C "$t" rev-parse --abbrev-ref HEAD)" = feat-f7 ] && [ ! -e "$t/proj/tests/acceptance/f7.spec" ] \
   && jq -e '.tests_first.pr=="88" and .tests_first.base=="feat-f7"' "$t/proj/state/F7.json" >/dev/null; } \
   && ok "tests-first: open pushes the tests branch and opens a PR into the feature branch" || bad "tests-first: open pushes the tests branch and opens a PR into the feature branch (rc=$rc $out; $(cat "$FAKE_LOG"))"
 out="$(tf gate F7)"; rc=$?; { [ "$rc" = 1 ] && grep -q "not merged" <<<"$out"; } && ok "tests-first: gate refuses an unmerged PR" || bad "tests-first: gate refuses an unmerged PR (rc=$rc $out)"
 tsha="$(git -C "$o" rev-parse feat-f7-tests)"
-out="$(FAKE_MERGED="{\"mergedAt\":\"x\",\"mergeCommit\":{\"oid\":\"$tsha\"},\"mergedBy\":{\"login\":\"fixture-owner\"},\"baseRefName\":\"feat-f7\"}" tf gate F7)"; rc=$?
+out="$(FAKE_MERGED="{\"merged\":true,\"merge_commit_sha\":\"$tsha\",\"merged_by\":{\"login\":\"fixture-owner\"},\"base\":{\"ref\":\"feat-f7\"},\"head\":{\"sha\":\"x\"}}" tf gate F7)"; rc=$?
 { [ "$rc" = 1 ] && grep -q "is not in feat-f7" <<<"$out"; } && ok "tests-first: gate refuses when the merge isn't in the branch" || bad "tests-first: gate refuses when the merge isn't in the branch (rc=$rc $out)"
 ( cd "$tmp" && git clone -q "$o" own && cd own && git config user.email o@o && git config user.name o && git checkout -q feat-f7 \
   && git merge -q --no-ff -m "Merge tests-first" origin/feat-f7-tests && git push -q origin feat-f7 ) >/dev/null 2>&1
-msha="$(git -C "$o" rev-parse feat-f7)"; M="{\"mergedAt\":\"x\",\"mergeCommit\":{\"oid\":\"$msha\"},\"mergedBy\":{\"login\":\"%s\"},\"baseRefName\":\"feat-f7\"}"
+msha="$(git -C "$o" rev-parse feat-f7)"; M="{\"merged\":true,\"merge_commit_sha\":\"$msha\",\"merged_by\":{\"login\":\"%s\"},\"base\":{\"ref\":\"feat-f7\"},\"head\":{\"sha\":\"x\"}}"
 out="$(CLAUDEX_AGENT_LOGIN=botty FAKE_MERGED="$(printf "$M" botty)" tf gate F7)"; rc=$?
 { [ "$rc" = 1 ] && grep -q "merged by 'botty'" <<<"$out"; } && ok "tests-first: gate refuses a PR the agent merged" || bad "tests-first: gate refuses a PR the agent merged (rc=$rc $out)"
 out="$(FAKE_MERGED="$(printf "$M" alice)" tf gate F7)"; rc=$?
 { [ "$rc" = 1 ] && grep -q "merged by 'alice', who is not the owner" <<<"$out"; } && ok "tests-first: gate refuses a merge by another collaborator" || bad "tests-first: gate refuses a merge by another collaborator (rc=$rc $out)"
-out="$(FAKE_MERGED="$(printf "$M" fixture-owner | sed 's/"baseRefName":"feat-f7"/"baseRefName":"main"/')" tf gate F7)"; rc=$?
+out="$(FAKE_MERGED="$(printf "$M" fixture-owner | sed 's/"base":{"ref":"feat-f7"}/"base":{"ref":"main"}/')" tf gate F7)"; rc=$?
 { [ "$rc" = 1 ] && grep -q "merged into 'main', not the feature branch 'feat-f7'" <<<"$out"; } && ok "tests-first: gate refuses a merge into another base" || bad "tests-first: gate refuses a merge into another base (rc=$rc $out)"
 out="$(FAKE_MERGED="$(printf "$M" fixture-owner)" tf gate F7)"; rc=$?
 { [ "$rc" = 0 ] && [ -e "$t/proj/tests/acceptance/f7.spec" ] && jq -e --arg s "$msha" '.tests_first.merge_sha==$s' "$t/proj/state/F7.json" >/dev/null; } \
@@ -386,7 +410,7 @@ echo '{"feature":"F8"}' > "$t/proj/state/F8.json"; out="$(tf gate F8)"; rc=$?
 
 # Forge identity (W1.4, V4): agent label on every PR; bot token used when configured.
 : > "$FAKE_LOG"; "$H/scripts/forge.sh" pr-create b base "t" /dev/null >/dev/null 2>&1
-grep -q "create.*--label bengine" "$FAKE_LOG" && ok "forge: pr-create adds the agent label" || bad "forge: pr-create adds the agent label ($(tr '\n' ';' < "$FAKE_LOG"))"
+grep -q "^label-add 88 bengine" "$FAKE_LOG" && ok "forge: pr-create adds the agent label" || bad "forge: pr-create adds the agent label ($(tr '\n' ';' < "$FAKE_LOG"))"
 : > "$FAKE_LOG"; CLAUDEX_BOT_TOKEN=bot-xyz "$H/scripts/forge.sh" pr-create b base "t" /dev/null >/dev/null 2>&1
 grep -q "token=bot-xyz create" "$FAKE_LOG" && ok "forge: bot token used when configured" || bad "forge: bot token used when configured ($(tr '\n' ';' < "$FAKE_LOG"))"
 : > "$FAKE_LOG"; FAKE_LABELS="harden" "$H/scripts/forge.sh" merge 7 2>/dev/null; rc=$?
@@ -429,6 +453,202 @@ tmc "$tmp/none.md" >/dev/null; [ $? = 1 ] && ok "threat model: missing file fail
 jq '.harden.threat_model={actors:[],entry_points:["CLI"]}' "$CLAUDEX_CONFIG" > "$tmp/tm2.json"
 out="$(CLAUDEX_CONFIG="$tmp/tm2.json" "$H/scripts/threat-model.sh" check "$tm")"; rc=$?
 [ "$rc" = 1 ] && grep -q 'does not name: CLI' <<<"$out" && ok "threat model: entry points come from config" || bad "threat model: entry points come from config (rc=$rc $out)"
+
+# redteam.sh (W6): the harness, not the model, decides what a review finding or a probe result counts as.
+rt() { PATH="${PATH#"$tmp/bin:"}" CLAUDEX_CONFIG="$tmp/rt.json" "$H/scripts/redteam.sh" "$@"; }   # real curl, not the fake one
+rp="$tmp/rt"; mkdir -p "$rp/probes" "$rp/logs"
+port="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')"
+jq --arg u "http://127.0.0.1:$port" '.harden.redteam={url:$u,start:("python3 -m http.server " + ($u|split(":")[2]) + " --bind 127.0.0.1"),wait_s:15,timeout_s:2,accounts:"printf \"USER_A=alice\\nUSER_B=bob\\n\"",scanner_logs:["logs/*.log"]}
+  | .harden.tests_first.paths=["tests/abuse/**"]' "$tmp/tm.json" > "$tmp/rt.json"
+printf 'semgrep: 1 finding\n' > "$tmp/root/logs-scan.log"; mkdir -p "$tmp/root/logs"; printf 'semgrep: 1 finding\n' > "$tmp/root/logs/semgrep.log"
+out="$(rt pack "$tm" "$rp/pack.md")"; rc=$?
+{ [ "$rc" = 0 ] && grep -q "A1 | read by id" "$rp/pack.md" && grep -q "H10" "$rp/pack.md" && grep -q "semgrep: 1 finding" "$rp/pack.md"; } \
+  && ok "redteam: pack holds the threat model, the checklist and scanner logs" || bad "redteam: pack holds the threat model, the checklist and scanner logs (rc=$rc $out)"
+cat > "$rp/review.json" <<'JSON'
+{"findings":[
+ {"severity":"critical","file":"src/a.ts","line":12,"ref":"A1","issue":"read by id works across users"},
+ {"severity":"important","file":"src/b.ts","line":7,"ref":"H10","issue":"export skips the owner check"},
+ {"severity":"important","file":"","line":3,"ref":"A1","issue":"no file"},
+ {"severity":"important","file":"src/c.ts","line":0,"ref":"A1","issue":"no line"},
+ {"severity":"minor","file":"src/d.ts","line":4,"issue":"no reference"},
+ {"severity":"minor","file":"src/e.ts","line":5,"ref":"A9","issue":"unknown abuse case"}]}
+JSON
+out="$(rt filter "$rp/review.json" "$tm" "$rp/f")"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.kept==2 and .dropped==4 and (.reasons|length)==4' <<<"$out" >/dev/null \
+  && jq -e 'map(.ref)==["A1","H10"]' "$rp/f/kept.json" >/dev/null && jq -e 'map(.finding.issue)|index("no file") and index("unknown abuse case")' "$rp/f/dropped.json" >/dev/null; } \
+  && ok "redteam: findings without file, line or a real reference are dropped and counted" || bad "redteam: findings without file, line or a real reference are dropped and counted (rc=$rc $out)"
+printf '%s\n' '#!/usr/bin/env bash' 'curl -fsS -o /dev/null "$BASE_URL/" && [ "$USER_A" = alice ] && [ "$USER_B" = bob ]' > "$rp/probes/A1-read.sh"
+printf '%s\n' '#!/usr/bin/env bash' '[ -n "${SECRET_LEAK:-}" ] && exit 0; exit 1' > "$rp/probes/A2-gql.sh"
+printf '%s\n' '#!/usr/bin/env bash' 'sleep 6' > "$rp/probes/A3-slow.sh"
+{ cat "$tm"; echo '| A3 | slow | H6 |'; echo '| A4 | no probe written | H6 |'; } > "$rp/tm4.md"
+out="$(SECRET_LEAK=1 rt run "$rp/probes" "$rp/tm4.md" "$rp/results.json")"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.probes==4 and .succeeded==1 and .failed==1 and .errors==1 and .missing==1' <<<"$out" >/dev/null \
+  && jq -e '(map({(.case):.outcome})|add)=={"A1":"succeeded","A2":"failed","A3":"error","A4":"missing"} and (.[0].sha256|length)==64' "$rp/results.json" >/dev/null; } \
+  && ok "redteam: harness runs every probe from exit codes (0 succeeded, 1 failed, other error, none missing), app served, secrets not passed" \
+  || bad "redteam: harness runs every probe from exit codes (rc=$rc $out $(cat "$rp/results.json" 2>/dev/null))"
+printf '{"claimed_succeeded":["A2-gql.sh"]}\n' > "$rp/summary.json"
+out="$(rt verdict "$rp/results.json" "$rp/summary.json")"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.blocked and .succeeded_names==["A1-read.sh"] and (.disagree|length)==2' <<<"$out" >/dev/null; } \
+  && ok "redteam: verdict follows exit codes when the model's summary disagrees" || bad "redteam: verdict follows exit codes when the model's summary disagrees (rc=$rc $out)"
+jq '[.[]|select(.outcome=="failed")]' "$rp/results.json" > "$rp/clean.json"
+out="$(rt verdict "$rp/clean.json")"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.blocked==false and .succeeded==0' <<<"$out" >/dev/null; } && ok "redteam: only failed probes means not blocked" || bad "redteam: only failed probes means not blocked (rc=$rc $out)"
+out="$(rt regress "$rp/results.json" F9 "$rp/probes")"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.tests==1 and .dir=="tests/abuse"' <<<"$out" >/dev/null && [ -f "$tmp/root/tests/abuse/A1-read.sh" ] && [ -f "$tmp/root/tests/abuse/A1-read.regress.sh" ]; } \
+  && ok "redteam: a succeeded probe becomes a regression test in the tests-first paths" || bad "redteam: a succeeded probe becomes a regression test in the tests-first paths (rc=$rc $out)"
+printf '%s\n' '#!/usr/bin/env bash' 'exit 0' > "$tmp/root/tests/abuse/A1-read.sh"   # the attack works (the real probe needs the app)
+bash "$tmp/root/tests/abuse/A1-read.regress.sh" >/dev/null 2>&1; r1=$?
+printf '%s\n' '#!/usr/bin/env bash' 'exit 1' > "$tmp/root/tests/abuse/A1-read.sh"; bash "$tmp/root/tests/abuse/A1-read.regress.sh" >/dev/null 2>&1; r2=$?
+{ [ "$r1" = 1 ] && [ "$r2" = 0 ]; } && ok "redteam: the regression test fails while the attack works and passes once it is fixed" || bad "redteam: the regression test fails while the attack works and passes once it is fixed (r1=$r1 r2=$r2)"
+rm -rf "$tmp/root/tests" "$tmp/root/logs" "$tmp/root/logs-scan.log"
+
+# verdict.sh and mutation.sh (W7): the HARDEN verdict is deterministic; a model's approval alone passes nothing.
+vd="$tmp/vd"; mkdir -p "$vd"
+echo '{"verdict":"approve","ac":[],"findings":[],"test_edit_rulings":[],"cannot_verify":[]}' > "$vd/review.json"
+echo '{"ok":true,"checks":[]}' > "$vd/checks.json"; echo '{"kept":0,"dropped":0,"blocking":0}' > "$vd/sec.json"
+echo '{"probes":2,"succeeded":0,"failed":2,"errors":0,"missing":0,"blocked":false}' > "$vd/probes.json"
+echo '{"ok":true}' > "$vd/guard.json"; echo '{"enforced":true,"ok":true,"score":82,"floor":75}' > "$vd/mut.json"
+vdc() { "$H/scripts/verdict.sh" "$vd/review.json" "$vd/checks.json" "$vd/sec.json" "$vd/probes.json" "$vd/guard.json" "$vd/mut.json"; }
+out="$(vdc)"; rc=$?; { [ "$rc" = 0 ] && jq -e '.pass and (.gates|all(.[];.)) and (.reasons|length)==0' <<<"$out" >/dev/null; } && ok "verdict: every gate green passes" || bad "verdict: every gate green passes (rc=$rc $out)"
+echo '{"probes":2,"succeeded":1,"failed":1,"errors":0,"missing":0,"blocked":true,"succeeded_names":["A1-x.sh"]}' > "$vd/probes.json"
+out="$(vdc)"; rc=$?; { [ "$rc" = 1 ] && jq -e '.pass==false and .gates.review==true and .gates.probes==false' <<<"$out" >/dev/null; } \
+  && ok "verdict: the review approves but one probe succeeded, the verdict fails" || bad "verdict: the review approves but one probe succeeded, the verdict fails (rc=$rc $out)"
+echo '{"probes":2,"succeeded":0,"failed":2,"errors":0,"missing":0,"blocked":false}' > "$vd/probes.json"
+echo '{"kept":1,"dropped":0,"blocking":1}' > "$vd/sec.json"; out="$(vdc)"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.gates.security==false and (.reasons|map(test("security"))|any)' <<<"$out" >/dev/null; } && ok "verdict: a critical or important security finding fails" || bad "verdict: a critical or important security finding fails (rc=$rc $out)"
+echo '{"kept":0,"dropped":0,"blocking":0}' > "$vd/sec.json"
+echo '{"ok":false}' > "$vd/checks.json"; out="$(vdc)"; rc=$?; { [ "$rc" = 1 ] && jq -e '.gates.checks==false' <<<"$out" >/dev/null; } && ok "verdict: a red check fails" || bad "verdict: a red check fails (rc=$rc $out)"
+echo '{"ok":true}' > "$vd/checks.json"; echo '{"ok":false}' > "$vd/guard.json"; out="$(vdc)"; rc=$?; { [ "$rc" = 1 ] && jq -e '.gates.guard==false' <<<"$out" >/dev/null; } && ok "verdict: a protected-path change fails" || bad "verdict: a protected-path change fails (rc=$rc $out)"
+echo '{"ok":true}' > "$vd/guard.json"; echo '{"enforced":true,"ok":false,"score":60,"floor":75}' > "$vd/mut.json"; out="$(vdc)"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.gates.mutation==false and (.reasons|map(test("60 < 75"))|any)' <<<"$out" >/dev/null; } && ok "verdict: a mutation score below the floor fails" || bad "verdict: a mutation score below the floor fails (rc=$rc $out)"
+echo '{"enforced":true,"ok":true,"score":82,"floor":75}' > "$vd/mut.json"
+jq '.test_edit_rulings=[{"file":"t.ts","ruling":"reject","why":"x"}]' "$vd/review.json" > "$vd/review2.json"
+out="$("$H/scripts/verdict.sh" "$vd/review2.json" "$vd/checks.json" "$vd/sec.json" "$vd/probes.json" "$vd/guard.json" "$vd/mut.json")"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.gates.review==false' <<<"$out" >/dev/null; } && ok "verdict: a rejected test edit fails the review gate" || bad "verdict: a rejected test edit fails the review gate (rc=$rc $out)"
+out="$("$H/scripts/verdict.sh" "$vd/review.json" "$vd/checks.json" "$vd/sec.json" "$vd/probes.json" "$vd/none.json" "$vd/mut.json")"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.gates.guard==false' <<<"$out" >/dev/null; } && ok "verdict: a missing input fails its gate (fail closed)" || bad "verdict: a missing input fails its gate (rc=$rc $out)"
+mu="$tmp/mu"; mkdir -p "$mu/reports/mutation"
+python3 - "$tmp/mu/rep.json" <<'PY'
+import json,sys
+m=lambda s,n:[{"status":s}]*n
+json.dump({"files":{"src/access/a.ts":{"mutants":m("Killed",7)+m("Timeout",1)+m("Survived",1)+m("NoCoverage",1)+m("Ignored",5)},"src/other/b.ts":{"mutants":m("Survived",10)}}},open(sys.argv[1],"w"))
+PY
+out="$("$H/scripts/mutation.sh" score "$mu/rep.json" 'src/access/*')"; { jq -e '.score==80 and .mutants==10' <<<"$out" >/dev/null; } && ok "mutation: score counts killed and timeout over killed, timeout, survived and no coverage" || bad "mutation: score (got $out)"
+out="$("$H/scripts/mutation.sh" score "$mu/rep.json")"; jq -e '.score==40' <<<"$out" >/dev/null && ok "mutation: no globs scores every file" || bad "mutation: no globs scores every file ($out)"
+mur() { jq --argjson fl "$1" --arg c "cp $mu/rep.json reports/mutation/mutation.json" '.harden.mutation={run:$c,paths:["src/access/*"],floor:$fl}' "$CLAUDEX_CONFIG" > "$mu/c.json"; CLAUDEX_ROOT="$mu" CLAUDEX_CONFIG="$mu/c.json" "$H/scripts/mutation.sh" run "$mu/out.json"; }
+out="$(mur 75)"; rc=$?; { [ "$rc" = 0 ] && jq -e '.enforced and .ok and .score==80 and .floor==75' <<<"$out" >/dev/null; } && ok "mutation: a score at or above the floor passes" || bad "mutation: a score at or above the floor passes (rc=$rc $out)"
+out="$(mur 85)"; rc=$?; { [ "$rc" = 1 ] && jq -e '.ok==false and .score==80' <<<"$out" >/dev/null; } && ok "mutation: a score below the floor fails" || bad "mutation: a score below the floor fails (rc=$rc $out)"
+out="$(mur null)"; rc=$?; { [ "$rc" = 0 ] && jq -e '.record_only and .ok and .score==80' <<<"$out" >/dev/null; } && ok "mutation: a null floor records the score and passes" || bad "mutation: a null floor records the score and passes (rc=$rc $out)"
+out="$(CLAUDEX_ROOT="$mu" CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/mutation.sh" run "$mu/out2.json")"; rc=$?; { [ "$rc" = 0 ] && jq -e '.enforced==false and .ok' <<<"$out" >/dev/null; } && ok "mutation: not configured means not enforced" || bad "mutation: not configured means not enforced (rc=$rc $out)"
+jq '.harden.mutation={run:"exit 3",floor:50}' "$CLAUDEX_CONFIG" > "$mu/c2.json"; out="$(CLAUDEX_ROOT="$mu" CLAUDEX_CONFIG="$mu/c2.json" "$H/scripts/mutation.sh" run "$mu/out3.json")"; rc=$?
+{ [ "$rc" = 1 ] && jq -e '.ok==false and (.error|test("failed"))' <<<"$out" >/dev/null; } && ok "mutation: a failing run fails the gate" || bad "mutation: a failing run fails the gate (rc=$rc $out)"
+
+# evidence-pack.sh (W8): the HARDEN PR body lists the threat model, checks, probes, scanners, mutation, test edits, open items.
+ep="$tmp/ep"; mkdir -p "$ep/art/checks/latest" "$ep/art/sec" "$ep/root/state" "$ep/root/specs/001-f9"
+echo '{"spec_dir":"specs/001-f9"}' > "$ep/root/state/F9.json"
+cp "$tm" "$ep/root/specs/001-f9/threat-model.md"
+echo '{"ok":false,"checks":[{"check":"unit","status":"pass","seconds":3},{"check":"semgrep","status":"pass","seconds":9},{"check":"audit","status":"fail","seconds":2},{"check":"e2e","status":"fail","seconds":50}]}' > "$ep/art/checks/latest/checks.json"
+echo '[{"case":"A1","probe":"A1-read.sh","exit":0,"outcome":"succeeded"},{"case":"A2","probe":"A2-gql.sh","exit":1,"outcome":"failed"},{"case":"A3","probe":null,"outcome":"missing"}]' > "$ep/art/probe-results.json"
+echo '{"probes":3,"succeeded":1,"failed":1,"errors":0,"missing":1,"blocked":true,"succeeded_names":["A1-read.sh"],"disagree":[{"probe":"A2-gql.sh","model":"succeeded","exit_code":"did not"}]}' > "$ep/art/probe-verdict.json"
+echo '{"kept":1,"dropped":3,"blocking":1}' > "$ep/art/sec-filter.json"
+echo '[{"severity":"critical","file":"src/a.ts","line":12,"ref":"A1","issue":"read by id works across users"}]' > "$ep/art/sec/kept.json"
+echo '{"enforced":true,"ok":false,"score":60,"floor":75,"mutants":20}' > "$ep/art/mutation.json"
+printf 'tests/abuse/a.test.ts\n' > "$ep/art/handoff-edits.txt"
+echo '{"verdict":"approve","cannot_verify":["rate limit under load"]}' > "$ep/art/handoff-review.json"
+echo '{"gates":{"review":true,"probes":false},"reasons":["probes blocked: 2","mutation score below the floor (60 < 75)"]}' > "$ep/art/handoff-gates.json"
+echo '{"severity":"High","likelihood_level":"MEDIUM","impact_level":"HIGH","tier":"high","harden":true,"rule_fired":["severity High"],"disagreement":"keyword(s) password found but the rating is not HARDEN"}' > "$ep/root/specs/001-f9/risk.json"
+epk() { CLAUDEX_ROOT="$ep/root" CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/evidence-pack.sh" "$ep/art" F9 "$@"; }
+out="$(epk https://example.test/o/r/blob/abc123)"; rc=$?; echo "$out" > "$ep/body.md"
+{ [ "$rc" = 0 ] && grep -q '\](https://example.test/o/r/blob/abc123/specs/001-f9/threat-model.md): 2 abuse case(s)' <<<"$out" \
+  && grep -q '4 check(s) run, 2 failed: audit, e2e' <<<"$out" && grep -q '| A1 | A1-read.sh | \*\*ATTACK SUCCEEDED\*\* |' <<<"$out" && grep -q '| A3 | none written | missing |' <<<"$out" \
+  && grep -q -- '- semgrep: pass' <<<"$out" && grep -q -- '- audit: fail' <<<"$out" && ! grep -q -- '- unit:' <<<"$out" \
+  && grep -q '60% over 20 mutants; floor 75 (BELOW THE FLOOR)' <<<"$out" && grep -q '`tests/abuse/a.test.ts`' <<<"$out" \
+  && grep -q -- '- critical `src/a.ts:12` (A1)' <<<"$out" && grep -q -- '- mutation score below the floor (60 < 75)' <<<"$out" \
+  && grep -q 'Severity High (likelihood MEDIUM, impact HIGH); outcome TIER high, HARDEN' <<<"$out" && grep -q 'Disagreement:\*\* keyword(s) password' <<<"$out" && grep -q -- '- rate limit under load' <<<"$out" && grep -q 'disagreed with the exit code for `A2-gql.sh`' <<<"$out"; } \
+  && ok "evidence pack: lists threat model link, checks, probe table, scanners, mutation, test edits, open items, cannot-verify" || bad "evidence pack: lists every part ($out)"
+rm "$ep/art/mutation.json" "$ep/art/probe-results.json" "$ep/root/specs/001-f9/threat-model.md"; out="$(epk)"
+{ grep -q 'not available: no threat model' <<<"$out" && grep -q 'not available: mutation result missing' <<<"$out" && grep -q 'not available: probe results missing' <<<"$out"; } \
+  && ok "evidence pack: a missing source is said so, not dropped" || bad "evidence pack: a missing source is said so ($out)"
+grep -q "evidence-pack.sh" "$H/archon/templates/ship.yaml" && ok "templates: ship builds the HARDEN PR body with evidence-pack.sh" || bad "templates: ship builds the HARDEN PR body with evidence-pack.sh"
+
+# risk.sh (W9): OWASP arithmetic and the HARDEN decision rule. Models score factors; the script decides.
+rk="$tmp/rk"; mkdir -p "$rk"
+rater() { # file, 16 scores in factor order (8 likelihood, 4 technical, 4 business); DC=csv sets data_classes
+  local f="$1"; shift
+  jq -nc --arg v "$*" --arg dc "${DC:-}" '["skill","motive","opportunity","size","discovery","exploit","awareness","detection","confidentiality","integrity","availability","accountability","financial","reputation","noncompliance","privacy"] as $k
+    | ($v|split(" ")|map(tonumber)) as $s | {factors: ([range(0;16)|{key:$k[.],value:{score:$s[.],reason:"t"}}]|from_entries), data_classes: ($dc|split(",")|map(select(. != "")))}' > "$f"; }
+# shellcheck disable=SC2086
+uni() { local l="$1" i="$2" o=""; for _ in 1 2 3 4 5 6 7 8; do o="$o $l"; done; for _ in 1 2 3 4 5 6 7 8; do o="$o $i"; done; echo $o; }
+rk_rate() { CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/risk.sh" rate "$rk/a.json" "$rk/b.json" "$@"; }
+# shellcheck disable=SC2086
+rate2() { rater "$rk/a.json" $1; rater "$rk/b.json" ${2:-$1}; }
+rate2 "5 2 7 1 3 6 9 2  9 7 5 8  1 1 2 3"; out="$(rk_rate)"
+{ jq -e '.likelihood==4.375 and .likelihood_level=="MEDIUM" and .technical==7.25 and .business==1.75 and .impact==7.25 and .impact_level=="HIGH" and .severity=="High" and .harden and .tier=="high"' <<<"$out" >/dev/null; } \
+  && ok "risk: OWASP worked example (likelihood 4.375 MEDIUM; impact is the higher of technical 7.25 and business 1.75)" || bad "risk: OWASP worked example ($out)"
+exp='LOW LOW Note|LOW MEDIUM Low|LOW HIGH Medium|MEDIUM LOW Low|MEDIUM MEDIUM Medium|MEDIUM HIGH High|HIGH LOW Medium|HIGH MEDIUM High|HIGH HIGH Critical'; allok=1
+IFS='|' read -ra cells <<<"$exp"
+for c in "${cells[@]}"; do read -r il ll want <<<"$c"   # impact level, likelihood level, severity
+  v() { case "$1" in LOW) echo 1 ;; MEDIUM) echo 4 ;; HIGH) echo 8 ;; esac; }
+  rate2 "$(uni "$(v "$ll")" "$(v "$il")")"; got="$(rk_rate | jq -r .severity)"; [ "$got" = "$want" ] || { allok=0; echo "  severity: impact $il likelihood $ll gave $got, wanted $want"; }
+done
+[ "$allok" = 1 ] && ok "risk: all nine corners of the severity matrix" || bad "risk: all nine corners of the severity matrix"
+rater "$rk/a.json" "$(uni 2 2)"; rater "$rk/b.json" 2 2 8 2 2 2 2 2  2 2 2 2  2 2 2 2; out="$(rk_rate)"
+{ jq -e '[.factors[]|select(.factor=="opportunity")][0] | .a==2 and .b==8 and .used==8 and .differ' <<<"$out" >/dev/null && jq -e '.likelihood==2.75' <<<"$out" >/dev/null; } \
+  && ok "risk: the higher of the two raters' scores is used per factor" || bad "risk: the higher of the two raters' scores is used per factor ($out)"
+rate2 "$(uni 1 1)"; rater "$rk/a.json" 1 1 1 1 1 1 1 1  1 1 1 1  9 9 9 9; cp "$rk/a.json" "$rk/b.json"; out="$(rk_rate)"
+{ jq -e '.technical==1 and .business==9 and .impact==9 and .impact_level=="HIGH"' <<<"$out" >/dev/null; } && ok "risk: impact is the higher of technical and business" || bad "risk: impact is the higher of technical and business ($out)"
+rate2 "$(uni 1 8)"; out="$(rk_rate)"
+{ jq -e '.likelihood_level=="LOW" and .impact_level=="HIGH" and .severity=="Medium" and .harden and (.rule_fired|map(test("impact HIGH"))|any)' <<<"$out" >/dev/null; } && ok "risk: the impact floor fires on low likelihood" || bad "risk: the impact floor fires on low likelihood ($out)"
+rate2 "$(uni 8 4)"; out="$(rk_rate)"; { jq -e '.severity=="High" and .harden and (.rule_fired|map(test("severity High"))|any)' <<<"$out" >/dev/null; } && ok "risk: severity High turns HARDEN on" || bad "risk: severity High turns HARDEN on ($out)"
+rate2 "1 1 1 1 1 1 1 1  7 1 1 1  1 1 1 1"; out="$(rk_rate)"; { jq -e '.severity=="Note" and .harden and (.rule_fired|map(test("confidentiality 7 >= 7"))|any)' <<<"$out" >/dev/null; } && ok "risk: confidentiality 7 turns HARDEN on by itself" || bad "risk: confidentiality 7 turns HARDEN on by itself ($out)"
+rate2 "1 1 1 1 1 1 1 1  1 1 1 1  1 1 1 1"; out="$(rk_rate)"; { jq -e '.harden==false and .tier=="normal"' <<<"$out" >/dev/null; } && ok "risk: all low scores are normal" || bad "risk: all low scores are normal ($out)"
+rate2 "$(uni 1 1)"; DC=credential rater "$rk/a.json" "$(uni 1 1)"; cp "$rk/a.json" "$rk/b.json"; out="$(rk_rate)"; { jq -e '.harden and (.rule_fired|map(test("data class credential"))|any)' <<<"$out" >/dev/null; } && ok "risk: data class credential turns HARDEN on" || bad "risk: data class credential turns HARDEN on ($out)"
+DC=personal rater "$rk/a.json" "$(uni 1 1)"; cp "$rk/a.json" "$rk/b.json"; out="$(rk_rate)"; { jq -e '.harden==false and .data_classes==["personal"]' <<<"$out" >/dev/null; } && ok "risk: data class personal alone does not turn HARDEN on" || bad "risk: data class personal alone does not turn HARDEN on ($out)"
+rate2 "$(uni 8 2)"; out="$(rk_rate)"; { jq -e '.severity=="Medium" and .tier=="high" and .harden==false' <<<"$out" >/dev/null; } && ok "risk: severity Medium is TIER high without HARDEN" || bad "risk: severity Medium is TIER high without HARDEN ($out)"
+rate2 "$(uni 1 1)"; echo '{"harden":true,"tier":"high"}' > "$rk/prior.json"; out="$(rk_rate --prior "$rk/prior.json")"
+{ jq -e '.harden and .tier=="high" and .held_by_prior and (.raised|not)' <<<"$out" >/dev/null; } && ok "risk: a lower re-rating cannot turn HARDEN off" || bad "risk: a lower re-rating cannot turn HARDEN off ($out)"
+echo '{"harden":false,"tier":"normal"}' > "$rk/prior.json"; rate2 "$(uni 8 4)"; out="$(rk_rate --prior "$rk/prior.json")"; { jq -e '.harden and .raised' <<<"$out" >/dev/null; } && ok "risk: a higher re-rating raises the outcome" || bad "risk: a higher re-rating raises the outcome ($out)"
+echo '{"harden":false,"tier":"high"}' > "$rk/prior.json"; rate2 "$(uni 1 1)"; out="$(rk_rate --prior "$rk/prior.json")"; { jq -e '.tier=="high" and .harden==false and .held_by_prior' <<<"$out" >/dev/null; } && ok "risk: a lower re-rating cannot lower TIER high" || bad "risk: a lower re-rating cannot lower TIER high ($out)"
+rate2 "$(uni 1 1)"; out="$(rk_rate --keywords password,login)"; { jq -e '.harden==false and (.disagreement|test("password, login"))' <<<"$out" >/dev/null; } && ok "risk: keywords with a non-HARDEN rating record a disagreement" || bad "risk: keywords with a non-HARDEN rating record a disagreement ($out)"
+rate2 "$(uni 8 4)"; out="$(rk_rate --keywords password)"; { jq -e '.harden and (has("disagreement")|not)' <<<"$out" >/dev/null; } && ok "risk: keywords with a HARDEN rating record no disagreement" || bad "risk: keywords with a HARDEN rating record no disagreement ($out)"
+rate2 "$(uni 1 1)"; out="$(rk_rate --out "$rk/risk.json")"; cmp -s <(echo "$out") "$rk/risk.json" && ok "risk: --out writes the result" || bad "risk: --out writes the result"
+jq 'del(.factors.privacy)' "$rk/a.json" > "$rk/a2.json"; out="$(CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/risk.sh" rate "$rk/a2.json" "$rk/b.json")"; rc=$?; { [ "$rc" = 1 ] && jq -e '.error|test("invalid")' <<<"$out" >/dev/null; } && ok "risk: a rater file missing a factor is refused" || bad "risk: a rater file missing a factor is refused (rc=$rc $out)"
+jq '.factors.skill.score=10' "$rk/a.json" > "$rk/a3.json"; out="$(CLAUDEX_CONFIG="$CLAUDEX_CONFIG" "$H/scripts/risk.sh" rate "$rk/a3.json" "$rk/b.json")"; rc=$?; [ "$rc" = 1 ] && ok "risk: a score above 9 is refused" || bad "risk: a score above 9 is refused (rc=$rc)"
+{ jq -e 'length==8 and (to_entries|all(.value=="HARDEN" or .value=="normal"))' "$H/risk/fixtures/expected.json" >/dev/null && [ "$(jq -r '[.[]|select(.=="HARDEN")]|length' "$H/risk/fixtures/expected.json")" = 6 ] \
+  && for k in $(jq -r 'keys[]' "$H/risk/fixtures/expected.json"); do [ -s "$H/risk/fixtures/$k.md" ] || exit 1; done; } \
+  && ok "risk fixtures: eight briefs with owner-approved outcomes (6 HARDEN, 2 normal)" || bad "risk fixtures: eight briefs with owner-approved outcomes"
+
+# risk-trigger.sh and risk-apply.sh (W9): re-rating triggers, state updates, escalation, HARDEN never lowered.
+rz="$tmp/rz"; mkdir -p "$rz/src/access" "$rz/specs/001-f6" "$rz/state"; ( cd "$rz" && git init -q -b main && git config user.email t@t && git config user.name t && echo x > README && git add -A && git commit -qm base && git tag base )
+jq '.risk.sensitive_paths=["src/access/**","app.config.ts"]' "$CLAUDEX_CONFIG" > "$rz/c.json"
+rrr() { CLAUDEX_ROOT="$rz" CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/$1" "${@:2}"; }
+rate2 "$(uni 1 1)"; echo "{}" > /dev/null; CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/risk.sh" rate "$rk/a.json" "$rk/b.json" --out "$rz/low.json" >/dev/null
+rate2 "$(uni 8 8)"; CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/risk.sh" rate "$rk/a.json" "$rk/b.json" --keywords password --out "$rz/hard.json" >/dev/null
+( cd "$rz" && echo y > README2 && git add -A && git commit -qm doc )
+out="$(rrr risk-trigger.sh paths F6 base)"; jq -e '.triggered==false and .paths==[]' <<<"$out" >/dev/null && ok "risk-trigger: a change outside the sensitive paths does not trigger" || bad "risk-trigger: outside paths ($out)"
+( cd "$rz" && echo z > src/access/a.ts && git add -A && git commit -qm access )
+out="$(rrr risk-trigger.sh paths F6 base)"; jq -e '.triggered==true and .paths==["src/access/a.ts"] and .unrated==["src/access/a.ts"]' <<<"$out" >/dev/null && ok "risk-trigger: a change to a sensitive path triggers a re-rating" || bad "risk-trigger: sensitive path ($out)"
+# initial rating, no build yet
+out="$(rrr risk-apply.sh F6 "$rz/hard.json" initial)"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.action=="raised" and .harden' <<<"$out" >/dev/null && jq -e '.harden==true and .risk.stage=="initial" and (.risk.disagreement|not)' "$rz/state/F6.json" >/dev/null && [ -s "$rz/state/F6.risk.json" ]; } \
+  && ok "risk-apply: an initial HARDEN rating is recorded in the state file and risk.json" || bad "risk-apply: initial rating (rc=$rc $out)"
+# mid-build escalation
+echo '{"feature":"F8","spec_dir":"specs/001-f6"}' > "$rz/state/F8.json"; ( cd "$rz" && git add -A && git commit -qm state )
+rrr checkpoint.sh F8 built "run ship" >/dev/null
+out="$(rrr risk-apply.sh F8 "$rz/hard.json" gap)"; rc=$?
+{ [ "$rc" = 0 ] && jq -e '.action=="escalated"' <<<"$out" >/dev/null && jq -e '.state=="escalated" and .harden==true and .risk.stage=="gap"' "$rz/state/F8.json" >/dev/null \
+  && grep -q 'checkpoint: F8 escalated' <<<"$(git -C "$rz" log --format=%s)" && [ -s "$rz/specs/001-f6/risk.json" ] && grep -q 'HARDEN' "$rz/specs/001-f6/risk.md"; } \
+  && ok "risk-apply: a re-rating that turns HARDEN on mid-build escalates (state escalated, committed, risk.json in the spec folder)" || bad "risk-apply: escalation (rc=$rc $out $(cat "$rz/state/F8.json" 2>/dev/null))"
+out="$(rrr risk-apply.sh F8 "$rz/low.json" plan)"; { jq -e '.action=="none" and .harden' <<<"$out" >/dev/null && jq -e '.harden==true and .state=="escalated"' "$rz/state/F8.json" >/dev/null; } \
+  && ok "risk-apply: a lower rating never turns HARDEN off" || bad "risk-apply: HARDEN never lowered ($out)"
+# sensitive-path trigger: rerate-needed returns to built when the rating does not raise HARDEN
+echo '{"feature":"F7"}' > "$rz/state/F7.json"; rrr checkpoint.sh F7 rerate-needed "re-rate" >/dev/null
+out="$(rrr risk-apply.sh F7 "$rz/low.json" paths base)"; { jq -e '.action=="none"' <<<"$out" >/dev/null && jq -e '.state=="built"' "$rz/state/F7.json" >/dev/null; } \
+  && ok "risk-apply: a paths re-rating that does not raise HARDEN returns rerate-needed to built" || bad "risk-apply: rerate-needed to built ($out)"
+out="$(rrr risk-trigger.sh paths F7 base)"; jq -e '.triggered==false and .paths==["src/access/a.ts"] and .unrated==[]' <<<"$out" >/dev/null && ok "risk-trigger: paths already rated do not trigger again" || bad "risk-trigger: rated paths ($out)"
+echo '{"harden":"yes"}' > "$rz/bad.json"; rrr risk-apply.sh F7 "$rz/bad.json" plan >/dev/null 2>&1; [ $? = 1 ] && ok "risk-apply: a file that is not a risk.sh result is refused" || bad "risk-apply: refuses bad file"
+echo '{"feature":"F5"}' > "$rz/state/F5.json"; rate2 "$(uni 1 1)"; CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/risk.sh" rate "$rk/a.json" "$rk/b.json" --keywords password --out "$rz/alarm.json" >/dev/null
+rrr risk-apply.sh F5 "$rz/alarm.json" initial >/dev/null; jq -e '.risk.disagreement|test("password")' "$rz/state/F5.json" >/dev/null && grep -q 'Disagreement' "$rz/state/F5.risk.md" && ok "risk-apply: a keyword disagreement is kept in the state and risk.md" || bad "risk-apply: keyword disagreement"
 
 # Workflow templates: Archon shell-quotes $node.output substitutions in bash nodes, so one inside
 # double quotes becomes a literal quoted string. when: conditions and cancel: messages are not shell.
@@ -545,11 +765,17 @@ out="$(cpk F3 reviewed push)"; rc=$?
 { [ "$rc" = 0 ] && [ "$(git -C "$tmp/cp" show HEAD:app/state/F3.json | jq -r .state)" = reviewed ]; } && ok "checkpoint: a new state is in HEAD" || bad "checkpoint: a new state is in HEAD (rc=$rc $out)"
 
 # forge.sh pr-merged: merged only for the expected head and base.
-MG='{"mergedAt":"x","mergeCommit":{"oid":"m1"},"mergedBy":{"login":"fixture-owner"},"baseRefName":"main","headRefOid":"h1"}'
+MG='{"merged":true,"merge_commit_sha":"m1","merged_by":{"login":"fixture-owner"},"base":{"ref":"main"},"head":{"sha":"h1"}}'
 FAKE_MERGED="$MG" "$H/scripts/forge.sh" pr-merged b h1 main >/dev/null && ok "forge: pr-merged confirms the expected head and base" || bad "forge: pr-merged confirms the expected head and base"
 out="$(FAKE_MERGED="$MG" "$H/scripts/forge.sh" pr-merged b h2 main)"; rc=$?
 { [ "$rc" = 1 ] && jq -e '.merged and (.ok|not)' >/dev/null <<<"$out"; } && ok "forge: pr-merged refuses a different merged head" || bad "forge: pr-merged refuses a different merged head (rc=$rc $out)"
 FAKE_MERGED="$MG" "$H/scripts/forge.sh" pr-merged b h1 dev >/dev/null; [ $? = 1 ] && ok "forge: pr-merged refuses another base" || bad "forge: pr-merged refuses another base"
+"$H/scripts/forge.sh" available && ok "forge: available when the repo can be read" || bad "forge: available when the repo can be read"
+FAKE_AUTH=1 "$H/scripts/forge.sh" available; [ $? = 1 ] && ok "forge: not available offline" || bad "forge: not available offline"
+# REST only: GraphQL is refused in some environments. `gh pr ready` (draft toggle, no REST endpoint) is the one exception.
+g="$(grep -nE '(^|[^-[:alnum:]_])gh (pr|issue|label|repo|auth|release|run)( |$)' "$H"/scripts/*.sh "$H"/archon/templates/*.yaml "$H"/templates/*.yml \
+  | grep -v '/selftest.sh:' | grep -vE 'gh pr ready "\$n"' | grep -vE ':[0-9]+:\s*#' || true)"
+[ -z "$g" ] && ok "forge: scripts and templates call GitHub through REST only" || bad "forge: scripts and templates call GitHub through REST only ($g)"
 grep -q 'forge.sh pr-merged "$br" "$sha" "$base"' "$H/archon/templates/ship.yaml" && ok "ship: merged is recorded only after pr-merged confirms it" || bad "ship: merged is recorded only after pr-merged confirms it"
 
 # gaps.sh show: the rating node gets a validated question.
@@ -622,5 +848,41 @@ unset CODEX_HOME
 grep -q "codex-effort.sh set {{BUILD_EFFORT}}" "$H/archon/templates/build.yaml" && grep -q "codex-effort.sh set {{BUILD_EFFORT}}" "$H/archon/templates/ship.yaml" \
   && [ -z "$(awk '/^  - id:/{id=$3} /^    loop:/{l=1} /^  - id:/{l=0} l && /^    effort:/{print id}' "$H"/archon/templates/*.yaml)" ] \
   && ok "templates: loop nodes get effort from codex-effort.sh, not an ignored effort key" || bad "templates: loop nodes get effort from codex-effort.sh, not an ignored effort key"
+
+# crypto (W10): dependency list, outside-review gate, class checklists, C items in the threat model.
+cy="$tmp/cy"; mkdir -p "$cy/app" "$cy/state" "$cy/project"; ( cd "$cy" && git init -q -b main && git config user.email t@t && git config user.name t \
+  && echo '{"dependencies":{"express":"1"}}' > app/package.json && git add -A && git commit -qm base && git tag cbase )
+jq '.app_dir="app"' "$CLAUDEX_CONFIG" > "$cy/c.json"
+cyd() { CLAUDEX_ROOT="$cy" CLAUDEX_CONFIG="$cy/c.json" "$H/scripts/crypto-deps.sh" "$@"; }
+cyr() { CLAUDEX_ROOT="$cy" CLAUDEX_CONFIG="$cy/c.json" "$H/scripts/crypto-review.sh" "$@"; }
+( cd "$cy" && echo '{"dependencies":{"express":"1","lodash":"4"}}' > app/package.json && git commit -qam plain )
+out="$(cyd check cbase)"; rc=$?; [ "$rc" = 0 ] && ok "crypto-deps: a plain dependency passes" || bad "crypto-deps: a plain dependency passes (rc=$rc $out)"
+( cd "$cy" && echo '{"dependencies":{"express":"1","lodash":"4","otplib":"12","bcryptjs":"2"}}' > app/package.json && git commit -qam otp )
+out="$(cyd check cbase)"; rc=$?; { [ "$rc" = 1 ] && grep -q '"otplib"' <<<"$out" && grep -q '"bcryptjs"' <<<"$out"; } && ok "crypto-deps: unapproved otp and hashing packages fail and are named" || bad "crypto-deps: unapproved crypto packages fail (rc=$rc $out)"
+echo '{"allowed":["otplib","bcryptjs"]}' > "$cy/project/crypto-libs.json"
+out="$(cyd check cbase)"; rc=$?; [ "$rc" = 0 ] && ok "crypto-deps: owner-approved packages pass" || bad "crypto-deps: owner-approved packages pass (rc=$rc $out)"
+rm -f "$cy/project/crypto-libs.json"
+cyh="$(git -C "$cy" rev-parse HEAD)"; cyb="$(git -C "$cy" rev-parse cbase)"
+out="$(cyr ci 5 "$cyb" "$cyh")"; rc=$?; { [ "$rc" = 0 ] && grep -q "not needed" <<<"$out"; } && ok "crypto-review: not needed when no changed state lists encryption or otp" || bad "crypto-review: not needed (rc=$rc $out)"
+( cd "$cy" && echo '{"feature":"F20","risk":{"data_classes":["otp"]}}' > state/F20.json && git add -A && git commit -qm state )
+cyh="$(git -C "$cy" rev-parse HEAD)"
+out="$(FAKE_LABELS="" cyr ci 5 "$cyb" "$cyh" 2>&1)"; rc=$?; [ "$rc" = 1 ] && ok "crypto-review: an otp feature without the label fails" || bad "crypto-review: no label fails (rc=$rc $out)"
+out="$(FAKE_LABELS="crypto-reviewed" FAKE_EVENTS='crypto-reviewed\tsome-bot\n' cyr ci 5 "$cyb" "$cyh" 2>&1)"; rc=$?; [ "$rc" = 1 ] && ok "crypto-review: a label added by someone other than the owner is ignored" || bad "crypto-review: non-owner label (rc=$rc $out)"
+out="$(FAKE_LABELS="crypto-reviewed" FAKE_EVENTS='crypto-reviewed\tfixture-owner\n' cyr ci 5 "$cyb" "$cyh" 2>&1)"; rc=$?; [ "$rc" = 0 ] && ok "crypto-review: the owner's crypto-reviewed label passes" || bad "crypto-review: owner label (rc=$rc $out)"
+out="$(FAKE_LABELS="crypto-review-deferred" FAKE_EVENTS='crypto-review-deferred\tfixture-owner\n' cyr ci 5 "$cyb" "$cyh" 2>&1)"; rc=$?; [ "$rc" = 0 ] && ok "crypto-review: the owner's crypto-review-deferred label passes" || bad "crypto-review: deferred label (rc=$rc $out)"
+out="$(FAKE_API_FAIL=1 FAKE_LABELS="crypto-reviewed" FAKE_EVENTS='crypto-reviewed\tfixture-owner\n' cyr ci 5 "$cyb" "$cyh" 2>&1)"; rc=$?; [ "$rc" = 1 ] && ok "crypto-review: an unreadable PR fails closed" || bad "crypto-review: fail closed (rc=$rc $out)"
+# risk-apply stores the data classes; brief maps them to the crypto checklist
+jq -n --slurpfile h "$rz/hard.json" '$h[0] + {data_classes:["otp","credential"]}' > "$rz/hard-dc.json"
+rrr risk-apply.sh F21 "$rz/hard-dc.json" initial >/dev/null 2>&1
+jq -e '.risk.data_classes==["otp","credential"]' "$rz/state/F21.json" >/dev/null && ok "risk-apply: data classes are kept in the state file" || bad "risk-apply: data classes are kept in the state file"
+out="$(CLAUDEX_ROOT="$rz" CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/brief.sh" <<<"FEATURE F21 ISSUE #9 TIER high" 2>&1)"
+{ jq -e '.harden==true and (.harden_plan|test("hardening/crypto.md")) and (.harden_plan|test("C1 to C8")) and (.harden_redteam|test("one-time code")) and (.harden_threat|test("crypto"))' <<<"$out" >/dev/null; } && ok "brief: otp and credential classes load the crypto checklist and red-team text" || bad "brief: crypto checklist ($out)"
+out="$(CLAUDEX_ROOT="$rz" CLAUDEX_CONFIG="$rz/c.json" "$H/scripts/brief.sh" <<<"FEATURE F22 ISSUE #9 TIER high HARDEN" 2>&1)"
+jq -e '.harden==true and (.harden_plan|test("crypto.md")|not) and .harden_redteam==""' <<<"$out" >/dev/null && ok "brief: a HARDEN feature without those classes does not load the crypto checklist" || bad "brief: no crypto without classes ($out)"
+cm="$tmp/cm.md"; printf '# TM\n\n## Abuse cases\n\n| ID | Case | Test |\n|---|---|---|\n| A1 | replay a code | probe |\n\n' > "$cm"
+out="$("$H/scripts/threat-model.sh" check "$cm" 2>&1)"; rc=$?; [ "$rc" = 1 ] && ok "threat-model: an abuse case with no H or C item fails" || bad "threat-model: unmapped (rc=$rc $out)"
+sed -i 's/| replay a code | probe |/| replay a code | C4 | probe |/' "$cm"
+out="$("$H/scripts/threat-model.sh" check "$cm" 2>&1)"; grep -q "not mapped" <<<"$out" && bad "threat-model: a C item maps an abuse case ($out)" || ok "threat-model: a C item maps an abuse case"
+grep -q "^  crypto-review:" "$H/templates/guard.yml" && grep -q "^  crypto-libs:" "$H/templates/guard.yml" && ok "guard template: has the crypto-review and crypto-libs jobs" || bad "guard template: crypto jobs"
 
 echo "selftest: $pass passed, $fail failed"; [ "$fail" = 0 ]

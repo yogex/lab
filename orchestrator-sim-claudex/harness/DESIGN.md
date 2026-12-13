@@ -157,6 +157,10 @@ Added after PR #54 (PRs #64 to #71), and tested in the self-test only, not in a 
 
 The merge block that matters is outside the harness: branch protection that requires the owner's review. The base branch has none today, and the orchestrator uses the owner's GitHub account (change 7).
 
+### Risk rating decides HARDEN
+
+`scripts/risk.sh` rates a brief with the OWASP Risk Rating Methodology (`risk/OWASP-RRM.md`): two independent model raters score 16 factors, the script takes the higher score per factor and does all arithmetic, then applies the project's decision rule (`risk` in the config). **Deviation from OWASP:** impact is the higher of technical and business impact. OWASP prefers business impact when it is known. Before a product launches the business figures are small, so business-first would rate password or one-time-code handling LOW. The owner approved this on 2026-12-02. A re-rating can only raise the outcome; only the owner lowers HARDEN, as a decision row. The `harden.keywords` list becomes an alarm: a match with a non-HARDEN rating is recorded as a disagreement and shown on the PR.
+
 ## 9. Reliability
 
 Each rule comes from a failure in this run or an earlier one.

@@ -37,8 +37,8 @@ rows="$(section 'abuse cases' | grep -E '^\|[[:space:]]*A[0-9]+[[:space:]]*\|')"
 n=0; mapped=0; items=()
 while IFS= read -r r; do
   n=$((n+1))
-  hs="$(grep -owE 'H([1-9]|10)' <<<"$r" | sort -u)"
-  if [ -z "$hs" ]; then err "abuse case not mapped to an H item: $(cut -c1-80 <<<"$r")"; fi
+  hs="$(grep -owE 'H([1-9]|10)|C[1-8]' <<<"$r" | sort -u)"
+  if [ -z "$hs" ]; then err "abuse case not mapped to an H or C item: $(cut -c1-80 <<<"$r")"; fi
   mapped=$((mapped+1)); while IFS= read -r h; do items+=("$h"); done <<<"$hs"
 done <<<"$rows"
 jq -nc --arg p "$f" --arg s "$(sha256 "$f")" --argjson n "$n" --argjson m "$mapped" \

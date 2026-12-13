@@ -1,0 +1,382 @@
+name: claudex-risk-{{TIER}}
+description: |
+  Rate one feature's risk with the OWASP Risk Rating Methodology (harness/risk/OWASP-RRM.md), before design
+  or as a re-rating. Two raters score the 16 factors independently, each in a fresh context with no tools; the
+  script harness/scripts/risk.sh does all arithmetic and applies the project's decision rule; risk-apply.sh
+  records it (never lowering HARDEN, escalating a build that turns HARDEN on). The last node prints the brief's
+  first line. Message: first line "FEATURE <id> ISSUE #<n> TIER <normal|high>", optional second line
+  "STAGE <initial|specify|plan|gap|paths>" (default initial), then the issue text. The {{TIER}} in the name is
+  not used: either copy does the same.
+provider: codex
+
+nodes:
+  - id: parse
+    bash: |
+      msg=$ARGUMENTS; mkdir -p "$ARTIFACTS_DIR"; printf '%s\n' "$msg" > "$ARTIFACTS_DIR/message.md"
+      first=$(head -1 "$ARTIFACTS_DIR/message.md")
+      stage=$(sed -n '2s/^STAGE \(initial\|specify\|plan\|gap\|paths\)[[:space:]]*$/\1/p' "$ARTIFACTS_DIR/message.md"); [ -n "$stage" ] || stage=initial
+      out=$(harness/scripts/brief.sh <<<"$first") || { echo "$out"; exit 1; }
+      jq -c --arg s "$stage" '{feature,issue,tier,keyword_hits,stage:$s}' <<<"$out"
+
+  - id: pack
+    depends_on: [parse]
+    bash: |
+      f=$parse.output.feature; st=$parse.output.stage; A="$ARTIFACTS_DIR"
+      { echo "===== issue text ====="; tail -n +2 "$A/message.md" | sed '1{/^STAGE /d}'; echo
+        sd=$(harness/scripts/spec.sh get "$f" 2>/dev/null) || sd=""
+        if [ -n "$sd" ] && [ "$st" != initial ]; then for x in spec.md plan.md decisions.md; do [ -f "$sd/$x" ] && { echo "===== $sd/$x ====="; cat "$sd/$x"; echo; }; done; fi
+        if [ "$st" = paths ]; then echo "===== sensitive paths changed on the branch ====="; harness/scripts/risk-trigger.sh paths "$f" | jq -r '.paths[]'; fi
+        echo "===== harness/risk/OWASP-RRM.md ====="; cat harness/risk/OWASP-RRM.md; } > "$A/rating-input.md"
+      cat "$A/rating-input.md"
+
+  - id: rater-a
+    depends_on: [pack]
+    context: fresh
+    provider: claude
+    model: {{RISK_MODEL_A}}
+    effort: high
+    allowed_tools: []
+    output_format: &rating
+      {
+        "type": "object",
+        "properties": {
+          "factors": {
+            "type": "object",
+            "properties": {
+              "skill": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "motive": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "opportunity": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "size": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "discovery": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "exploit": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "awareness": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "detection": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "confidentiality": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "integrity": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "availability": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "accountability": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "financial": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "reputation": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "noncompliance": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "privacy": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "skill",
+              "motive",
+              "opportunity",
+              "size",
+              "discovery",
+              "exploit",
+              "awareness",
+              "detection",
+              "confidentiality",
+              "integrity",
+              "availability",
+              "accountability",
+              "financial",
+              "reputation",
+              "noncompliance",
+              "privacy"
+            ],
+            "additionalProperties": false
+          },
+          "data_classes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "credential",
+                "otp",
+                "encryption",
+                "secret",
+                "personal",
+                "payment"
+              ]
+            }
+          }
+        },
+        "required": [
+          "factors",
+          "data_classes"
+        ],
+        "additionalProperties": false
+      }
+    prompt: &rater_prompt |
+      You are an independent RISK RATER. You have no tools and no other context. Rate the feature below with
+      the OWASP Risk Rating Methodology described at the end: give each of the 16 factors an integer from 0 to 9
+      with a one-line reason that quotes the text. Score what the feature as written would expose if built
+      without extra care, not what a careful build would avoid. List in data_classes every kind of data it
+      touches: credential, otp, encryption, secret, personal, payment. Do not compute likelihood, impact or
+      severity; the harness does.
+
+      $pack.output
+
+  - id: rater-b
+    depends_on: [pack]
+    context: fresh
+    model: {{RISK_MODEL_B}}
+    effort: high
+    output_format: *rating
+    prompt: *rater_prompt
+
+  - id: rate
+    depends_on: [rater-a, rater-b, parse]
+    bash: |
+      f=$parse.output.feature; ra=$rater-a.output; rb=$rater-b.output
+      A="$ARTIFACTS_DIR"
+      printf '%s\n' "$ra" > "$A/rater-a.json"; printf '%s\n' "$rb" > "$A/rater-b.json"
+      kw=$parse.output.keyword_hits; prior="state/$f.json"; args=()
+      [ "$(jq -r '.risk // empty | .tier' "$prior" 2>/dev/null)" != "" ] && { jq '{harden: (.harden // false), tier: .risk.tier}' "$prior" > "$A/prior.json"; args+=(--prior "$A/prior.json"); }
+      harness/scripts/risk.sh rate "$A/rater-a.json" "$A/rater-b.json" --keywords "$(jq -r 'join(",")' <<<"$kw")" --out "$A/risk.json" ${args[@]+"${args[@]}"}
+
+  - id: apply
+    depends_on: [rate]
+    bash: |
+      f=$parse.output.feature; st=$parse.output.stage
+      harness/scripts/risk-apply.sh "$f" "$ARTIFACTS_DIR/risk.json" "$st"
+
+  - id: first-line
+    depends_on: [apply, parse, rate]
+    bash: |
+      f=$parse.output.feature; i=$parse.output.issue; t=$rate.output.tier; h=$rate.output.harden
+      [ "$h" = true ] && echo "FEATURE $f ISSUE #$i TIER high HARDEN" || echo "FEATURE $f ISSUE #$i TIER $t"

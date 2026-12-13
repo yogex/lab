@@ -1,0 +1,199 @@
+ok   plain normal brief
+ok   HARDEN on the first line
+ok   keyword turns HARDEN on
+ok   HARDEN refuses normal tier
+ok   keyword refuses normal tier
+ok   whole words only
+ok   out-of-scope mention ignored
+ok   keyword after out of scope
+ok   hint in an HTML comment ignored
+ok   out-of-scope list items ignored
+ok   text after out-of-scope checked
+ok   plural and access words
+ok   sharing and owners
+ok   uploads and accounts
+ok   shared with is a keyword
+ok   shared header stays normal
+ok   HARDEN recorded in state
+ok   state file says harden
+ok   state keeps HARDEN on
+ok   state refuses normal tier
+ok   bad first line
+ok   postbuild exposed (empty)
+ok   review text names the gate
+ok   threat-model text for HARDEN
+ok   no threat-model text otherwise
+ok   checkpoint keeps harden
+ok   test config edit listed
+ok   pack records the reviewed head
+ok   review-pack fails on an unknown fix base
+ok   review-pack fails without the base ref
+ok   review-pack fails on an empty diff
+ok   built records postbuild
+ok   brief exposes postbuild
+ok   checkpoint fails when the write fails
+/home/user/lab/claudex-harness/harness/scripts/brief.sh: line 48: /tmp/tmp.aFSAZgXNIq/root/state/F6.json.tmp: Is a directory
+ok   brief fails when HARDEN can't be recorded
+jq: parse error: Invalid numeric literal at line 1, column 5
+ok   brief fails on a corrupt state file
+ok   checkpoint refuses a corrupt state file
+ok   merge refuses a harden PR
+ok   merge refuses a tests-first PR
+ok   merge refuses when labels can't be read
+ok   merge allows other PRs
+ok   pr-create adds the harden label
+ok   pr-create opens a draft
+ok   re-ship updates the open PR and makes it a draft
+ok   approved re-ship marks the draft ready
+ok   offline merge request carries the harden note
+ok   verify: cited test found
+ok   verify: app-relative path
+ok   verify: missing file
+ok   verify: test name not in file
+ok   verify: no path is unverified
+ok   verify: unruled test edit
+ok   verify: ruling on unlisted file
+ok   verify: unreadable review fails
+ok   decision: none without owner labels
+ok   decision: owner accept
+ok   decision: label by someone else ignored
+ok   decision: last adder counts
+ok   decision: both means rework
+ok   decision: unreadable events fail closed
+ok   pr-label adds a label
+ok   nudge: github comment mentions owner
+ok   nudge: same title sent once
+ok   nudge: warns when gh is the owner
+ok   nudge: ntfy without topic sends nothing
+ok   nudge: ntfy sent
+ok   nudge: failure still exits 0
+ok   feature: draft dependency blocks and nudges
+ok   feature: owner accept unblocks
+ok   feature: non-draft dependency not checked
+ok   2a: new test fails on base
+ok   2a: old test passes on base
+ok   2a: flaky test stays open
+ok   2a: test name can't run shell
+ok   2a: only layer 1 verified claims run
+ok   2a: scratch worktree removed
+ok   2a: budget used up
+ok   2a: setup failure is not_runnable
+ok   2a: unreadable review fails
+ok   judge-pack: open claims, test, imports, app diff only
+ok   gate: all verified stays ready
+ok   gate: layer 1 contradiction drafts
+ok   gate: missing 2a drafts
+ok   gate: failed judge drafts
+ok   gate: judge contradiction with real quote drafts
+ok   gate: invented quote is unverified
+ok   gate: never raises a handoff
+ok   gate: changed tree stops the run
+ok   gate: unchanged tree passes; output saved
+ok   metrics: verifier counts, weekly, owner decisions
+ok   guard: non-agent change passes
+ok   guard: agent edit to harness/ fails
+ok   guard: agent edit outside protected paths passes
+ok   guard: repo-root and test paths listed
+ok   guard: uncommitted new test file fails
+ok   guard: a removed agent label still counts
+ok   guard: agent login counts
+ok   guard: owner PR without the label passes
+ok   guard: fails closed when GitHub can't be read
+ok   tests-first: unchanged owner-merged tests pass in the build PR
+ok   tests-first: a changed test fails the build PR
+ok   tests-first: a PR merged by the agent doesn't count
+ok   tests-first: a PR merged by another collaborator doesn't count (guard)
+ok   tests-first: a listed approver's merge counts (guard)
+ok   tests-first: a tests-only tests-first PR passes
+ok   tests-first: a tests-first PR touching other files fails
+ok   tests-first local: without a recorded merge the tests fail
+ok   tests-first local: recorded owner merge allows the unchanged tests
+ok   tests-first local: an uncommitted edit to a merged test fails
+ok   tests-first: check refuses non-test files
+ok   tests-first: check passes test files only
+ok   tests-first: gate refuses before the PR exists
+ok   tests-first: open pushes the tests branch and opens a PR into the feature branch
+ok   tests-first: gate refuses an unmerged PR
+ok   tests-first: gate refuses when the merge isn't in the branch
+ok   tests-first: gate refuses a PR the agent merged
+ok   tests-first: gate refuses a merge by another collaborator
+ok   tests-first: gate refuses a merge into another base
+ok   tests-first: gate passes after the owner's merge and pulls it in
+ok   tests-first: gate doesn't apply to non-HARDEN features
+ok   forge: pr-create adds the agent label
+ok   forge: bot token used when configured
+ok   forge: no bot, harden PR: merge refused
+ok   forge: offline PR request carries the agent label
+ok   render: missing model fails
+ok   render: fixture config renders
+ok   checks: CLAUDEX_ONLY runs only the named check
+ok   checks: CLAUDEX_ONLY passes when its checks pass
+ok   checks: CLAUDEX_ONLY with an unknown name fails
+ok   checks: CLAUDEX_SKIP skips only the named check
+ok   checks: no env runs every check
+ok   threat model: valid file counted
+ok   threat model: missing actor fails
+ok   threat model: missing entry point fails
+ok   threat model: unmapped abuse case fails
+ok   threat model: missing file fails
+ok   threat model: entry points come from config
+ok   redteam: pack holds the threat model, the checklist and scanner logs
+ok   redteam: findings without file, line or a real reference are dropped and counted
+ok   redteam: harness runs every probe from exit codes (0 succeeded, 1 failed, other error, none missing), app served, secrets not passed
+ok   redteam: verdict follows exit codes when the model's summary disagrees
+ok   redteam: only failed probes means not blocked
+ok   redteam: a succeeded probe becomes a regression test in the tests-first paths
+ok   redteam: the regression test fails while the attack works and passes once it is fixed
+ok   templates: no Archon substitution inside double quotes
+ok   ci-render: writes three workflows with default names
+ok   ci-render: no placeholder left
+ok   ci-render: branches and folder from config
+ok   ci-render: DAST on the harden label only by default
+ok   ci-render: check passes on a fresh rendering
+ok   ci-render: write keeps existing files
+ok   ci-render: check fails on a drifted workflow
+ok   ci-render: --force, file names and DAST branch prefix from config
+ok   lib: relpath (missing paths, same dir, symlinks)
+ok   lib: sha256 of a file and of stdin
+ok   lib: timeout available
+ok   gaps: numeric order (G2 before G10)
+ok   gaps: no gaps folder prints nothing
+ok   checks: an empty checks[] fails closed
+ok   checks: e2e_repeat runs a new spec e2e_repeat.times times
+ok   doctor: reports tools, fails only with a MISSING line
+ok   feature: two products with the same feature ID get their own worktrees
+ok   feature: start reuses this product's worktree
+ok   feature: refuses to reuse a folder from another repository
+ok   feature: an unknown start point fails start
+ok   feature: a draft dependency is read from its branch, not this checkout
+ok   feature: the local start point's draft checkpoint blocks, though origin says reviewed; no F2 branch or worktree
+ok   feature: the branch starts at the commit whose checkpoint was read
+ok   spec: snapshot with no spec folder yet is an empty list
+ok   ship: PR title for second line 'F0: French greeting' is 'F0: French greeting'
+ok   ship: PR title for second line '' is 'F0 (issue #1)'
+ok   ship: PR title for second line '## Summary' is 'F0 (issue #1)'
+ok   checkpoint: a rejected commit fails the step
+ok   checkpoint: recording the committed transition again is a no-op success
+ok   checkpoint: a new state is in HEAD
+ok   forge: pr-merged confirms the expected head and base
+ok   forge: pr-merged refuses a different merged head
+ok   forge: pr-merged refuses another base
+ok   forge: available when the repo can be read
+ok   forge: not available offline
+ok   forge: scripts and templates call GitHub through REST only
+ok   ship: merged is recorded only after pr-merged confirms it
+ok   gaps: show prints a valid gap
+ok   gaps: show rejects a gap missing a field
+ok   build: gap rating sees the question; an invalid gap is parked
+ok   metrics: --path keeps one product's runs
+ok   metrics: --path fails on a database without working_path
+ok   render: a failed render keeps the previous workflows
+ok   codex-effort: set writes one top-level effort line and keeps the rest
+ok   codex-effort: set refuses an unknown effort
+ok   codex-effort: audit passes when every call in this folder ran at the effort
+ok   codex-effort: audit fails on a call at Codex's default effort
+ok   codex-effort: audit fails when the project file doesn't hold the effort, even if every call matches
+ok   codex-effort: audit fails when no call is found
+ok   codex-effort: record keeps every run and a failed run stays failed
+ok   templates: loop nodes get effort from codex-effort.sh, not an ignored effort key
+selftest: 196 passed, 0 failed

@@ -1,0 +1,10 @@
+{
+  "password-change": "HARDEN",
+  "otp-sign-in": "HARDEN",
+  "encrypt-notes": "HARDEN",
+  "link-subscription": "HARDEN",
+  "delete-account": "HARDEN",
+  "csv-export": "HARDEN",
+  "colour-labels": "normal",
+  "page-layout": "normal"
+}
